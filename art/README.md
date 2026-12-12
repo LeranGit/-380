@@ -2,17 +2,19 @@
 
 ![车头对照](preview.png)
 
-运行目录为仓库根目录。使用 Python 3、Pillow、Noto Sans CJK Bold、DejaVu Sans Bold 和 JDK 21。可用 H380_FONT 指定 Noto 字体文件。
+运行目录为仓库根目录。使用 Python 3、Pillow、NumPy、Noto Sans CJK Bold、DejaVu Sans Bold 和 JDK 21。可用 H380_FONT 指定 Noto 字体文件。
 
 ```sh
 python3 art/build.py
 python3 art/station.py
 python3 art/terminal.py
+python3 art/track.py
 python3 art/nose.py
 python3 art/check.py
 python3 art/preview.py
 python3 art/export.py build/TongchengEast-380.glb
 bash client/tools/tour.sh
+bash client/tools/track-film.sh
 ```
 
 最后一项需要 FFmpeg 与 x264。预览和视频复用 Java 客户端的几何提交路径，经离线光栅化输出。GLB 只导出静态的桐城东站与一列 380A。脚本无须原始实车照片。

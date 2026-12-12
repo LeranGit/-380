@@ -78,6 +78,9 @@ const data=/*SCENE_DATA*/null;
 const $=q=>document.querySelector(q);
 // Each camera stores eye, focus, horizontal field of view and its supporting evidence.
 const views=[
+['无砟轨道',[-5.14,1.17,97.73,-4.45,-.21,92.91],91,'through','沿轨道看两排承轨台与连续钢轨。亮色为车轮走行带，轨腰保留棕褐色。',['合安高铁铺轨现场','承轨台近景','桥面板式结构']],
+['弹条扣件',[-4.59,.185,96.78,-4.246,-.143,96.333],66,'close','旋转看弹条的弯折、螺栓六角头、垫板和挡肩。细节以公开照片为参考。',['弹条与钢轨断面','铁科院扣件介绍','承轨台近景']],
+['钢轨侧面',[-6.49,.27,98.15,-5.71,-.095,96.94],71,'low','轨头、轨腰和轨底分开建模。轨距按两根钢轨头部的内侧面计算，取 1.435 米。',['弹条与钢轨断面','合安高铁铺轨现场']],
 ['站前全景',[246,69,51,65,5,0],66,'v1','大屋檐向两翼展开。沿中轴能看到下层广场、落客路和进站门厅。',['站房航拍与落客层','广场正面','外立面施工']],
 ['站前广场',[173.4,-1.47,0,83,7.3,0],77,'v2','广场题字从右往左读作“文都桐城”。边界和停车位按游戏场景布置。',['广场正面','站房航拍与落客层']],
 ['进站大厅',[64.55,3.3,14,45,6.45,1],87,'v4','从大厅看两侧楼梯、圆柱和木色天花。室内柱距为估算值。',['挑空与二层栏杆','侧楼梯和圆柱','天花藻井','大厅施工']],
@@ -116,8 +119,8 @@ function choose(i){
  [...nav.children].forEach((e,j)=>e.setAttribute('aria-current',j===id));
  const el=nav.children[id];
  nav.scrollLeft=el.offsetLeft-nav.offsetLeft-(nav.clientWidth-el.offsetWidth)/2;
- if(mode<0)$('#fallback').src='data:image/png;base64,'+data.posters[poster];
- roof=id!==14;cut=!roof;$('#level').value=10.2;
+ if(mode<0)$('#fallback').src=(data.posters[poster].startsWith('/9j')?'data:image/jpeg;base64,':'data:image/png;base64,')+data.posters[poster];
+ roof=id!==views.length-1;cut=!roof;$('#level').value=10.2;
  controls();
 }
 views.forEach(([name])=>{
@@ -198,6 +201,9 @@ async function start(){
    [a.POSITION,a.COLOR_0].forEach((j,k)=>{
      gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,3,gl.FLOAT,false,0,offset(j));
    });
+   if(a.TEXCOORD_0!==undefined){
+     gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,2,gl.FLOAT,false,0,offset(a.TEXCOORD_0));
+   }
    const count=scene.accessors[i].count;
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(bytes,28+n+offset(i),count),gl.STATIC_DRAW);
@@ -224,15 +230,17 @@ async function start(){
     out float y;void main(){y=pos.y;gl_Position=vec4(solar(),1.);}`,
     'in float y;uniform float level;void main(){if(y>level)discard;}');
  const paint=program(sun+`
+    layout(location=2) in vec2 uv;out vec2 tex;
     layout(location=1) in vec3 rgb;uniform vec3 eye,right,up,back;
     uniform vec2 scale;out vec3 color,shade;out float y;
     void main(){
       vec3 p=pos-eye;
       float d=-dot(p,back);
       gl_Position=vec4(vec2(dot(p,right),dot(p,up))*scale,1.000064*d-.09,d);
-      shade=solar()*.5+.5;color=rgb;y=pos.y;
+      tex=uv;shade=solar()*.5+.5;color=rgb;y=pos.y;
     }`,`
     in vec3 color,shade;in float y;uniform float alpha,level,power;
+    in vec2 tex;uniform highp sampler2D slab;
     uniform highp sampler2DShadow sunmap;
     out vec4 pixel;
     void main(){
@@ -240,9 +248,22 @@ async function start(){
       vec3 q=shade-vec3(0.,0.,.00038);
       float s=texture(sunmap,q);
       vec3 c=pow(max(color,vec3(0.)),vec3(.45455));
+      vec3 albedo=texture(slab,tex).rgb;if(tex.x>0.&&tex.x<.985)c*=albedo;
       c*=mix(vec3(1.),vec3(.76,.81,.87),power*(1.-s));
       pixel=vec4(c,alpha);
     }`);
+ const bv=scene.bufferViews[scene.images[0].bufferView];
+ const texture=new Blob([new Uint8Array(bytes,28+n+bv.byteOffset,bv.byteLength)],{type:'image/png'});
+ const bitmap=await createImageBitmap(texture);
+ gl.activeTexture(gl.TEXTURE1);
+ gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ gl.generateMipmap(gl.TEXTURE_2D);bitmap.close();
+ gl.useProgram(paint);gl.uniform1i(gl.getUniformLocation(paint,'slab'),1);
+ gl.activeTexture(gl.TEXTURE0);
  const size=2048,map=gl.createTexture(),fb=gl.createFramebuffer();
  gl.bindTexture(gl.TEXTURE_2D,map);
  gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,size,size);
@@ -281,7 +302,7 @@ async function start(){
    const [right,up,back]=basis(),eye=cam.target.map((v,j)=>v+cam.d*back[j]);
    for(const [k,v] of Object.entries({eye,right,up,back}))gl.uniform3fv(gl.getUniformLocation(paint,k),v);
    const f=1/spread();gl.uniform2f(gl.getUniformLocation(paint,'scale'),f,f*w/h);
-   gl.uniform1f(gl.getUniformLocation(paint,'power'),[2,3,4,10,11].includes(id)?.29:.93);
+   gl.uniform1f(gl.getUniformLocation(paint,'power'),[5,6,7,13,14].includes(id)?.29:.93);
    draw(paint);
  }
  redraw=()=>{if(!pending){pending=true;requestAnimationFrame(frame)}};

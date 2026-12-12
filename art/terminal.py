@@ -360,19 +360,30 @@ class Terminal:
         self.rail(17.97,F,-102,17.97,-79.5)
     def tracks(self):
         b=self.b
-        b(-26.5,-.86,-102,18,-.37,102,'828d94',False,255)
+        # Only the structural deck here. The rail, plinth and fittings use the same
+        # parametric module as the live route, independently culled by camera distance.
+        b(-18.46,-.91,-102,1.83,-.70,102,'797875',False,255)
+        # A recessed platform face. Leave the exit stair void open behind the facing.
+        b(-17.35,-.71,-102,-16.97,.54,102,'65686b',False,255)
+        b(-17.15,.18,-102,-16.94,.25,102,'3c4145',False,136)
+        b(-17.02,.53,-102,-16.832,.71,102,'989b9d',False,222)
+        b(-16.85,.71,-102,-16.818,.81,102,'656565',False,182)
+        for z in range(-101,102,4):
+            b(-17.07,-.69,z-.16,-16.853,.53,z+.16,'949798',False,148)
+            b(-16.867,.82,z-.019,-16.834,1.09,z+.019,'737881',False,112)
         for x in [-5,-10,-15]:
-            b(x-2.08,-.37,-102,x+2.08,-.189,102,'778184',False,255)
-            for j in [-1,1]:
-                u=x+j*.733
-                b(u-.081,-.191,-102,u+.081,0,102,'b8c2c8',False,255)
             b(x-.037,5.57,-102,x+.037,5.63,102,INK,False,185)
-            for z in range(-101,102,2):b(x-1.18,-.189,z-.16,x+1.18,-.101,z+.16,'535b64',False,65)
+        # A drain channel and precast covers between each pair of tracks.
+        for x in [-2.5,-7.5,-12.5]:
+            b(x-.191,-.698,-102,x+.191,-.647,102,'434444',False,135)
+            for side in [-1,1]:b(x+side*.18,-.657,-102,x+side*.214,-.622,102,'adada5',False,130)
+            for z in range(-102,102,2):
+                b(x-.147,-.647,z+.033,x+.147,-.625,z+1.969,'777875',False,60)
         for z in (-90,-60,-30,30,60,90):
-            b(-12.65,-.42,z-.16,-12.35,6.86,z+.16,'64747b')
+            b(-12.65,-.70,z-.16,-12.35,6.86,z+.16,'64747b')
             b(-15.4,6.20,z-.12,-4.65,6.36,z+.12,'6d787e')
         for z in [-102,102]:
-            b(-26.5,-6.98,z-.13,1.8,-.85,z+.13,AL)
+            b(-26.5,-6.98,z-.13,1.8,-.90,z+.13,AL)
         b(-26.47,5.49,-102,-23.73,5.85,102,WHITE)
         b(-18.42,5.49,-102,-16.81,5.85,102,WHITE)
         for a,c in [(-102,3.91),(19.09,102)]:

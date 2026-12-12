@@ -30,10 +30,30 @@ public final class PreviewFilm implements RailScene.Output {
     double ex,ey,ez;
     int count;
     double opacity=1;
-    record Vertex(double x,double y,double z,int rgb) {
+    private final int[] trackAtlas=readAtlas();
+    private double tu,tv;
+    private boolean textured;
+    private static int[] readAtlas(){
+        try(var in=PreviewFilm.class.getResourceAsStream("/assets/harmony380/textures/track.png")){
+            return ImageIO.read(in).getRGB(0,0,1024,1024,null,0,1024);
+        }catch(IOException e){ throw new UncheckedIOException(e); }
+    }
+    public void beginTrack(){textured=true;}
+    public void endTrack(){textured=false;tu=tv=0;}
+    public void tex(float x,float y,float z,int c,float u,float v){
+        tu=u*1024-.5;tv=v*1024-.5;vertex(x,y,z,c);
+    }
+    private int surface(double u,double v,int c){
+        int a=Math.clamp((int)u,0,1022), b=Math.clamp((int)v,0,1022);
+        int k=1024*b+a;
+        double x=Math.clamp(u-a,0,1), y=Math.clamp(v-b,0,1);
+        int col=blend(blend(trackAtlas[k],trackAtlas[k+1],x),blend(trackAtlas[k+1024],trackAtlas[k+1025],x),y);
+        return ((col>>16&255)*(c>>16&255)/255<<16)|((col>>8&255)*(c>>8&255)/255<<8)|(col&255)*(c&255)/255;
+    }
+    record Vertex(double x,double y,double z,int rgb,double u,double v) {
         Vertex near(Vertex other) {
             double t=(.045-z)/(other.z-z);
-            return new Vertex(x+t*(other.x-x),y+t*(other.y-y),.045,blend(rgb,other.rgb,t));
+            return new Vertex(x+t*(other.x-x),y+t*(other.y-y),.045,blend(rgb,other.rgb,t),u+t*(other.u-u),v+t*(other.v-v));
         }
     }
     final Vertex[] quad=new Vertex[4], clipped=new Vertex[8];
@@ -91,7 +111,7 @@ public final class PreviewFilm implements RailScene.Output {
     }
     public void vertex(float x,float y,float z,int argb) {
         double horizontal=right*z-side*x;
-        quad[count++]=new Vertex(-right*x-side*z,up*horizontal+ahead*y,ahead*horizontal-up*y,argb & 0xffffff);
+        quad[count++]=new Vertex(-right*x-side*z,up*horizontal+ahead*y,ahead*horizontal-up*y,argb & 0xffffff,tu,tv);
         if (count<4) return;
         count=0;
         int n=0;
@@ -118,7 +138,7 @@ public final class PreviewFilm implements RailScene.Output {
         double bx=w*.5+b.x*focal*izB, by=h*.5-b.y*focal*izB;
         double cx=w*.5+c.x*focal*izC, cy=h*.5-c.y*focal*izC;
         double area=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);
-        if(area>=-1e-7)return;
+        if(textured?Math.abs(area)<1e-7:area>=-1e-7)return;
         int left=(int)Math.max(0,Math.min(ax,Math.min(bx,cx)));
         int top=(int)Math.max(0,Math.min(ay,Math.min(by,cy)));
         int bottom=(int)Math.min(h-1,Math.max(ay,Math.max(by,cy)));
@@ -138,6 +158,12 @@ public final class PreviewFilm implements RailScene.Output {
                         double rest=Math.max(0,1-du);
                         int bc=blend(c.rgb,b.rgb,Math.clamp(dv/Math.max(1.e-8,rest),0,1));
                         color=blend(blend(bc,a.rgb,du),0xcddedd,haze);
+                    }
+                    if(textured){
+                        double du=u*izA/inv,dv=v*izB/inv;
+                        double tx=c.u+(a.u-c.u)*du+(b.u-c.u)*dv;
+                        double ty=c.v+(a.v-c.v)*du+(b.v-c.v)*dv;
+                        color=blend(surface(tx,ty,grad?color:a.rgb),0xcddedd,haze);
                     }
                     if(opacity>=.999){depth[dst]=inv;pixel[dst]=color;}
                     else pixel[dst]=blend(pixel[dst],color,opacity);

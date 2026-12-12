@@ -10,12 +10,16 @@ import rail380.geometry.Route.Pose;
 final class RailScene {
     interface Output {
         boolean visible(double x, double y, double z, double radius, double below);
+        default void beginTrack() {}
+        default void endTrack() {}
+        default void tex(float x,float y,float z,int c,float u,float v){vertex(x,y,z,c);}
         default boolean sector(double x,double y,double z,double r){return visible(x,y,z,r,r);}
         void vertex(float x, float y, float z, int argb);
     }
 
     private static final int SPAN = 32;
     private static final double RANGE = 288;
+    private final PermanentWay track = new PermanentWay();
     private final RollingStock stock = new RollingStock();
     private Route active;
     private Section[] sections;
@@ -43,6 +47,19 @@ final class RailScene {
         this.eyeZ = eyeZ;
         out = output;
         try {
+            out.beginTrack();
+            // Detect an eye inside the consist even before the first rider flag arrives.
+            // Underfloor fasteners are hidden by the bogies and the opaque cab console.
+            boolean inside=firstPerson && frame.inCab();
+            if(firstPerson && !inside){
+                double from=frame.nose()-(frame.reverse()?0:204);
+                for(int j=0;j<8;j++){
+                    Basis b=carFrameAt(from+(j+.5)*25.5);
+                    if(containsEye(b)){inside=true;break;}
+                }
+            }
+            for (Section section : sections) section.surface(inside);
+            out.endTrack();
             for (Section section : sections) section.draw();
             stations(frame);
             train(frame, firstPerson);
@@ -322,6 +339,16 @@ final class RailScene {
         }
     }
 
+    private Basis carFrameAt(double at){
+        return new Basis(active.at(Math.clamp(at,0,active.length())),false);
+    }
+
+    private boolean containsEye(Basis b){
+        double x=eyeX-b.x,y=eyeY-b.y,z=eyeZ-b.z;
+        double h=b.ux*x+b.uy*y+b.uz*z;
+        return h>1.09 && h<3.35 && Math.abs(b.rx*x+b.rz*z)<1.55 && Math.abs(b.forward(x,y,z))<=12.75;
+    }
+
     private double distanceSquared(Pose p) {
         double x=p.x()-eyeX, y=p.y()-eyeY, z=p.z()-eyeZ;
         return x*x + y*y + z*z;
@@ -332,58 +359,95 @@ final class RailScene {
         final int index;
         final double start, end;
         final Pose mid;
-        Basis[] samples;
+        Basis[] samples,slabs;
+        boolean inView;
         Section(int index, double start, double end, Pose mid) {
             this.index=index; this.start=start; this.end=end; this.mid=mid;
         }
 
-        void draw() {
+        void surface(boolean riding) {
             double d2 = distanceSquared(mid);
-            if (d2 > RANGE*RANGE) {
-                if (samples != null && d2 > 384*384) samples = null;
+            inView=d2<=RANGE*RANGE && out.visible(mid.x(), mid.y(), mid.z(), 25, 100);
+            if(!inView){
+                if(d2>384*384){samples=null;slabs=null;}
                 return;
             }
-            if (!out.visible(mid.x(), mid.y(), mid.z(), 25, 100)) return;
-            int count = (int)Math.ceil(end-start);
+            if(slabs==null){
+                // The last fraction is clipped at the route end. Three adjacent station tracks
+                // also stop at chainage 204. This is a half-module, outside the rolling route.
+                int n=(int)Math.ceil((end-start)/PermanentWay.LENGTH-1e-8);
+                slabs=new Basis[n+1];
+                for(int j=0;j<=n;j++)slabs[j]=new Basis(active.at(j==n?end:start+j*PermanentWay.LENGTH),false);
+            }
+            for(int j=0;j<slabs.length-1;j++){
+                Basis a=slabs[j], b=slabs[j+1];
+                tile(a,b,j&1,0,riding);
+                if(platforms && index<7 && start+j*PermanentWay.LENGTH<204){
+                    double fraction=Math.min(1,(204-start)/PermanentWay.LENGTH-j);
+                    for(int k=1;k<=3;k++)tile(a,b,fraction<.99?2:(j&1),-5*k,riding);
+                }
+            }
+        }
+
+        void draw() {
+            if(!inView)return;
+            double d2=distanceSquared(mid);
+            int count=(int)Math.ceil(end-start);
             if (samples == null) {
                 samples = new Basis[count+1];
-                for (int k=0; k<=count; k++) samples[k] = new Basis(active.at(Math.min(start+k, end)), false);
+                for (int k=0; k<=count; k+=4) samples[k]=new Basis(active.at(start+k), false);
+                if(samples[count]==null)samples[count]=new Basis(active.at(end), false);
             }
             boolean near = d2 < 112*112;
-            boolean station = platforms && midDistance() < 215;
             // Continuous sections share exact endpoints. Avoid gaps even on a compound curve.
             for (int j=0; j<count; j+=4) {
                 Basis a=samples[j], b=samples[Math.min(j+4, count)];
-                beam(a, b, -2.70, -1.35,  2.70, -.34, 0xb4bec3);
-                beam(a, b, -1.64,  -.34,  1.64, -.23, 0x747f85);
-                beam(a, b, -2.66,  -.34, -2.47,  .48, 0xced6d6);
-                beam(a, b,  -.79,  -.13,  -.68,  .00, 0xb8c4cd);
-                beam(a, b,   .68,  -.13,   .79,  .00, 0xb8c4cd);
-                beam(a, b, -.022,  5.582, .022, 5.63, 0x4b4e53);
-                if (!station) {
-                    beam(a,b, 2.47, -.34, 2.66, .48, 0xced6d6);
+                double s=start+j;
+                boolean yard=platforms && s<204;
+                // Platform faces on the right and parallel tracks on the left.
+                if(!yard)beam(a,b,-2.70,-1.35,2.70,-.70,0x979591);
+                else beam(a,b,-2.49,-1.35,2.70,-.725,0x898a88);
+                if(!yard)beam(a,b,-2.66,-.70,-2.47,.48,0xc1c4c0);
+                if(!platforms || s>=204&&s<active.length()-204)
+                    beam(a,b,2.47,-.70,2.66,.48,0xc1c4c0);
+                beam(a,b,-.018,5.582,.018,5.621,0x494843);
+                if(near && !yard){
+                    local(a);
+                    double extent=Math.min(4,end-s);
+                    if(extent>.06){
+                        for(int side=-1;side<=1;side+=2){
+                            double x=side*2.07;
+                            box(x-.356,-.706,.016,x+.356,-.545,extent-.016,0x96938d);
+                            box(x-.29,-.544,.08,x+.29,-.524,extent-.039,0xa8a69e);
+                            if(side<0 || !platforms || s<active.length()-204){
+                                double panel=side*2.564;
+                                box(panel-.119,.47,.019,panel+.119,.53,extent-.019,0xd4d5cd);
+                                box(panel-.112,-.16,-.04,panel+.112,.46,.04,0x8f9593);
+                            }
+                        }
+                    }
                 }
             }
-            if (start == 0 || end == active.length()) {
-                local(samples[start == 0 ? 0 : count]);
-                box(-2.7,-1.35,-.06,2.7,-.34,.06,0xb4bec3);
-            }
-            if (near) {
-                for (int j=0; j<count; j++) {
-                    local(samples[j]);
-                    box(-1.28,-.23,-.12,1.28,-.13,.12,0xa7adb1);
-                }
+            if (start==0 || end==active.length()) {
+                local(samples[start==0?0:count]);
+                box(-2.7,-1.35,-.06,2.7,-.70,.06,0xa5adb0);
             }
             // Pier, catenary mast, insulator and cantilever. Fixed to the world, not the train.
             local(new Basis(mid, false, true));
             box(-1.88,-2.08,-1.43, 1.88,-1.22,1.43,0x8996a0);
             box(-1.19,-80,-1.1,1.19,-2.08,1.1,0xa4aeb6);
-            box(-2.43,-.36,-.13,-2.17,6.82,.13,0x657786);
+            box(-2.43,-.70,-.13,-2.17,6.82,.13,0x657786);
             box(-2.31,6.18,-.09,.39,6.34,.09,0x53636c);
             box(-.07,5.61,-.08,.07,6.19,.08,0x475868);
             if (near) {
-                box(-2.16,6.11,-.135,-1.84,6.39,.135,0x875046);
-                box(-2.53,-.34,-.33,-2.06,.37,.33,0x818a95);
+                box(-2.16,6.16,-.091,-1.79,6.36,.091,0x573a34);
+                for(int rib=0;rib<5;rib++){
+                    double x=-2.132+rib*.071;
+                    box(x,6.105,-.138,x+.032,6.41,.138,0x884d36);
+                }
+                box(-2.449,.35,-.156,-2.158,6.82,-.113,0x9ea6a7);
+                box(-2.449,.35,.113,-2.158,6.82,.156,0x9ea6a7);
+                box(-2.53,-.70,-.33,-2.06,.37,.33,0x818a95);
                 if (index % 4 == 0) {
                     box(-2.15,1.8,-.19,-2.08,2.55,.19,0xeaecca);
                     box(-2.08,2.10,-.19,-2.06,2.28,.19,0x316295);
@@ -391,9 +455,24 @@ final class RailScene {
             }
         }
 
-        private double midDistance() {
-            double s = (start+end) * .5;
-            return Math.min(s, active.length() - s);
+    }
+
+    private void tile(Basis a,Basis b,int j,double lane,boolean riding){
+        // Interpolate the endpoints of each longitudinal edge so every shared seam meets
+        // even on a compound curve, and subtract the camera before casting to float.
+        double x0=a.x-eyeX+a.rx*lane, y0=a.y-eyeY, z0=a.z-eyeZ+a.rz*lane;
+        double x1=b.x-eyeX+b.rx*lane, y1=b.y-eyeY, z1=b.z-eyeZ+b.rz*lane;
+        double mx=x0+x1,my=y0+y1,mz=z0+z1;
+        double d2=(mx*mx+my*my+mz*mz)*.25;
+        if(d2>RANGE*RANGE)return;
+        PermanentWay.Part part=track.select(j,d2,riding);
+        float[] data=part.p;
+        for(int k=0,i=0;k<part.argb.length;k++,i+=5){
+            double x=data[i], h=data[i+1], u=data[i+2], v=1-u;
+            out.tex((float)(v*(x0+a.rx*x+a.ux*h)+u*(x1+b.rx*x+b.ux*h)),
+                    (float)(v*(y0+a.uy*h)+u*(y1+b.uy*h)),
+                    (float)(v*(z0+a.rz*x+a.uz*h)+u*(z1+b.rz*x+b.uz*h)),
+                    part.argb[k],data[i+3],data[i+4]);
         }
     }
 

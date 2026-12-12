@@ -4,14 +4,20 @@
 
 | 平台 | 安装文件 | 当前验证范围 |
 |---|---|---|
-| Java 1.21 / 1.21.1 · Fabric | [下载 JAR](downloads/harmony380-0.3.0-alpha.3.jar) | 两个版本均用真实依赖编译并装载。1.21.1 单人世界实测站台、上车、乘车及下车 |
-| 基岩 1.21.90 起 · Script API 2.0.0 | [下载 MCADDON](downloads/Harmony380-Bedrock-0.3.0-alpha.3.mcaddon) | 两个包结构、脚本类型、模拟运行和轨迹对照。待基岩客户端实测 |
+| Java 1.21 / 1.21.1 · Fabric | [下载 JAR](downloads/harmony380-0.4.0-alpha.4.jar) | 两个版本均用真实依赖编译并装载。1.21.1 单人世界实测站台、上车、乘车及下车 |
+| 基岩 1.21.90 起 · Script API 2.0.0 | [下载 MCADDON](downloads/Harmony380-Bedrock-0.4.0-alpha.4.mcaddon) | 两个包结构、脚本类型、模拟运行和轨迹对照。待基岩客户端实测 |
 
-**0.3.0-alpha.3 · 桐城东站与曲面车头**　[实站多视角与游戏内步行](docs/tongcheng.md) ·　[实车实站照片对照](docs/references.md) · [游戏内试车和截图](docs/station-test.md) · [校验值](downloads/SHA256SUMS)
+**0.4.0-alpha.4 · 合安高铁无砟轨道**　[轨道实拍、材质和测试](docs/track.md)　[实站多视角与游戏内步行](docs/tongcheng.md) ·　[实车实站照片对照](docs/references.md) · [游戏内试车和截图](docs/station-test.md) · [校验值](downloads/SHA256SUMS)
 
-[离线三维查看器及分层剖切](docs/tongcheng.md#离线查看器)支持在浏览器切换站前、轨道、室内和列车等 15 个视角。
+[离线三维查看器及分层剖切](docs/tongcheng.md#离线查看器)支持在浏览器切换站前、轨道、室内和列车等 18 个视角。
 
-![CRH380A 与桐城东站，Java 版实测](docs/east/nose-game.png)
+![桐城东站四股道，Java 1.21.1 实测](docs/track/through.jpg)
+
+轨顶走行带、深色轨腰、双排承轨台和板缝按合安高铁桥上铺轨照片建模。新轨道随线路自动生成，原存档无须重新建线。主线与三条展示股道共用外观，基岩端简化扣件。旧版车头和站房截图可在建模记录中查看。
+
+| 近看扣件 | 车站与和谐号 |
+|---|---|
+| ![轨腰与扣件](docs/track/close.jpg) | ![站场](docs/track/station.jpg) |
 
 | 站前广场实测 | 二层检票口实测 |
 |---|---|
@@ -25,7 +31,7 @@
 
 带游戏界面的图片为 Java 1.21.1 实测。车门和座椅图为离线渲染。建议在新建的创造主世界试车，沿线应有足够净空。高架不会开挖隧道、拆除建筑或绕行山体。每个主世界一条线、一列车、一个同时占用的乘坐位。折返后乘客留在原车厢。
 
-升级时先移走旧 JAR，基岩版导入后核对两包版本均为 0.3.0。旧版安装包仍保留在 downloads，不能同时启用两版。
+升级时先移走旧 JAR，基岩版导入后核对两包版本均为 0.4.0。旧版安装包仍保留在 downloads，不能同时启用两版。
 
 ## Java 版试车
 

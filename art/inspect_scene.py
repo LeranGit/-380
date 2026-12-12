@@ -19,10 +19,10 @@ def build(source, output):
     assert magic == b'glTF' and version == 2 and length == len(model)
     scene = json.loads(model[20:20+n])
     assert scene['nodes'][4]['name'] == '屋顶与天花'
-    assert len(scene['nodes']) == 15
+    assert len(scene['nodes']) == 16
     docs = root / 'docs'
     links = {}
-    for name in ['tongcheng.md', 'references.md']:
+    for name in ['tongcheng.md', 'track.md', 'references.md']:
         s = (docs / name).read_text('utf-8')
         links.update(re.findall(r'\[([^\]]+)\]\((https?://[^)]+)\)', s))
     links['客室座席'] = re.search(r'三联座、靠背和扶手.*?\[照片\]\((.*?)\)', s)[1]
@@ -33,6 +33,8 @@ def build(source, output):
     posters = {p.stem: encode(p.read_bytes()) for p in
                [*(docs / 'east').glob('v*.png'), docs/'views/view1.png',
                 docs/'views/view3.png', docs/'east/nose-game.png']}
+    posters.update({f.stem:encode(f.read_bytes()) for f in (docs/'track').glob('*.jpg')
+                    if f.stem in ('through','close','low')})
     payload = dict(refs=selected, model=encode(gzip.compress(model, 6, mtime=0)), posters=posters)
     output.write_text(page.replace('/*SCENE_DATA*/null', json.dumps(payload, ensure_ascii=False)), 'utf-8')
     print(output, output.stat().st_size, 'bytes')

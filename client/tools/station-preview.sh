@@ -5,7 +5,9 @@ cd "$(dirname "$0")/../.."
 classes="$(mktemp -d)"
 trap 'rm -rf "$classes"' EXIT
 mkdir -p "$classes/assets/harmony380"
-cp art/models.json src/main/resources/assets/harmony380/{letters.txt,fittings.json,nose.bin,terminal.bin} "$classes/assets/harmony380/"
+cp art/models.json src/main/resources/assets/harmony380/{letters.txt,fittings.json,nose.bin,terminal.bin,track.bin} "$classes/assets/harmony380/"
+mkdir -p "$classes/assets/harmony380/textures"
+cp src/main/resources/assets/harmony380/textures/track.png "$classes/assets/harmony380/textures/"
 java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -d "$classes" \
   $(find client/src/main client/stubs geometry/src/main sim/src/main -name '*.java') \
   src/main/java/rail380/app/{Line,Stations,Terminal}.java stubs/net/fabricmc/fabric/api/event/Event.java \

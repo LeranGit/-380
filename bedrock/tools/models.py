@@ -16,18 +16,52 @@ def png(w,h,rgb):
             +chunk(b'IDAT',zlib.compress(data,9))+chunk(b'IEND',b''))
 
 def bridge():
-    deck=[[-2.7,-1.15,-4.01,2.7,-.3,4.01,'afbac4'],[-1.8,-.30,-4.01,1.8,-.22,4.01,'6e7880'],
-          [-.024,5.582,-4.02,.024,5.635,4.02,'403f48']]
-    for j in range(-4,4):deck.append([-1.18,-.22,j+.34,1.18,-.132,j+.66,'464d51'])
-    for a in [-.73,.73]:deck.append([a-.068,-.132,-4.01,a+.068,0,4.01,'bfcdd8'])
-    for a in [-2.6,2.6]:deck.append([a-.087,-.3,-4.01,a+.087,.39,4.01,'d2d8db'])
-    return deck
+    return [[-2.7,-1.15,-4.01,2.7,-.70,4.01,'afbac4'],
+            [-.024,5.582,-4.02,.024,5.635,4.02,'403f48'],
+            [-2.64,-.70,-4.01,-2.49,.36,4.01,'d2d8db']]
+
+
+def way(cubes,cube,centre,start,length,detail):
+    # One four-metre UV panel contains six paired fasteners. Keep the 8 m entity budget.
+    def block(x,y,z,X,Y,Z,c,top=None,steel=None):
+        v=cube([centre+x,y,z,centre+X,Y,Z,c])
+        if top is not None:
+            u,v0,w,h=top
+            v['uv']['up']={'uv':[u,v0],'uv_size':[w,h]}
+        if steel:
+            for face in ['east','west']:
+                v['uv'][face]={'uv':[steel,781],'uv_size':[54,227]}
+        cubes.append(v)
+    end=start+length
+    block(-1.54,-.71,start,1.54,-.52,end,'818383')
+    for n in range(length//4):
+        z=start+4*n
+        block(-1.25,-.52,z+.008,1.25,-.315,z+3.992,'afaca6',(1,513,254,382))
+        if detail:
+            for j in range(6):
+                r=z+(j+.5)*2/3
+                for axis in (-.754,.754):
+                    x=128+axis*102.4
+                    v=544+j*64
+                    block(axis-.287,-.315,r-.132,axis+.287,-.204,r+.132,'b6b2a7',(x-29,v-13,58,26))
+                    block(axis-.201,-.204,r-.093,axis+.201,-.176,r+.093,'4b4642',(x-21,v-9,42,18))
+                    for side in [-1,1]:
+                        a=axis+side*.128
+                        block(a-.042,-.176,r-.048,a+.042,-.104,r+.048,'504944',(x+side*13-4,v-5,8,10))
+    for axis in [-.754,.754]:
+        # A dark low plinth bridges the seat height where the distant fasteners are baked.
+        if not detail:block(axis-.066,-.315,start,axis+.066,-.176,end,'554f48')
+        block(axis-.075,-.176,start,axis+.075,-.153,end,'5e443a',steel=389)
+        block(axis-.012,-.153,start,axis+.012,-.047,end,'7a5140',steel=327)
+        block(axis-.0365,-.047,start,axis+.0365,0,end,'c4c7c7',(264,781,54,227),327)
+
+
 def main():
     train=json.loads((PACK.parent/'art/models.json').read_bytes())
     models={k.lower()+'_'+kind:parts for k,family in train.items() for kind,parts in family.items()}
     models['deck']=bridge()
     models['pillar']=bridge()+[[-1.35,-58,-.98,1.35,-1.60,.98,'879297'],[-2.38,-1.6,-1.38,2.38,-1.15,1.38,'9fa9ae'],
-        [-2.42,.39,-.08,-2.25,6.38,.08,'636b76'],[-2.27,6.2,-.06,.58,6.37,.06,'636b76'],
+        [-2.42,-.70,-.08,-2.25,6.38,.08,'636b76'],[-2.27,6.2,-.06,.58,6.37,.06,'636b76'],
         [-.034,5.635,-.03,.034,6.2,.03,'5c6370']]
     bp=PACK/'BP/entities'
     obj=json.loads((bp/'deck.json').read_bytes())
@@ -54,8 +88,10 @@ def main():
         j=section((x+X)*.5)
         models[stations[j]].append([x-origin[j],y,z,X-origin[j],Y,Z,col])
     labels=panels(True)
-    palette=sorted({b[-1] for boxes in list(models.values())+list(kit.values()) for b in boxes}|
-                   {'26f6a1','f5bb38','e85640','102f4c','172736'})
+    # Freeze existing palette indices so a new concrete colour never changes the cab UVs.
+    base=(PACK/'tools/palette.txt').read_text().splitlines()
+    palette=base+sorted(({b[-1] for boxes in list(models.values())+list(kit.values()) for b in boxes}|
+                   {'26f6a1','f5bb38','e85640','102f4c', '172736','818383','afaca6','b6b2a7','4b4642','504944','554f48','5e443a','7a5140','c4c7c7'})-set(base))
     assert len(palette)<384
     from PIL import Image
     img=Image.new("RGB",(1024,512))
@@ -92,6 +128,15 @@ def main():
         img.paste(col,(0,y,10,y+10))
         signs[k]={'uv':[2,y+2],'uv_size':[4,4]}
     img.save(RP/'textures/entity/rail.png')
+    # Only track entities bind the second atlas. Keep vehicle and hall mappings unchanged.
+    full=Image.new('RGBA',(1024,1024),'white')
+    full.paste(img)
+    atlas=Image.open(PACK.parent/'src/main/resources/assets/harmony380/textures/track.png').convert('RGB')
+    small=atlas.resize((512,512),Image.Resampling.LANCZOS)
+    full.paste(small,(0,512))
+    # Centre the outer joints on the module ends instead of the middle two seats.
+    full.paste(small.crop((0,320,256,512)),(0,704))
+    full.save(RP/'textures/entity/track.png')
     mobile_heads={k.lower()+'_head':mobile(k,img,RP) for k in 'ABCD'}
     write('render_controllers/rail.json',{'format_version':'1.8.0','render_controllers':{'controller.render.h380':{
         'geometry':'Geometry.default','materials':[{'*':'Material.default'}],'textures':['Texture.default']}}})
@@ -128,6 +173,11 @@ def main():
                 if z<Z:cut.append([x,y,z,X,Y,Z,c])
             boxes=cut
         cubes=[cube(b) for b in boxes]
+        road=name in ('deck','pillar','tc_track')
+        if name in ('deck','pillar'):
+            way(cubes,cube,0,-4,8,True)
+        if name=='tc_track':
+            for lane in [-5,-10,-15]:way(cubes,cube,lane,-102,204,False)
         if name in mobile_heads:cubes.extend(mobile_heads[name])
         if hall:
             j=stations.index(name)
@@ -192,13 +242,14 @@ def main():
         mesh=ids.setdefault(json.dumps(bones),name)
         identifier='geometry.h380.'+mesh
         if mesh==name:
-            desc={'identifier':identifier,'texture_width':1024,'texture_height':512,
+            desc={'identifier':identifier,'texture_width':1024,'texture_height':1024 if road else 512,
                   'visible_bounds_width':236 if hall else 32,'visible_bounds_height':68 if name=='pillar' or hall else 20,
                   'visible_bounds_offset':[0,-26 if name=='pillar' else 0,0]}
             write('models/entity/'+mesh+'.geo.json',{'format_version':'1.12.0','minecraft:geometry':[
                 {'description':desc,'bones':bones}]})
         desc={'identifier':'h380:'+name,'materials':{'default':'entity_alphablend' if is_train or is_stop else 'entity_alphatest'},'textures':{'default':'textures/entity/rail'},
               'geometry':{'default':identifier},'render_controllers':['controller.render.h380']}
+        if road:desc['textures']['default']='textures/entity/track'
         if name in mobile_heads:desc['textures']['default']='textures/entity/cab_'+name[0]
         if animations:
             anim_id='animation.h380.'+mesh

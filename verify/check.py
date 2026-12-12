@@ -17,6 +17,7 @@ def main():
     if not jar.is_file():
         sys.exit('Run python3 verify/build.py first')
     run([sys.executable,'-B','art/check.py'])
+    run([sys.executable,"-B","art/track_check.py"])
     run([sys.executable,'-B','wire/verify.py'])
     with TemporaryDirectory() as d:
         sources=[]

@@ -23,8 +23,8 @@ def accessor(values,kind,dimension,extra):
     raw=values.tobytes()
     doc['bufferViews'].append({'buffer':0,'byteOffset':len(blob),'byteLength':len(raw)})
     blob.extend(pad(raw))
-    doc['accessors'].append(dict(bufferView=n,componentType=kind,type='SCALAR' if dimension==1 else 'VEC3',count=len(values)//dimension,**extra))
-    return n
+    doc['accessors'].append(dict(bufferView=n,componentType=kind,type='SCALAR' if dimension==1 else 'VEC'+str(dimension),count=len(values)//dimension,**extra))
+    return len(doc["accessors"])-1
 
 @lru_cache(maxsize=4096)
 def linear(c):
@@ -70,6 +70,33 @@ class Model:
         doc['scenes'][0]['nodes'].append(len(doc['nodes']))
         doc['nodes'].append({'name':name,'mesh':len(doc['meshes'])})
         doc['meshes'].append({'name':name,'primitives':[dict(attributes={'POSITION':pa,'COLOR_0':ca},indices=ia,material=2 if name=="屋顶与天花" else int(glass))]})
+def tracks():
+    from track import TEX,HALF,module
+    # Concentrate swept steel and bolts at the inspection viewpoints. All four lanes
+    # keep a continuous rail profile and UV-mapped seats from one end to the other.
+    m=Model()
+    uv=array('f')
+    templates={(l,h):module(l,h%2,h==2) for l in range(3) for h in range(3)}
+    for lane in (0,-5,-10,-15):
+        for i in range(77):
+            start=-102+i*HALF
+            level=0 if lane==-5 and start>86 else 1 if start>80 else 2
+            for face in templates[level,2 if i==76 else i%2]:
+                m.face([(x+lane,y,start+z) for x,y,z,u,v,c in face],tuple(c for *_,c in face))
+                for x,y,z,u,v,c in face:uv.extend((u,v))
+    m.finish('无砟轨道与扣件')
+    primitive=doc['meshes'][-1]['primitives'][0]
+    primitive['attributes']['TEXCOORD_0']=accessor(uv,5126,2,{})
+    primitive['material']=3
+    img=TEX.read_bytes()
+    doc['images']=[{'bufferView':len(doc['bufferViews']),'mimeType':'image/png'}]
+    doc['bufferViews'].append({'buffer':0,'byteOffset':len(blob),'byteLength':len(img)})
+    blob.extend(pad(img))
+    doc['textures']=[{'source':0}]
+    doc['materials'].append(dict(doc['materials'][0],name='Slab, rail and fittings',
+        pbrMetallicRoughness={'baseColorTexture':{'index':0},'metallicFactor':0,'roughnessFactor':.8}))
+
+
 def main(path):
     term=Terminal();groups=[Model() for _ in range(5)]
     for x,y,z,X,Y,Z,c,*_ in term.boxes:
@@ -101,8 +128,6 @@ def main(path):
         for side in (-1,1):
             m.text('A',7.573+side*.094,2.865,s,3.216,.785,'ffffff',side)
         glass.face([(1.932,1.61,s-12.75),(1.932,1.61,s+12.75),(1.932,3.12,s+12.75),(1.932,3.12,s-12.75)],0x82bdc6)
-    for x in (-.73,.73):m.box(x-.076,-.16,-102,x+.076,0,102,'b5c2cd')
-    for z in range(-101,102):m.box(-1.22,-.36,z-.12,1.22,-.16,z+.12,'475562')
     m.box(-.036,5.582,-102,.036,5.645,102,'364552')
     m.finish('一站台及屏蔽门')
     cars=json.loads(Path(__file__).with_name('models.json').read_bytes())['A']
@@ -124,6 +149,7 @@ def main(path):
                 colors=(0xef4339,)*4 if d<0 and t==2 else (0x728799,)*4 if d<0 and t==1 else rgb
                 m.face([(x*d,y,s+d*z) for x,y,z in q],colors)
         m.finish('CRH380A / 0'+str(8-i))
+    tracks()
     glass.finish('玻璃',True)
     doc['buffers']=[{'byteLength':len(blob)}]
     data=pad(json.dumps(doc,separators=(',',':')).encode(),b' ')
