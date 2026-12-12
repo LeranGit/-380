@@ -19,13 +19,6 @@ def base_and_platform(t):
         for a,c in [(-79.45,-24),(-16,79.45)]:
             b(x,L,a,x+.24,.31,c,'89959a',True,234)
             for y in (-3.91,-1.06,-.39):b(x-.06,y,a,x+.325,y+.091,c,STONE,False,135)
-    # Surface of the two platforms. Board colours refer to queuing areas, not train operation.
-    for z in (-89,-64,-38,-13,13,38,64,89):
-        for x,d in [(2.68,1),(-17.27,-1)]:
-            for i,c in enumerate(['ed9372','97c96b','469fdd','ac82ac','e8b351']):
-                q=z+(i-2)*.67
-                b(x,F+.018,q-.251,x+d*.442,F+.032,q+.251,c,False,74)
-                b(x+.09*d,F+.034,q-.14,x+d*.223,F+.041,q+.14,'f2f4ee',False,51)
     for i in range(-96,101,4):
         for x,X in [(-26.4,-16.91),(8.03,17.9)]:
             if -16<=i<-4:continue
@@ -33,7 +26,7 @@ def base_and_platform(t):
     # Extra station name boards and a pair of forked canopy supports.
     for z in (-84,-60,-36,36,60,84):
         b(-26.38,F+1.05,z-2.11,-26.24,F+2.15,z+2.11,TEAL)
-        t.label('town',-26.22,F+1.595,z,4,1.59,'ffffff',1,113)
+        t.label('Name',-26.22,F+1.595,z,3.49,1.03,'ffffff',1,85)
         for d in (-1,1):
             for i in range(7):
                 x=-20.14+d*(i*.419)

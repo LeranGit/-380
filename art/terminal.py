@@ -20,6 +20,10 @@ def art_labels(label):
        ('town','桐 城 东',17,95),('down','出站  ↓',17,89),('gateA','1 站台  ↓',16,96),('gateB','2 站台  ↓',16,96)]:
         label('tc'+key,[(txt,18,size)],w,36)
 
+    from wayfinding import panel_labels
+    panel_labels(label)
+    from hall import display_labels
+    display_labels(label)
     for tag,word in [('verseL','文章甲天下'),('verseR','冠盖满京华')]:
         label('tc'+tag,[(c,11+22*i,19) for i,c in enumerate(word)],22,110)
 
@@ -32,6 +36,8 @@ class Terminal:
         from levels import base_and_platform
         plaza(self);self.subway();exterior(self);self.back();interior(self)
         self.fixtures();self.crossing();self.tracks();base_and_platform(self)
+        from wayfinding import platform_details
+        platform_details(self)
     def b(self,x,y,z,X,Y,Z,c=STONE,col=False,dist=190):
         a,b,c0=sorted((x,X)),sorted((y,Y)),sorted((z,Z))
         assert a[0]<a[1] and b[0]<b[1] and c0[0]<c0[1],(x,y,z,X,Y,Z)
@@ -58,7 +64,7 @@ class Terminal:
         # Lower concourse. The floor spans the full exit route under both tracks.
         b(-26,L-.6,-24,107,L,-16,'b5c6ce',True,225)
         for z in (-24,-16):
-            for x,X in ([(-26,107)] if z==-24 else [(-26,-23.5),(-18.5,10),(15,107)]):
+            for x,X in ([(-26,101),(104.35,107)] if z==-24 else [(-26,-23.5),(-18.5,10),(15,101),(104.35,107)]):
                 b(x,L,z-.2,X,-.72,z+.2,'9dadb2',True,172)
                 b(x,-2.81,z-.23,X,-2.67,z+.23,TEAL,False,76)
         self.wall(-25.9,-24,-16,L,-.72)
@@ -226,21 +232,16 @@ class Terminal:
         b(-18.42,5.49,-102,-16.81,5.85,102,WHITE)
         for a,c in [(-102,3.91),(19.09,102)]:
             b(-23.73,5.49,a,-18.42,5.85,c,WHITE)
-        b(-17.22,F,-102,-17.01,F+.025,102,'e2a539')
-        b(-17.97,F,-102,-17.51,F+.023,102,'edb04d')
         for z in range(-96,100,12):
             if 0<z<20 or z==-12:continue
             b(-20.43,F,z-.32,-19.85,5.5,z+.32,WHITE,True)
             b(-20.18,F,z-.33,-20.09,5.43,z+.33,'6d8393')
             for i in range(5):b(-20.5-i*.29,4.43+i*.218,z-.29,-19.78+i*.29,4.66+i*.218,z+.29,'d6dddc')
             if z%24:continue
-            b(-19.65,3.61,z-.116,-17,4.57,z+.116,'233f56')
-            b(-19.04,4.56,z-.056,-18.94,5.5,z+.056,INK)
             b(-22.88,3.59,z-.13,-21.93,4.54,z+.13,INK)
             b(-22.8,3.67,z-.149,-22.01,4.46,z+.149,'faf9ec')
             b(-22.428,4.03,z-.16,-22.37,4.388,z+.16,INK)
             b(-22.69,4.015,z-.16,-22.37,4.075,z+.16,INK)
-            self.label('p2',-18.327,4.067,z,2.31,1.28,'ffffff',0,61)
     def encode(self):
         data=bytearray(struct.pack('>II',len(self.boxes),len(self.signs)))
         for *p,c,s,d in self.boxes:data.extend(struct.pack('>6fiBB',*p,int(c,16)|(0x1000000 if c in GLAZING else 0),s,d))

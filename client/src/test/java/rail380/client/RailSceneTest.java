@@ -57,6 +57,18 @@ public final class RailSceneTest {
         check(maxError < .001);
 
         Route line = new Route(List.of(new Point(23000000,100,0),new Point(23000000,100,80000)));
+        for(boolean inbound : new boolean[]{false,true}) {
+            for(int dwell=0;dwell<=300;dwell++) {
+                String key=RailScene.boardingKey(new Frame(line,0,inbound,"A",false,false,dwell,0));
+                check(key.equals("tcReady")==(inbound&&rail380.app.Stations.boarding(dwell)));
+                if(!inbound)check(key.equals("tcWait"));
+                else if(dwell>260)check(key.equals("tcOpen"));
+                else if(dwell==0)check(key.equals("tcNear"));
+                else if(dwell<60)check(key.equals("tcShut"));
+            }
+        }
+        check(RailScene.boardingKey(new Frame(line,510,true,"A")).equals("tcWait"));
+        System.out.println("Departure board vs. door state PASS");
         Count hidden=new Count();
         hidden.show=false;
         scene.draw(new Frame(line,4678,false,"B"),23000000,100,4678,false,hidden);

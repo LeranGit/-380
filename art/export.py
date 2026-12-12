@@ -54,7 +54,12 @@ class Model:
         for a,b,d in zip(*[iter(runs)]*3):
             low=y+h*(.5-(b+1)/H);high=low+h/H
             p=w*(a/W-.5);q=w*(d/W-.5)
-            if side:self.face([(x,low,z-p*side),(x,low,z-q*side),(x,high,z-q*side),(x,high,z-p*side)],int(c,16))
+            if abs(side)==2:
+                k=side//2
+                x0=x+k*h*(b/H-.5)
+                x1=x0+k*h/H
+                self.face([(x0,y,z-k*p),(x1,y,z-k*p),(x1,y,z-k*q),(x0,y,z-k*q)],int(c,16))
+            elif side:self.face([(x,low,z-p*side),(x,low,z-q*side),(x,high,z-q*side),(x,high,z-p*side)],int(c,16))
             else:
                 # Opposite faces need opposite reading directions.
                 for sign in [-1,1]:
@@ -133,8 +138,6 @@ def main(path):
             for b in kit['gateL']+kit['gateR']:
                 x,y,z,X,Y,Z,c=b;m.box(x,y,z+t,X,Y,Z+t,c)
             m.text('car'+str(8-j),2.081,3.538,t,.892,.215,'ffffff',1)
-        m.text('A',4.78,3.914,s,2.99,.794,'ffffff',0)
-        m.text('one',2.848,3.924,s,.451,.634,'ffffff',0)
         m.text('exit',4.28,3.838,s+8.62,2.514,.431,'ffffff',0)
         for side in (-1,1):
             m.text('A',7.573+side*.094,2.865,s,3.216,.785,'ffffff',side)

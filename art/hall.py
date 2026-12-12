@@ -6,12 +6,140 @@ import math
 from terminal import F,U,L,INK,AL,GL,WOOD,WHITE,STONE,TEAL,RED,BROWN
 COPPER='995034'; LACQUER='682f25'; OAK='a4643b'; GOLD='e6ba71'; SNOW='f5f2e9'
 PEARL='e2ded7'; SLATE='65717b'; NAVY='103a84'; GLASS='8ab5c5'
+CHECK='131e29'; BLUE='133fdd'; CYAN='148fca'; MATRIX='101a26'
+
+# Bake the same type masks in both releases. A mask has one foreground, so
+# separate the gate number from the small bilingual name, and isolate the
+# operation-dependent status cell on the concourse display.
+DISPLAY={
+    'HallGate':([('检票口',10,16),('Check in',26,12)],53,'ffffff',CHECK),
+    'Hall1':([('1',18,34)],22,'ffffff',CHECK),
+    'Hall2':([('2',18,34)],22,'ffffff',CHECK),
+    'HallBlue':([('桐城东站欢迎您',18,22)],162,'ffffff',BLUE),
+    'HallAqua':([('桐城东站欢迎您',18,22)],162,'ffffff',CYAN),
+    'HallLeft':([('1 站台',9,16),('请直行',27,14)],65,'ffffff',CYAN),
+    'HallRight':([('2 站台',9,16),('走天桥',27,14)],65,'ffffff',CYAN),
+    'HallRoute':([('桐城东 → 安庆西',18,19)],151,'f5d794',MATRIX),
+    'HallP1':([('检票口 1',18,21)],86,'f4faf9',MATRIX),
+}
+
+def display_labels(label):
+    for key,(lines,w,fg,bg) in DISPLAY.items():
+        label('tc'+key,lines,w,36)
+
+def display_colors():
+    return {'tc'+key:(fg,bg) for key,(_,_,fg,bg) in DISPLAY.items()}
 
 def post(t,x,z,bottom,top,r,c,solid=True):
     # Contrasting cap/base and stepped circular cross section at game resolution.
     b=t.b
     for k,(a,d) in enumerate(((.96,.29),(.83,.58),(.58,.83),(.29,.96))):
         b(x-r*a,bottom,z-r*d,x+r*a,top,z+r*d,c,solid and k==1,166)
+
+def transverse_stair(t,s):
+    """Looking from security towards -X: two mirrored runs along +/-Z.
+
+    One broad stone flight next to the gallery, one escalator towards the
+    windows. The stair and escalator meet the same turn at the side balcony.
+    Heights and run lengths are model dimensions; the escalator is walkable.
+    """
+    def box(x,y,z,X,Y,Z,c,solid=False,r=132):
+        t.b(x,y,s*z,X,Y,s*Z,c,solid,r)
+
+    foot,head=17.5,32.5
+    # The side balcony's return joins the floor at x=48, *behind* the top
+    # tread. The open space under the balcony leads to ticketing and shops.
+    box(48,U-.58,head,82.6,U,52,PEARL,True,205)
+    box(48,U-.61,head,82.6,U-.03,head+.36,SNOW)
+    box(78.5,U,49.58,82.65,15.51,49.7,WHITE,True)
+    for z in (36,43,48):
+        box(48,U,z,82.57,U+.008,z+.024,'98a7ac',False,65)
+        box(55.6,7.875,z,81.3,8.03,z+.194,WHITE,False,90)
+    for x in range(52,82,4):
+        box(x,U,head,x+.026,U+.007,49.56,'9caaae',False,65)
+    for x in (52.6,68,77):
+        post(t,x,s*34.32,F,U-.58,.73,'b5b9bd')
+        post(t,x,s*34.32,F,F+.19,.78,'595659',False)
+        post(t,x,s*34.32,U-1.1,U-.58,.77,'666464',False)
+    # A glazed balustrade at the open edge, with the gap only at the two runs.
+    for a,b in [(48,48.91),(55.13,82.57)]:
+        t.rail(a,U,s*head,b,s*head)
+        for i in range(math.ceil((b-a)/1.75)+1):
+            x=a+(b-a)*i/math.ceil((b-a)/1.75)
+            box(x-.037,U,head-.045,x+.037,U+1.06,head+.045,'524846',False,105)
+    box(55.15,U-1.6,32.31,82.59,U-.08,32.6,SNOW)
+    box(55.16,U-1.51,32.28,82.59,U-1.05,32.31,'aebbb9',False,104)
+    for i in range(12):
+        x=56.4+i*2.24
+        box(x-.176,U-1.45,32.24,x+.176,U-1.11,32.28,WHITE,False,98)
+        box(x-.103,U-1.395,32.213,x+.103,U-1.17,32.24,'637380',False,83)
+
+    # The handrails rise in half-step increments, keeping the rubber strip
+    # continuous while staying within the box-only Java and Bedrock formats.
+    def rail(x,y,z,Z,rise,c,wide):
+        top=y+.99
+        box(x-.037,y-.18,z,x+.037,top-.107,Z,'7795a4',True,110)
+        mid=(z+Z)/2
+        for a,b,h in [(z,mid,top-rise*.5),(mid,Z,top)]:
+            box(x-wide,h-.106,a,x+wide,h,b,c,False,109)
+
+    # Two 21-riser flights with a level rest in the middle. The stone nosing
+    # has its own contrast band, distinct from the yellow moving-step edge.
+    n=42
+    rise=(U-F)/n
+    rest=1.35
+    going=(head-foot-rest)/n
+    z=foot
+    for i in range(n):
+        y=F+(i+1)*rise
+        Z=z+going+(rest if i+1==n//2 else 0)
+        box(48.79,y-.58,z,53.24,y,Z,'b5b9bd',True,157)
+        box(48.99,y,z,53.04,y+.01,z+.042,'f0e9d9',False,78)
+        for x in (48.91,53.12):
+            rail(x,y,z,Z,rise,'524846',.049)
+            if i%5==0 or i==n-1:
+                box(x-.046,y,z,x+.046,y+.9,z+.061,'524846',False,93)
+        z=Z
+
+    # Independent escalator tread profile, step fronts, brushed steel casing
+    # and a glass guard on each side. Use real collision steps on both sides.
+    n=38
+    rise=(U-F)/n
+    going=(head-foot)/n
+    for i in range(n):
+        y=F+(i+1)*rise
+        z=foot+i*going
+        Z=foot+(i+1)*going
+        box(53.54,y-.68,z,55.06,y,Z,'303746',True,140)
+        box(53.61,y-.023,z-.008,54.99,y+.013,z+.036,'e9b749',False,92)
+        for x in (53.47,55.13):
+            box(x-.134,y-.86,z,x+.134,y+.127,Z,'b9c4c7',True,143)
+            rail(x,y,z,Z,rise,'172631',.071)
+
+    # Flat moving plates and comb teeth either side of the incline. Only
+    # these short terminal sections extend onto the actual landing.
+    for y,z,d in [(F,foot,-1),(U,head,1)]:
+        box(53.31,y+.009,z,55.29,y+.02,z+d*1.77,AL,False,85)
+        box(53.59,y+.02,z,55.01,y+.033,z+d*.89,'303746',False,87)
+        for i in range(18):
+            x=53.61+.078*i
+            box(x,y+.033,z+d*.57,x+.031,y+.044,z+d*.94,'b5b9bd',False,36)
+        box(53.58,y+.034,z+d*.94,55.02,y+.049,z+d*1.03,'e9b749',False,68)
+        for x in (53.47,55.13):
+            box(x-.134,y,z,x+.134,y+.245,z+d*1.13,AL,True,116)
+            box(x-.037,y+.245,z,x+.037,y+.878,z+d*1.13,'7795a4',True,96)
+            box(x-.071,y+.877,z,x+.071,y+.99,z+d*1.13,'172631',False,103)
+            # A stepped return into the end cap and status light.
+            for a,b,lo,hi in [(1.13,1.26,.298,.928),(1.26,1.35,.409,.824)]:
+                box(x-.068,y+lo,z+d*a,x+.068,y+hi,z+d*b,'172631',True,98)
+            box(x-.061,y+.096,z+d*1.13,x+.061,y+.203,z+d*1.16,'19d699',False,72)
+    # Lead-in signage reads along Z, in the direction of travel.
+    box(49.57,6.13,15.4,54.78,7.07,15.6,NAVY)
+    for x in (49.86,54.48):
+        box(x-.029,7.07,15.47,x+.029,16.15,15.53,AL,False,118)
+    # The back carries no arrow: outgoing passengers already face gate 1.
+    box(49.57,6.13,15.627,54.78,7.07,15.638,NAVY,False,160)
+    t.label('go2',52.175,6.60,s*15.5,4.92,1.32,'ffffff',0)
 
 def gallery(t):
     b=t.b
@@ -20,13 +148,13 @@ def gallery(t):
     for j in [-4,-3,-2,-1,1,2,3,4]:
         z=j*10.38
         for x in (45.92,21.2):
-            post(t,x,z,F,U-.58,.68,'e2d4c1')
-            post(t,x,z,F,F+.48,.74,'6b6056',False)
-            post(t,x,z,U-1.05,U-.58,.76,'c5a483',False)
+            post(t,x,z,F,U-.58,.68,'b5b9bd')
+            post(t,x,z,F,F+.19,.74,'595659',False)
+            post(t,x,z,U-1.05,U-.58,.73,'666464',False)
     for j in (-1,1):
-        for z in (15,32,43):
-            for lo,hi,r,c in [(F,F+.52,.73,'635553'),(F+.52,15.44,.616,'a64431'),(15.44,16.5,.8,LACQUER)]:
-                post(t,57.45,z*j,lo,hi,r,c)
+        for z in (15,25,39):
+            for lo,hi,r,c in [(F,F+.52,.73,'635553'),(F+.52,15.44,.616,'65717b'),(15.44,16.5,.8,LACQUER)]:
+                post(t,79.4,z*j,lo,hi,r,c)
         for x in (33,58):
             for z in (52,68):
                 b(x-.52,F,j*z-.52,x+.52,16.48,j*z+.52,'c2bcb5',True)
@@ -38,7 +166,7 @@ def gallery(t):
                 b(44.15,y,p-.63,45.47,y+.27,p+.63,'b49269',False,102)
             for u in (-.41,.41):
                 b(45.37,U+.3,p+u-.046,45.396,14.47,p+u+.046,'c5a483',False,86)
-    for a,c in [(-79,-27.49),(-18.51,18.51),(27.49,79)]:
+    for a,c in [(-79,-49.7),(-32.5,32.5),(49.7,79)]:
         t.rail(48,U,a,48,c)
         for i in range(math.ceil((c-a)/1.8)+1):
             z=a+(c-a)*i/math.ceil((c-a)/1.8)
@@ -46,22 +174,7 @@ def gallery(t):
         b(47.92,U-.62,a,48.09,U-.05,c,'f0e9d9')
         for y in (U-.61,U-.26):b(48.08,y,a,48.12,y+.042,c,'a58062',False,115)
     for s in (-1,1):
-        z=23*s
-        # Two escalators flank each broad middle stair. Feet are never placed on a decorative step.
-        t.stairs(63,F,z,-1,0,8.75,30)
-        for i in range(30):
-            x=63-i*.5; y=F+(i+1)*.25
-            for a in (-1,1):
-                u=z+a*2.46
-                b(x-.5,y-.239,u,x,y+.009,u+a*1.83,'49515c',False,103)
-                b(x-.061,y+.01,u,x,y+.022,u+a*1.83,'e9b749',False,57)
-                b(x-.5,y-.145,u-a*.09,x,y+.895,u+a*.09,'7795a4',True,113)
-                b(x-.5,y+.895,u-a*.108,x,y+1.011,u+a*.108,'303746',False,91)
-            b(x-.063,y,z-2.32,x,y+.009,z+2.32,'999c9d',False,55)
-        # Directional wayfinding on the stairs.
-        b(60.1,6.02,z-2.7,60.29,6.89,z+2.7,NAVY)
-        for a in (-2.25,2.25):b(60.13,6.88,z+a-.034,60.19,15.95,z+a+.034,AL,False,91)
-        t.label('go2',60.305,6.455,z,5.1,1.32)
+        transverse_stair(t,s)
         # Portal at the ground-side traffic check, luggage belts either side.
         for i in range(3):
             u=s*(1.97+i*2.61)
@@ -77,12 +190,18 @@ def gallery(t):
         b(70.37,F,s*1.38,70.8,F+2.51,s*1.58,'d9d4c7',True,130)
     b(70.37,F+2.51,-1.58,70.8,F+2.76,1.58,INK)
     b(70.41,F+2.76,-.28,70.76,F+2.83,.28,'4ac6a6')
-    # Main display on the leading edge of the mezzanine.
-    b(47.87,5.04,-7.46,48.36,7.91,7.46,'342825')
-    b(48.34,5.22,-7.27,48.43,7.78,7.27,'101a26')
-    for i,(key,y,c) in enumerate([('back',7.38,'e2bb73'),('first',6.54,'4dee91'),('upper',5.68,'ef7358')]):
-        t.label(key,48.45,y,0,11.5 if i else 9.5,1.39,c)
+    # Main display. The centre insert shares the train's boarding indication
+    # and always refers to platform 1. The other platform is a visitor route.
+    b(47.87,5.04,-7.46,48.36,7.91,7.46,CHECK)
+    b(48.36,5.12,-7.37,48.43,7.83,7.37,MATRIX)
+    b(48.43,6.43,-3.05,48.445,6.46,3.05,'375864',False,85)
+    b(48.43,5.33,-.035,48.445,6.23,-.008,'375864',False,85)
+    t.label('HallRoute',48.46,7.10,0,5.57,1.24,'f5d794')
+    t.label('HallP1',48.46,5.81,1.57,2.61,1.08,'f4faf9')
+    t.label('Board',48.46,5.81,-1.57,2.88,.93,'4dee91')
     for s in (-1,1):
+        b(48.43,5.13,s*3.24,48.45,7.82,s*7.35,CYAN)
+        t.label('HallLeft' if s>0 else 'HallRight',48.475,6.47,s*5.30,3.91,2.18)
         mural(t,48.15,5.04,12.31*s,9.35,2.86,s)
         for z in (16.85,28,34.5,41):
             b(48,5.09,s*z,48.11,7.94,s*(z+.19),COPPER,False,116)
@@ -105,9 +224,62 @@ def mural(t,x,y,z,w,h,side):
         b(x+.25,y+.15+k*.068,r-1.1,x+.26,y+.188+k*.068,r+.55,'d4b6ab',False,80)
     b(x+.18,y+h*.62,z+side*w*.37,x+.21,y+h*.82,z+side*w*.354,'ba5849',False,79)
 
+def check_in(t,x,y,z,number):
+    """Backlit gate pictogram, two language lines and a tall gate numeral."""
+    def mark(u,v,w,h):
+        t.b(x,y+v-h/2,z-u-w/2,x+.014,y+v+h/2,z-u+w/2,'ffffff',False,80)
+    for s in (-1,1):
+        mark(-.737+s*.329,0,.033,.69)
+        mark(-.737,s*.328,.651,.033)
+    # Reader post, ticket and passenger silhouette.
+    mark(-.901,-.087,.076,.353)
+    mark(-.87,.094,.15,.047)
+    mark(-.799,.168,.097,.055)
+    mark(-.613,.184,.113,.117)
+    mark(-.614,-.002,.158,.21)
+    mark(-.727,.041,.107,.05)
+    for u in (-.565,-.663):
+        mark(u,-.173,.065,.172)
+    t.label('HallGate',x+.011,y,z-.14,1.00,.69)
+    t.label('Hall'+str(number),x+.011,y,z-.94,.53,.86)
+
+def gate_display(t,f,x):
+    b=t.b
+    # Below the two different LED layouts, keep a continuous clear headway.
+    b(x-.28,f+2.42,-7.54,x+.22,f+2.71,7.54,AL)
+    for z in (-4.68,0,4.68):
+        b(x+.22,f+2.444,z-.214,x+.25,f+2.64,z+.214,'114443',False,103)
+        b(x+.25,f+2.476,z-.034,x+.256,f+2.617,z+.034,'4dee91',False,78)
+        for h,w in [(2.521,.066),(2.55,.097)]:
+            b(x+.25,f+h,z-w,x+.257,f+h+.029,z+w,'4dee91',False,78)
+    if f==F:
+        # Two black check-in panels flank the paired cobalt welcome screens.
+        b(x-.27,f+2.69,-7.54,x+.24,f+4.29,7.54,CHECK)
+        b(x+.24,f+2.734,-4.746,x+.273,f+4.251,4.746,BLUE)
+        for s in (-1,1):
+            check_in(t,x+.251,f+3.49,6.12*s,1)
+            t.label('HallBlue',x+.291,f+3.49,2.373*s,4.49,1.00)
+        b(x-.27,f+4.29,-7.54,x+.24,f+4.55,7.54,PEARL)
+        for d in [-7.29,-3.63,0,3.63,7.29]:
+            b(x-.08,f+4.55,d-.073,x+.077,7.87,d+.073,AL,False,112)
+    else:
+        # Upstairs the gate identity is below a single three-part blue ribbon.
+        b(x-.27,f+2.69,-7.54,x+.24,f+4.31,7.54,CHECK)
+        check_in(t,x+.26,f+3.132,0,2)
+        b(x+.227,f+3.58,-7.49,x+.272,f+4.70,7.49,CYAN)
+        for s in (-1,1):
+            t.label('HallAqua',x+.294,f+4.144,5.032*s,4.62,1.024)
+        b(x+.27,f+3.585,-2.51,x+.30,f+4.695,2.51,NAVY)
+        t.label('p2',x+.319,f+4.14,0,2.58,1.03)
+        b(x-.26,f+4.7,-7.5,x+.27,f+5.39,7.5,PEARL)
+        for j in range(10):
+            z=(j-4.5)*1.49
+            b(x+.27,f+4.91,z-.145,x+.295,f+5.20,z+.145,'aebbb9',False,92)
+            b(x+.295,f+4.946,z-.109,x+.301,f+5.164,z+.109,CHECK,False,88)
+
 def gates(t):
     b=t.b
-    for f,x,key in [(F,23.65,'check'),(U,22.55,'g2')]:
+    for f,x in [(F,23.65),(U,22.55)]:
         # Eight dividers give seven lanes. An open centreline aligns exactly with the physical doorway.
         for i in range(8):
             z=(i-3.5)*1.56
@@ -133,21 +305,16 @@ def gates(t):
             b(x-.9,f,s*8.05-.51,x+.33,f+5.11,s*8.05+.51,'e1cfb6',True)
             b(x-.88,f,s*6.73-.65,x+.11,f+.97,s*6.73+.65,'758895',True)
             b(x+.11,f+.16,s*6.73-.49,x+.16,f+.83,s*6.73+.49,NAVY,False,75)
-        b(x-.27,f+2.64,-7.55,x+.18,f+3.75,7.55,'d5dbe2')
-        b(x+.176,f+2.68,-7.5,x+.24,f+3.7,7.5,'131e29')
-        b(x+.24,f+2.71,2.46,x+.266,f+3.67,7.42,NAVY)
-        t.label(key,x+.28,f+3.225,4.94,4.8,1.66)
-        t.label('screen' if f==F else 'upper',x+.265,f+3.213,-2.54,8.2,1.57,'55ef83')
-        b(x+.18,f+3.82,-7.6,x+.28,f+4.1,7.6,LACQUER,False,128)
-        for h in (-1,1):
-            b(x-.046,f+3.75,h*7.38,x+.07,f+5.16,h*7.5,'c8b38c',False,88)
+        gate_display(t,f,x)
     # 2nd gate: inscribed lintel reads from right to left. Couplet follows the entrance photo.
     for s in (-1,1):
         z=s*8.05
         post(t,23.04,z,U,15.63,.65,'d2c1aa')
         b(23.66,U+.34,z-.43,23.78,14.95,z+.43,'3e2924')
         b(23.78,U+.41,z-.376,23.799,14.85,z+.376,'705142')
-        t.label('verseL' if s>0 else 'verseR',23.81,11.88,z,.674,5.44,'ffda89',1,72)
+        # In the entrance photograph the first verse is on the viewer's
+        # left (+Z), opposite the lettering convention of the old UV keys.
+        t.label('verseR' if s>0 else 'verseL',23.81,11.88,z,.674,5.44,'ffda89',1,72)
         for k in range(3):b(22.41,14.66+.238*k,z-.72-k*.44,24.03+.14*k,14.9+.238*k,z+.72+k*.44,COPPER)
         b(22.05,U,s*8.88,22.33,16.49,s*41,'f0e8d8',True)
         for i in range(4):
@@ -158,11 +325,11 @@ def gates(t):
             u=s*(14.3+k*.58)
             b(22.34,U,u-.096,22.77,15.62,u+.096,OAK,False,116)
     for i,c in enumerate(['71392c','9d5232','5a2c22','c77e49']):
-        b(21.54,14.94+i*.309,-10.6-i*.54,24.48+i*.28,15.25+i*.31,10.6+i*.54,c,False,158)
-    b(22.2,12.93,-5,24.45,15.83,5,'5f3326')
-    b(24.45,13.02,-4.89,24.52,15.72,4.89,'cb965e')
-    b(24.52,13.138,-4.75,24.6,15.59,4.75,'312524')
-    t.label('ins',24.63,14.36,0,9.05,2.69,'f0c77c',1,104)
+        b(21.54,15.72+i*.145,-10.6-i*.54,23.48+i*.21,15.865+i*.145,10.6+i*.54,c,False,158)
+    b(22.2,14,-7.53,23.12,15.72,7.53,'312524')
+    b(23.12,14.085,-3.76,23.16,15.61,3.76,'cb965e')
+    b(23.16,14.161,-3.653,23.21,15.53,3.653,'312524')
+    t.label('ins',23.226,14.835,0,6.76,1.37,'f0c77c',1,104)
     for s in (-1,1):
         for z in [3.92,4.99]:
             b(18.37,F,z*s-.13,18.69,5.28,z*s+.13,AL,True)

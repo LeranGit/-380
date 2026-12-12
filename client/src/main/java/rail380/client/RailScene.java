@@ -125,7 +125,29 @@ final class RailScene {
         for(var p:far?mesh.far():mesh.near())
             box(p.x0()+x,p.y0(),p.z0()+z,p.x1()+x,p.y1(),p.z1()+z,p.color());
     }
-    private void concourse(){
+    // A fixed, upward-facing mask. Read from the waiting side of the track.
+    private void floorText(Terminal.Sign p) {
+        var mask=labels.signs.get(p.key());
+        int[] spans=mask.spans();
+        int rgb=0xff000000|p.rgb();
+        double k=p.side()*.5,dx=k*p.h()/mask.h(),dz=k*p.w()/mask.w();
+        for(int i=0;i<spans.length;i+=3){
+            double x=p.x()+dx*(spans[i+1]-mask.h()*.5);
+            double z=p.z()-dz*(spans[i]-mask.w()*.5);
+            double Z=p.z()-dz*(spans[i+2]-mask.w()*.5);
+            point(x,p.y(),z,rgb);point(x+dx,p.y(),z,rgb);
+            point(x+dx,p.y(),Z,rgb);point(x,p.y(),Z,rgb);
+        }
+    }
+    // The only service at Tongcheng East terminates its inbound leg in
+    // reverse. Never show boarding when the train is at the other terminus.
+    static String boardingKey(Frame f){
+        if(!f.reverse())return "tcWait";
+        if(f.dwell()<=0)return f.nose()<=300?"tcNear":"tcWait";
+        if(f.dwell()>260)return "tcOpen";
+        return f.dwell()>=60?"tcReady":"tcShut";
+    }
+    private void concourse(Frame f){
         if(terminal==null)return;
         local(terminal);
         if(cameraX < -275 || cameraX > 435 || Math.abs(cameraZ)>370 || Math.abs(cameraY)>275)return;
@@ -144,13 +166,28 @@ final class RailScene {
         }
         for(var p:Terminal.EAST.signs){
             double x=cameraX-p.x(),y=cameraY-p.y(),z=cameraZ-p.z();
-            if(x*p.side()<0||x*x+y*y+z*z>p.range()*p.range())continue;
-            sign(p.key(),p.side()!=0,p.x(),p.y(),p.z(),p.side()==0?.124:0,p.w(),p.h(),p.rgb());
+            if(x*x+y*y+z*z>p.range()*p.range())continue;
+            if(Math.abs(p.side())==2){
+                if(y>0)floorText(p);
+                continue;
+            }
+            if(x*p.side()<0)continue;
+            String key=p.key();
+            int rgb=p.rgb();
+            if(key.equals("tcBoard")){
+                key=boardingKey(f);
+                rgb=switch(key){
+                    case "tcReady" -> 0x57e79a;
+                    case "tcShut" -> 0xff8664;
+                    default -> 0xffd276;
+                };
+            }
+            sign(key,p.side()!=0,p.x(),p.y(),p.z(),p.side()==0?.124:0,p.w(),p.h(),rgb);
         }
     }
     private void stations(Frame f){
         if(!platforms)return;
-        concourse();
+        concourse(f);
         for(int end=0;end<2;end++)for(int i=0;i<8;i++){
             Basis b=bays[end][i];
             double x=b.x-eyeX,y=b.y-eyeY,z=b.z-eyeZ;
@@ -186,18 +223,21 @@ final class RailScene {
                 box(1.905,3.528,pos+.482,2.081,3.607,pos+.73,light);
                 if(d<38*38){
                     sign("car"+(8-i),true,1.988,3.538,pos,.085,.892,.215,0xffffff);
+                    if(end==0)continue; // Origin labels are already in Terminal.EAST.
                     var glyph=labels.signs.get("n"+(8-i));
                     int[] runs=glyph.spans();
                     for(int k=0;k<runs.length;k+=3){
                         double a=pos+.133-.022*runs[k],c=pos+.133-.022*runs[k+2],u=3.37+.021*runs[k+1];
-                        point(u,1.134,a,-1);point(u+.021,1.134,a,-1);point(u+.021,1.134,c,-1);point(u,1.134,c,-1);
+                        point(u,1.14,a,-1);point(u+.021,1.14,a,-1);point(u+.021,1.14,c,-1);point(u,1.14,c,-1);
                     }
                 }
             }
             if(d<53*53){
                 String name=end==0?"A":"B";
-                sign(name,false,4.78,3.914,0,.122,2.99,.794,0xf5ffff);
-                sign("one",false,2.848,3.924,0,.126,.451,.634,0xffffff);
+                if(end==1){
+                    sign(name,false,4.78,3.914,0,.122,2.99,.794,0xf5ffff);
+                    sign("one",false,2.848,3.924,0,.126,.451,.634,0xffffff);
+                }
                 sign(name,true,7.573,2.865,0,.084,3.216,.785,0xffffff);
                 sign("exit",false,4.28,3.838,8.62,.076,2.514,.431,0xffffff);
             }

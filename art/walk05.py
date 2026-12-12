@@ -119,9 +119,12 @@ def walk(solids,points):
 def routes():
     """Coordinates are (x, height, z) in the local terminal frame."""
     hall=(76,F,0)
-    yield 'Plaza to main hall',[(167,L,6),(123,L,6),(106,F,6),(106,F,0),(84,F,0),hall]
-    for z in [-30,30]:
-        yield f'Sheltered steps at z={z}',[(167,L,6),(166,L,6),(166,L,z),(119,L,z),(93,F,z),(93,F,0),hall]
+    for side in (-1,1):
+        points=[(167,L,6),(111,L,6),(111,L,0),(102.5,L,0),(102.5,L,side*27.4),
+                (89.4,L,side*27.4),(89.4,F,side*42),(89.4,F,side*46),
+                (93,F,side*46),(93,F,0),(84,F,0),hall]
+        yield f'Plaza to main hall, side {side}',points
+        yield f'Forecourt return, side {side}',points[::-1]
     yield 'Lower exit to spawn',[(111,L,-20),(167,L,-20),(167,L,6)]
     yield 'Level gate 1 to P1',[hall,(24,F,0),(18,F,0),(12.5,F,0),(4.5,F,0)]
     for sign in (-1,1):
@@ -130,7 +133,11 @@ def routes():
         z=23*sign
         yield f'Main hall to side room z={b}',[hall,(64.7,F,0),(64.7,F,a),(53,F,a),(53,F,b),(45,F,b)]
         yield f'Gallery to side room z={46.8*sign}',[(47,U,z),(47,U,46.8*sign),(40,U,46.8*sign)]
-        yield f'Hall to gate 2 via z={z}',[hall,(64.7,F,0),(64.7,F,z),(47,U,z),(47,U,0),(22,U,0),(17,U,0)]
+        for x in [51,54.3]:
+            pts=[hall,(60,F,0),(60,F,14*sign),(x,F,14*sign),(x,U,35*sign),
+                 (47,U,35*sign),(47,U,0),(22,U,0),(17,U,0)]
+            yield f'Hall to gate 2 via x={x} side={sign}',pts
+            yield f'Gallery return via x={x} side={sign}',pts[::-1]
     for i,(x,bypass) in enumerate([(12.5,8.96),(-21,-25)],1):
         yield f'Bridge to P{i}',[(17,U,0),(x,U,0),(x,F,21),(bypass,F,21),(bypass,F,0),(x,F,0)]
         yield f'P{i} to plaza',[(x,F,0),(x,L,-20),(107,L,-20),(111,L,-20)]

@@ -6,7 +6,7 @@
 python3 verify/build.py
 ```
 
-Windows 安装了 Python 启动器时可用 `py -3 verify/build.py`。成功后打印 SHA-256 和文件位置，当前版本为 `build/verified/harmony380-0.4.0-alpha.4.jar`。每次构建以退出码为准，依赖下载失败不会覆盖此前的产物。
+Windows 安装了 Python 启动器时可用 `py -3 verify/build.py`。成功后打印 SHA-256 和文件位置，当前版本为 `build/verified/harmony380-0.6.0-alpha.6.jar`。每次构建以退出码为准，依赖下载失败不会覆盖此前的产物。
 
 ## 依赖和边界
 
@@ -41,3 +41,13 @@ python3 -B verify/compat.py --smoke
 ```
 
 基岩端还要执行 [基岩构建和脚本测试](../bedrock/README.md)。[工作流示例](ci.example.yml) 汇总了两端的检查命令。它保存在 verify 文件夹中，默认不会启动 GitHub Actions。Java 游戏内乘车结果和服务端、网络及基岩端的测试范围见 [试验记录](../docs/experiments.md)。
+
+## 站内引导与碰撞
+
+构建完成后，在仓库根目录运行。前两条用对应游戏版本的碰撞计算检查四个方向的所有路径。第三条需要 Node.js、Pillow 和 downloads 中的两个安装包，核对查看器内的路点、站台信息、门位编号和基岩贴图边界。
+
+```sh
+python3 -B verify/voxel_walk.py
+python3 -B verify/voxel_walk.py --mc 1.21
+python3 -B verify/station06.py
+```

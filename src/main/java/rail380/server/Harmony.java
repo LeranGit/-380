@@ -185,7 +185,7 @@ public final class Harmony implements ModInitializer {
             switch(op){
                 case "hall","plaza"->{
                     check(Platform.terminal(player,world,op.equals("plaza")),"请靠近桐城东站，检查目标区域已加载且有足够净空");
-                    say(src,op.equals("plaza")?"桐城东站广场 · 从中轴大台阶或两侧扶梯上二层，过落客路进站":"桐城东站二层主厅 · 1 号检票口平进 1 站台，去 2 站台从两侧楼梯上天桥");
+                    say(src,op.equals("plaza")?"桐城东站广场 · 从架空层进站，向左或向右乘扶梯，再沿站房回到二层正门":"桐城东站二层主厅 · 1 号检票口平进 1 站台，去 2 站台从厅内两侧横向上楼过天桥");
                 }
                 case "exit"->{
                     check(Platform.exit(player,world),"请先在站台上站好，换到下方有实心地面的位置");

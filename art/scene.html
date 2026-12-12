@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>桐城东站 · 0.5 ｜ 和谐号 CRH380A</title>
+<title>桐城东站 · 0.6 ｜ 和谐号 CRH380A</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#112e40;--muted:#4e6876;--paper:#f8faf9;--red:#b33623;font:15px Arial,"Noto Sans CJK SC","Microsoft Yahei",sans-serif;color:var(--ink)}
@@ -74,26 +74,37 @@ body.touring #tools,body.touring #tour,body.touring .knobs,body.touring footer{d
 #walk .row+.row{margin-top:6px}
 @media(max-width:650px){#tour{top:10px;right:10px;font-size:12px;min-height:35px;padding:0 9px}#readout:not([hidden])~#tour{top:60px}#walk{padding:8px 12px}}
 @media(max-height:510px){#tour{top:8px;min-height:32px}#walk{padding:6px 12px;bottom:5px}#walk .row+.row{margin:0}#where{font-size:13px}}
+#catalog{width:min(690px,96vw);max-height:86dvh;padding:0 16px 16px}
+#catalog .row{position:sticky;top:0;background:white;padding:10px 0}
+#toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
+#toc button{font-size:14px;background:#edf2f2}
+#toc [aria-current=true]{background:var(--ink);color:white}
+#browse{font-size:14px;padding:0 9px;font-weight:600}
+#pace{min-width:47px;padding:0 5px!important}
+@media(max-width:650px){#browse{font-size:12px;padding:0 5px}#walk button{padding:0 9px}#toc{grid-template-columns:repeat(3,minmax(0,1fr))}#toc button{font-size:13px}#catalog{padding:0 9px 10px}}
+@media(max-width:450px){#no{display:none}h2{font-size:15px}.arrows button{min-width:31px}#sources{padding:0 3px}.arrows{gap:4px}}
+@media(max-width:345px){#tools{gap:3px}.tools button{font-size:11px;padding:0 4px}h1{font-size:16px;letter-spacing:.03em}}
 </style>
 <header>
  <div class="brand"><svg class="logo" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 36 36"><path d="M2 8h32m-29 4h26M9 13v13m18-13v13M5 28h26M13 28l-5 5m15-5 5 5M14 17h8v7h-8z"/></svg>
- <div><h1>桐城东站</h1><small>HARMONY 380　/　0.5</small></div></div>
+ <div><h1>桐城东站</h1><small>HARMONY 380　/　0.6</small></div></div>
  <div id="tools" class="tools"><button id="roof">隐藏屋顶</button><button id="cut">水平剖切</button><button id="slice">纵剖</button></div>
 </header>
 <main>
  <canvas aria-label="桐城东站与八节和谐号三维模型"></canvas><img hidden id="fallback" alt="模型预览">
  <svg id="annotations" aria-hidden="true"></svg><div id="readout" hidden><span id="axis">高度</span> <input id="level" type="range" min="-5" max="29" step="0.1" value="10.2" aria-label="剖切高度"><output id="meters"></output></div>
  <button id="tour" hidden>▶　跟走</button>
- <div id="walk" hidden><div class="row"><strong id="where"></strong><span id="elapsed"></span></div><div class="row"><button id="pause">暂停</button><input type="range" id="seek" aria-label="跟走进度" value="0" min="0" max="35" step=".02"><button id="leaveWalk">退出</button></div></div>
+ <div id="walk" hidden><div class="row"><strong id="where"></strong><span id="elapsed"></span></div><div class="row"><button id="pause">暂停</button><button id="pace" aria-label="切换跟走倍速">1×</button><input type="range" id="seek" aria-label="跟走进度" value="0" min="0" max="35" step=".02"><button id="leaveWalk">退出</button></div></div>
  <div id="tip">正在载入模型…</div>
  <div class="knobs"><button id="minus" aria-label="缩小">−</button><button id="reset" aria-label="重置视角">↺</button><button id="plus" aria-label="放大">＋</button></div>
 </main>
 <footer>
- <div class="row"><h2><span id="no"></span><span id="view"></span></h2><div class="arrows"><button id="sources">实拍依据</button><button id="prev" aria-label="上一个视角">‹</button><button id="next" aria-label="下一个视角">›</button></div></div>
+ <div class="row"><h2><span id="no"></span><span id="view"></span></h2><div class="arrows"><button id="browse">目录</button><button id="sources">实拍依据</button><button id="prev" aria-label="上一个视角">‹</button><button id="next" aria-label="下一个视角">›</button></div></div>
  <p id="note"></p>
  <nav class="line" aria-label="切换视角"></nav>
 </footer>
 <dialog><div class="row"><h2 id="subject"></h2><button id="close" aria-label="关闭">×</button></div><p id="detail"></p><div id="links"></div><small>模型已内置。打开实拍链接需要联网。站场为游戏适配，视角名称对应预设位置。</small></dialog>
+<dialog id="catalog"><div class="row"><h2>全部视角</h2><button id="dismiss" aria-label="关闭">×</button></div><div id="toc"></div></dialog>
 <dialog id="routes"><div class="row"><h2>选择步行路线</h2><button id="leaveMenu" aria-label="关闭">×</button></div><p>镜头沿模型内的路线移动。拖动画面可以暂停，拖动进度条可逐段查看。</p><div id="routeList"></div></dialog>
 <script>
 'use strict';
@@ -101,16 +112,29 @@ const data=/*SCENE_DATA*/null;
 const $=q=>document.querySelector(q);
 // Each camera stores eye, focus, horizontal field of view and its supporting evidence.
 const views=[
-['站前全景',[234,50,37,81,6,1],65,'front','从广场上到落客路，就是进站大厅。地面层的出站通道从大台阶旁通向广场。',['站房航拍与落客层','建成正立面','广场正面']],
-['楼层纵剖',[52,28,126,48,4,0],68,'section','以站前广场为一层。二层主厅直通 1 站台，轨顶低于站台面。上层连廊跨过四股道。',['站房航拍与落客层','检票口 1','检票口 2','运营期天桥']],
-['二层平面',[43,96,0.02,43,1,0],89,'level','落客路、主厅与站台在同一层。调低剖切高度可看到轨道下方的出站通道。',['站房航拍与落客层','检票口 1','站场反向看站房']],
-['广场题石',[177,-1.13,0,84,6.4,0],73,'plaza','题石从右向左读作“文都桐城”。沿中轴大台阶上行，两侧有带顶扶梯。',['广场正面','站房航拍与落客层']],
-['落客平台',[111,4.3,17,84,10,1],100,'porch','十根红柱围出九开间，中间七跨是玻璃幕墙。平雨棚覆盖主入口。',['建成正立面','外立面施工']],
+['站前全景',[238,43,0,80,-1.6,0],64,'front','广场在一层。进站可从两侧扶梯登上二层，落客路与候车主厅平齐。选择“扶梯平面”看两组梯道的走向。',['站房航拍与落客层','建成正立面','广场正面']],
+['扶梯平面',[72.1,71,0,72,1,0],81,'stairs-plan','面向进站方向，两组扶梯都沿站房左右展开。橙色从一层上到二层，蓝色从二层通往上层候车廊。箭头标出上行方向。',['站房航拍与落客层','侧楼梯和圆柱','扶梯']],
+['一层入口',[129,-1.93,.2,106,-2.45,0],89,'arrival','从广场进入高架落客路下方，往两侧找通向二层的扶梯。底层门洞与内部转角的尺寸按通行需要估算。',['广场正面','站房航拍与落客层']],
+['一层扶梯',[89.4,-2.78,26.8,89.4,2.5,39],80,'lower','进入左侧梯道，沿站房横向上到落客层。两侧通路左右对称。扶梯在模型中为固定台阶。',['站房航拍与落客层','建成正立面']],
+['玻璃梯廊',[115,5.1,35,89,2.25,35],58,'shelter','从落客路外侧看白框玻璃梯廊。靠近站房中轴的一端低，往两翼逐渐升高。',['站房航拍与落客层','建成正立面']],
 ['进站大厅',[65.03,3.17,-.51,46,6.26,0],94,'lobby','从安检区望向挑空大厅。上层栏板下是电子屏，两侧按龙眠山、龙眠河主题绘制方块山水。',['挑空与二层栏杆','天花藻井','大厅施工','车站图集和公开尺度']],
+['厅内扶梯',[58,3.2,7,51.7,4.8,22],72,'steps','过安检后向左看，宽步梯外侧有一部窄扶梯。上行后转向候车廊，通往 2 号检票口。',['扶梯','侧楼梯和圆柱','挑空与二层栏杆']],
+['厅内全景',[74,5.6,0,48,5.65,0],121,'atrium','从安检区上方看挑空大厅。向前平走可去 1 站台，左右两组扶梯通向上层。',['侧楼梯和圆柱','挑空与二层栏杆']],
+['厅内侧视',[72,5.6,-12,52,5.5,-24],73,'steps-side','从另一侧看扶梯与楼梯。沿玻璃护栏能看到它们横向升至上层，具体长度和级数为模型估算。',['侧楼梯和圆柱','扶梯','挑空与二层栏杆']],
+['大厅大屏',[60,3.4,0,48.43,6.5,0],76,'hall-led','主厅中轴的电子屏和两侧壁画。屏幕内容展示模组线路与检票信息，离线模型停留在示例画面。',['挑空与二层栏杆','大厅施工','检票口 1']],
+['1 站台屏',[4.8,2.81,42.84,4.46,3.989,38.25],62,'led1','1 站台服务模组列车。Java 版随列车状态更新信息，离线模型和基岩版采用示例画面。',['2 站台与天桥','运营期天桥']],
+['2 站台屏',[-18.83,2.84,-43.2,-18.395,3.989,-48],52,'led2','2023 年首发纪念。G7151 次和发车时刻取自当年的桐城东站实拍。模组的 2 站台暂无运行列车。',['2 站台与天桥','2023 年始发列车报道']],
+['站名牌',[4.49,2.86,17.4,4.46,4,12.75],59,'station-name','站名牌中英文分行排列，悬挂在雨棚下，与站台信息屏相间布置。',['桐城东站站名牌','2 站台与天桥']],
+['车厢地标',[4.55,2.81,23.93,3.36,1.14,23.93],68,'markers','俯看 1 站台车门前的排队地标、黄线和盲道。车厢号对应本模组八节编组，标线位置按游戏门距布置。',['2 站台与天桥','站台与背立面局部']],
+['站台黄线',[-18.98,2.8,-40.4,-17.91,1.8,-47],80,'tactile','2 站台沿轨道一侧保持开放。近看连续的黄色警示带、浅色边缘和地面标记。',['2 站台与天桥','站台与背立面局部']],
+['黄线提示',[-19.04,2.82,-38.25,-17.42,1.13,-38.25],88,'mind-line','从候车一侧看 2 站台的地面提示。警示语与地标按游戏内的位置排布。',['2 站台与天桥']],
+['广场题石',[177,-1.13,0,84,6.4,0],73,'plaza','题石从右向左读作“文都桐城”。前方是高架落客路，路下通向一层出入口。',['广场正面','站房航拍与落客层']],
+['二层平面',[43,96,0.02,43,1,0],89,'level','进二层主厅后，沿虚线可平层走到 1 站台。调低剖切高度可以看到轨道下方的出站通道。',['站房航拍与落客层','检票口 1','站场反向看站房']],
+['楼层纵剖',[52,28,126,48,4,0],68,'section','以站前广场为一层。二层主厅直通 1 站台，轨顶低于站台面。上层连廊跨过四股道。',['站房航拍与落客层','检票口 1','检票口 2','运营期天桥']],
+['落客平台',[111,4.3,17,84,10,1],100,'porch','十根红柱围出九开间，中间七跨是玻璃幕墙。平雨棚覆盖主入口。',['建成正立面','外立面施工']],
 ['二层候车',[36.31,2.92,4.4,27.4,2.56,16.37],82,'seats','沿中轴两侧布置木色座椅和浅色扶手，中央留出通往 1 号检票口的通道。',['候车椅与墙面','检票口 1']],
 ['1 号检票口',[37,3.03,0,21,3.48,0],78,'gate1','主厅内平层检票。穿过银色闸机与站房后墙的门洞即可抵达 1 站台，门洞宽度按游戏通行估算。',['检票口 1','站台与背立面局部']],
 ['平进站台',[20.4,2.73,.15,5.1,2.78,0],86,'through1','从检票口向外看，前方就是 1 站台和停靠列车。玻璃屏蔽门为模组增设。',['检票口 1','运营期天桥']],
-['上层扶梯',[69.6,3.4,21.7,52.3,7.1,23],82,'steps','中间为步梯，两边是扶梯和玻璃扶手。游戏内用静态台阶模拟扶梯。',['侧楼梯和圆柱','扶梯','大厅施工']],
 ['2 号检票口',[40.34,10.41,.08,22,12.25,0],79,'gate2','上层门楼正中悬“文都桐城”，两侧为“冠盖满京华，文章甲天下”。闸机后接跨线天桥。',['检票口 2','车站图集和公开尺度']],
 ['候车廊',[47.25,10.49,-20.14,43.7,10.08,8.6],97,'gallery','沿上层栏杆看挑空大厅、廊柱和木格灯顶。楼梯间距、座椅排数按模型布置。',['侧楼梯和圆柱','天花藻井','挑空与二层栏杆']],
 ['跨线天桥',[-42,15,31,1,8.6,0],66,'bridge','玻璃连廊从站房伸向远侧站台。跨线高度、梯口位置和转向为游戏估算。',['运营期天桥','2 站台与天桥','站场反向看站房']],
@@ -118,7 +142,7 @@ const views=[
 ['2 站台',[-18.64,2.76,-55,-19.65,3.23,-39],83,'platform2','站台雨棚下设分叉柱、悬挂时钟与站牌。靠线路一侧保留开放边缘。',['2 站台与天桥','站台与背立面局部']],
 ['1 站台',[4.78,2.86,-43,3.3,3.05,-30],81,'platform1','门位与八节车厢相对，地面有盲道和分色排队标识。游戏列车在 1 站台旁的 4 道运行。',['运营期天桥','站台与背立面局部','站场反向看站房']],
 ['出站通道',[64,-2.75,-20,98,-2.5,-20],74,'exit','从两座站台下至一层，经闸机出站。出站通道长度、装饰和出口方位尚未核实。',['扶梯','电梯','广场正面']],
-['票务中心',[60.21,3.04,68.36,44,3.32,64],73,'ticket','三个人工窗口和三台自助售票机。票务中心暂置于面向大门的左翼。',['售票厅','自动售票机','人工窗口']],
+['票务中心',[57,3.22,68.9,43.65,3.58,63.5],87,'ticket','三个人工窗口和三台自助售票机。票务中心暂置于面向大门的左翼。',['售票厅','自动售票机','人工窗口']],
 ['站场全貌',[-109,81,80,13,4.2,0],80,'yard','从远侧依次是 2 站台、3 道、Ⅰ 道、Ⅱ 道、4 道、1 站台和站房。站台缩至八节编组长度。',['站场反向看站房','站房航拍与落客层','运营期天桥']],
 ['无砟轨道',[-5.14,1.17,97.73,-4.45,-.21,92.91],91,'through','沿轨道看两排承轨台与连续钢轨。亮色为车轮走行带，轨腰保留棕褐色。',['合安高铁铺轨现场','承轨台近景','桥面板式结构']],
 ['弹条扣件',[-4.59,.185,96.78,-4.246,-.143,96.333],66,'close','旋转看弹条的弯折、螺栓六角头、垫板和挡肩。细节以公开照片为参考。',['弹条与钢轨断面','铁科院扣件介绍','承轨台近景']],
@@ -129,6 +153,7 @@ const views=[
 ['屋顶俯视',[204,187,107,68,3,0],64,'aerial','沿站房两端观察停车棚、接驳坡道和高架站场。侧墙、车棚和配套房间位置按可见轮廓推定。',['站房航拍与落客层','站场反向看站房']]
 ];
 let id=0,cam,roof=true,cut=false,slice=false,mode=0,redraw=()=>{},shadowDirty=true;
+const indoors=new Set('arrival lower lobby seats gate1 through1 steps steps-side hall-led atrium gate2 gallery inbridge exit ticket view3 led1 led2 markers station-name mind-line tactile platform1 platform2'.split(' '));
 const canvas=$('canvas'),nav=$('nav'),dialog=$('dialog'),tip=$('#tip');
 const bound=(v,min,max)=>Math.min(max,Math.max(v,min));
 function controls(){
@@ -150,18 +175,34 @@ function choose(i){
  cam={target:[a,b,c],az:Math.atan2(x-a,z-c),el:Math.asin((y-b)/d),d,spread:Math.tan(angle*Math.PI/360)};
  $('#no').textContent=String(id+1).padStart(2,'0')+' / '+views.length;
  $('#view').textContent=title;$('#note').textContent=note;
+ $('#fallback').alt=title+' · 桐城东站模型预览';
  [...nav.children].forEach((e,j)=>e.setAttribute('aria-current',j===id));
  const el=nav.children[id];
  nav.scrollLeft=el.offsetLeft-nav.offsetLeft-(nav.clientWidth-el.offsetWidth)/2;
- if(mode<0)$('#fallback').src=(data.posters[poster].startsWith('/9j')?'data:image/jpeg;base64,':'data:image/png;base64,')+data.posters[poster];
- cut=poster==='level';slice=poster==='section';roof=!cut;
- setRange(slice?.3:8.65);
+ if(mode<=0&&data.posters[poster]){
+   const fallbackImage=$('#fallback');
+   fallbackImage.src='data:image/jpeg;base64,'+data.posters[poster];
+   fallbackImage.hidden=false;
+ }
+ cut=poster==='level'||poster==='stairs-plan';slice=poster==='section';roof=!cut;
+ setRange(slice?.3:poster==='stairs-plan'?14.4:8.7);
  controls();
 }
 views.forEach(([name])=>{
  let e=document.createElement('button');e.textContent=name;
  const n=nav.children.length;e.onclick=()=>choose(n);nav.append(e);
 });
+const catalog=$('#catalog');
+views.forEach(([name],i)=>{
+ let b=document.createElement('button');
+ b.textContent=name;b.onclick=()=>{catalog.close();choose(i)};$('#toc').append(b);
+});
+$('#browse').onclick=()=>{
+ const choices=$('#toc').children;
+ [...choices].forEach((b,i)=>b.setAttribute('aria-current',i===id));
+ catalog.showModal();choices[id].scrollIntoView({block:'nearest'});
+};
+$('#dismiss').onclick=()=>catalog.close();
 $('#sources').onclick=()=>{
  let [name,,,,note,refs]=views[id];
  $('#subject').textContent=name+' · 资料';$('#detail').textContent=note;
@@ -185,7 +226,7 @@ $('#reset').onclick=()=>choose(id);
 function zoom(factor){cam.d=bound(cam.d*factor,.45,640);redraw()}
 $('#minus').onclick=()=>zoom(1.22);$('#plus').onclick=()=>zoom(1/1.22);
 addEventListener('keydown',e=>{
- if(menu.open||dialog.open||e.target.tagName==='INPUT')return;
+ if(document.querySelector('dialog[open]')||run||e.target.tagName==='INPUT')return;
  if(e.key==='ArrowLeft')choose(id-1);if(e.key==='ArrowRight')choose(id+1);
  if(e.key==='Home')choose(0);if(e.key==='+'||e.key==='=')zoom(.86);
  if(e.key==='-')zoom(1.16);
@@ -194,7 +235,13 @@ function basis(){
  const {az,el}=cam,S=Math.sin(az),C=Math.cos(az),U=Math.sin(el),V=Math.cos(el);
  return [[C,0,-S],[-S*U,V,-C*U],[S*V,U,C*V]];
 }
-function spread(){return cam.spread*Math.max(1,canvas.clientWidth/canvas.clientHeight/1.95)}
+function spread(){
+ const ratio=canvas.clientWidth/canvas.clientHeight;
+ const plan=!run&&views[id][3]==='stairs-plan';
+ if(plan&&canvas.clientHeight<330&&ratio>1.55)return cam.spread*Math.max(1,ratio/1.64);
+ if(!run&&ratio<1&&id===0)return cam.spread*.873;
+ return cam.spread*Math.max(1,ratio/1.95);
+}
 function pan(dx,dy){
  const [r,u]=basis(),f=2*cam.d*spread()/canvas.clientWidth;
  cam.target=cam.target.map((p,i)=>p+f*(u[i]*dy-r[i]*dx));
@@ -225,8 +272,10 @@ function fallback(){
 function overlay(eye,right,up,back,f){
  const svg=$('#annotations'),W=svg.clientWidth,H=svg.clientHeight;
  svg.replaceChildren();
- if(run||mode<0||!(id===1&&slice || id===2&&cut)||Math.abs(+$('#level').value-(slice?.3:8.7))>1.8)return;
- const compact=W<700,ht=compact?22:28;
+ const key=views[id][3],plan=key==='stairs-plan';
+ if(run||mode<0||!(key==='section'&&slice || (key==='level'||plan)&&cut))return;
+ if(Math.abs(+$('#level').value-(slice?.3:plan?14.4:8.7))>1.8)return;
+ const compact=W<760||H<360,ht=compact?22:28;
  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
  function point(p){
    const a=p.map((v,i)=>v-eye[i]),z=-dot(a,back);
@@ -236,7 +285,28 @@ function overlay(eye,right,up,back,f){
    return '<path d="'+d+'" stroke="'+c+'" fill="none" stroke-width="'+thick+'" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="'+dash+'"/>';
  }
  let art='';
- if(slice){
+ if(plan){
+   function arrow(start,end,color){
+     const [x,y,d]=point(start),[X,Y,D]=point(end);
+     if(Math.min(d,D)<1)return;
+     const a=Math.atan2(Y-y,X-x),h=compact?7:10;
+     const head='M'+(X-h*Math.cos(a-.6))+' '+(Y-h*Math.sin(a-.6))+' L'+X+' '+Y+' L'+(X-h*Math.cos(a+.6))+' '+(Y-h*Math.sin(a+.6));
+     const shaft='M'+x+' '+y+' L'+X+' '+Y+' '+head;
+     art+=line(shaft,'white',compact?5:8)+line(shaft,color,compact?2.6:4);
+     art+='<circle cx="'+x+'" cy="'+y+'" r="'+(compact?3:5)+'" fill="'+color+'" stroke="white" stroke-width="1.6"/>';
+   }
+   for(const s of [-1,1]){
+     arrow([54.3,F,17.5*s],[54.3,U,32.5*s],'#14539c');
+     // Trace the alignment on the white-framed enclosure above the lower run.
+     arrow([89.4,3.41,29.5*s],[89.4,5.66,40.5*s],'#c24b1f');
+   }
+   for(const [x,y,t,c] of [[54.3,F,'主厅 → 上层','#14539c'],[89.4,L,'一层 → 二层','#c24b1f']]){
+     const [l,m,depth]=point([x,y,0]);
+     if(depth<1||l<56||l>W-56||m<ht||m>H-ht||Math.abs(cam.az-Math.PI/2)>.32)continue;
+     const w=compact?41:55;
+     art+='<rect x="'+(l-w)+'" y="'+(m-ht/2)+'" width="'+(2*w)+'" height="'+ht+'" rx="5" fill="'+c+'"/><text x="'+l+'" y="'+(m+ht*.17)+'">'+t+'</text>';
+   }
+ }else if(slice){
    const marks=compact?[[5,1.2,'1 站台'],[42,1.2,'二层主厅'],[98,1.2,'落客路'],[2,8.7,'跨线天桥'],[81,-4.2,'一层出站']]:
    [[6,1.2,'二层 · 1 站台'],[46,1.2,'二层 · 候车厅'],[97,1.2,'落客平台'],[0,8.7,'上层 · 跨线天桥'],[79,-4.2,'一层 · 出站通道']];
    let spots=marks.map(([x,y,t])=>[...point([x,y,0]),t]);
@@ -247,19 +317,18 @@ function overlay(eye,right,up,back,f){
      art+=line(d,'#fff',4)+line(d,c,2.5);
    }
    spots.forEach(([x,y,depth,t],i)=>{
-     let bottom=i===0||i===4;
-     let dx=compact?[0,0,0,0,0][i]:0;
-     let m=i===3?W*.133:x+dx;
+     const bottom=i===0||i===4;
+     let m=i===3?W*.133:x;
      let r=compact?t.length*6.4+10:t.length*6.8+14;
      m=bound(m,r+5,W-r-5);
-     let n=bottom?Math.min(H-74,y+Math.max(64,H*.185)):Math.max(68,y-Math.max(80,H*.28));
+     let n=bottom?Math.min(H-(H<360?40:74),y+Math.max(58,H*.185)):Math.max(H<360?58:68,y-Math.max(75,H*.28));
      const color=i===3?'#245887':i===4?'#087365':'#b83d23';
      let d='M'+x+' '+y+' L'+m+' '+n;
      art+=line(d,'#fff',3)+line(d,color,1.3);
      art+='<circle cx="'+x+'" cy="'+y+'" r="3" stroke="white" stroke-width="1.5" fill="'+color+'"/><rect x="'+(m-r)+'" y="'+(n-ht/2)+'" width="'+(r*2)+'" height="'+ht+'" rx="5" fill="'+color+'"/><text x="'+m+'" y="'+(n+ht*.17)+'">'+t+'</text>';
    });
  }else{
-    const coords=[[104,1.4,0],[24,1.4,0],[4.4,1.4,0]];
+    const coords=[[93,1.4,0],[24,1.4,0],[4.4,1.4,0]];
     const ds=coords.map(point);if(ds.some(p=>p[2]<1))return;
     const d=ds.map(([x,y],i)=>(i?'L':'M')+x+' '+y).join(' ');
     art+=line(d,'white',5)+line(d,'#be3a26',2.5,'7 5');
@@ -267,17 +336,66 @@ function overlay(eye,right,up,back,f){
  }
  svg.innerHTML=art;
 }
-// Paths use the same coordinates as walk05. Pitch and yaw guide the view through turns.
-// Timed waypoints store [seconds, x, foot height, z, heading in plan, pitch, optional place].
+// Camera headings are angles in the x-z plane. Mirror only the portions before
+// the central hall and before gate 2. The bridge staircase is on +Z for both.
 const F=1.11,U=8.61,L=-4.39;
+function mirror(points,s){
+ return points.map(([time,x,y,z,heading,pitch,title])=>[time,x,y,z*s,heading*s,pitch,title]);
+}
+function approach(s){
+ const side=s>0?'左':'右';
+ return [
+  [0,148,L,6,183,7,'一层 · 广场'],[5.7,115,L,6,186,-1],[6.4,111,L,6,224,0],
+  [7.6,111,L,0,209,-1,'一层 · 进站'],[8.4,107,L,0,180,0],
+  ...mirror([
+   [9.5,102.5,L,0,145,0],[10.45,102.5,L,2.6,90,-2,'转向'+side+'侧扶梯'],
+   [14.4,102.5,L,24,98,0],[15.25,102.5,L,27.4,151,1],
+   [16.1,99.7,L,27.4,180,2],[17.9,92,L,27.4,162,6],
+   [18.9,89.4,L,27.4,97,16,'一层 · '+side+'侧上行'],
+   [19.7,89.4,L,29.16,90,21],[23.6,89.4,F,40.5,90,9],
+   [24.25,89.4,F,42,86,1,'二层 · 落客平台'],[25.4,89.4,F,46,32,0],
+   [26.6,93,F,46,-40,1],[27.6,93,F,43,-94,1],[31,93,F,25,-99,2],
+   [34.7,93,F,4,-109,4],[35.6,93,F,0,-153,4,'二层 · 进站口'],
+   [36.6,89,F,0,-180,2]
+  ],s),
+  [38,82,F,0,180,1],[41.25,65,F,0,180,7,'二层 · 进站大厅']
+ ];
+}
+function toOne(s){
+ return [...approach(s),
+  [44.45,50,F,0,180,1,'二层 · 候车区'],[48.1,31,F,0,180,3,'1 号检票口'],
+  [50.5,21,F,0,180,0,'平层进站'],[52.8,11,F,0,180,0],[54.45,4.55,F,0,179,-2,'1 站台'],
+  [56.05,4.55,F,0,99,1],[57.5,4.55,F,6,105,0]];
+}
+function toTwo(s){
+ return [
+  ...mirror([
+   [0,64.7,F,0,180,7,'二层 · 进站大厅'],[1.3,60,F,0,128,3],
+   [2.4,60,F,4.7,106,4,'转向'+(s>0?'左':'右')+'侧扶梯'],[4.15,60,F,12,117,8],
+   [4.8,60,F,14,143,10],[6.4,54.3,F,14,98,15],[7.5,54.3,F,17.16,90,23,'横向上行'],
+   [12.55,54.3,U,32.5,90,9],[13.65,54.3,U,35,139,0,'上层 · 候车廊'],
+   [14.65,51.5,U,35,180,1],[15.87,47,U,35,212,1],[17,47,U,32,270,1],
+   [22.6,47,U,3,266,1],[23.6,47,U,0,203,6,'上层 · 2 号检票口'],
+   [24.55,44,U,0,180,7]
+  ],s),
+  [26.85,33,U,0,180,10],[29.65,21,U,0,180,0,'跨线天桥'],[32.45,7,U,0,191,-1],
+  [34.45,-3,U,0,208,-4],[37.05,-16,U,0,172,0],[38.25,-21,U,0,138,-3,'2 站台楼梯'],
+  [39.35,-21,U,4,90,-20],[43.45,-21,F,19.35,83,-7,'2 站台'],[44.55,-21,F,21.5,34,0],
+  [45.45,-18.65,F,21.5,21,2],[47.2,-18.65,F,21.5,-75,0]];
+}
 const paths=[
- [[0,148,L,6,179,5,'一层 · 站前广场'],[4.8,120.4,L,6,180,17,'中轴大台阶'],[6,116.9,L+1.75,6,180,15],[6.4,115.7,L+1.75,6,180,14],[7.7,111.7,L+3.75,6,180,14],[8.1,110.5,L+3.75,6,180,13],[9.3,107,F,6,195,6,'二层 · 落客平台'],[9.7,106,F,6,222,1],[11.1,106,F,0,200,1],[11.7,104,F,0,180,3],[15.5,83,F,0,180,6,'进站门厅'],[18.5,66,F,0,180,5,'二层 · 进站大厅'],[21.8,50,F,0,180,1,'二层 · 候车区'],[25.4,31,F,0,180,3,'1 号检票口'],[27.8,21,F,0,180,0,'平层进站'],[30.1,11,F,0,180,0],[31.8,4.55,F,0,175,0,'1 站台'],[33.6,4.55,F,0,112,1],[35,4.55,F,6,100,0]],
- [[0,64.7,F,0,101,5,'二层 · 进站大厅'],[3.5,64.7,F,19,116,7],[4.45,64.7,F,23,163,16,'上层步梯'],[5.1,63,F,23,180,20],[10,48,U,23,184,5,'上层 · 候车廊'],[10.6,47,U,23,237,1],[11.5,47,U,21,270,0],[15.5,47,U,2.5,248,1],[16.4,47,U,0,188,7,'上层 · 2 号检票口'],[19.4,33,U,0,180,10],[22.2,21,U,0,180,0,'跨线天桥'],[25,7,U,0,191,-1],[27,-3,U,0,208,-4],[29.6,-16,U,0,172,0],[30.8,-21,U,0,138,-3,'2 站台楼梯'],[31.9,-21,U,3.9,90,-20],[36,-21,F,19,79,-5,'2 站台'],[37.1,-21,F,21.5,34,0],[38,-18.65,F,21.5,21,2],[39.6,-18.65,F,21.5,-62,0]],
- [[0,10,F,.1,0,2,'1 站台'],[1.4,12.5,F,0,-69,-3,'下行出站'],[2.7,12.5,F,-5,-90,-23],[6.7,12.5,L,-16,-90,-7,'一层 · 出站通道'],[7.8,12.5,L,-20,-34,-1],[8.55,13.4,L,-20,0,0],[18.9,71,L,-20,0,-1,'出站闸机'],[23.2,93,L,-20,0,1],[26.2,108,L,-20,1,0,'一层 · 站前广场'],[28,117,L,-20,40,1]]
+ toOne(1),toOne(-1),toTwo(1),toTwo(-1),
+ [[0,10,F,.1,0,2,'1 站台'],[1.4,12.5,F,0,-69,-3,'下行出站'],[2.7,12.5,F,-5,-90,-23],
+  [6.7,12.5,L,-16.35,-90,-7,'一层 · 出站通道'],[7.8,12.5,L,-20,-34,-1],[8.55,13.4,L,-20,0,0],
+  [18.9,71,L,-20,0,-1,'出站闸机'],[23.2,93,L,-20,0,1],[26.2,108,L,-20,1,0,'一层 · 广场'],[28,117,L,-20,40,1]]
 ];
-const routeTitles=['主厅平进 1 站台','上天桥到 2 站台','下行回到站前广场'];
+const routeTitles=['广场经左梯到 1 站台','广场经右梯到 1 站台','主厅经左梯到 2 站台','主厅经右梯到 2 站台','从 1 站台下行出站'];
 const walk=$('#walk'),seek=$('#seek'),pause=$('#pause'),menu=$('#routes');
-let run=null,ticket=0;
+let run=null,ticket=0,speed=1;
+$('#pace').onclick=()=>{
+ speed=speed===1?1.5:speed===1.5?2:speed===2?.5:1;
+ $('#pace').textContent=speed+'×';
+};
 function aim(time){
  const p=paths[run.route];
  let k=0,place=p[0][6];
@@ -287,7 +405,9 @@ function aim(time){
  }
  const a=p[k],b=p[k+1],dt=b[0]-a[0],u=bound((time-a[0])/dt,0,1),v=u*u*(3-2*u);
  const eye=[1,2,3].map(j=>a[j]+(b[j]-a[j])*u);eye[1]+=1.62;
- const angle=(a[4]+(b[4]-a[4])*v)*Math.PI/180;
+ // Take the short turn across the wrap between mirrored and shared legs.
+ const delta=((b[4]-a[4])%360+540)%360-180;
+ const angle=(a[4]+delta*v)*Math.PI/180;
  const pitch=(a[5]+(b[5]-a[5])*v)*Math.PI/180;
  const back=[-Math.cos(angle)*Math.cos(pitch),-Math.sin(pitch),-Math.sin(angle)*Math.cos(pitch)];
  cam={target:eye.map((x,j)=>x-back[j]*3),az:Math.atan2(back[0],back[2]),el:-pitch,d:3,spread:canvas.clientWidth<canvas.clientHeight?.72:1.027};
@@ -296,7 +416,7 @@ function aim(time){
 }
 function tick(now){
  if(!run||!run.playing)return;
- if(run.prev)run.t=Math.min(+seek.max,run.t+Math.min(220,now-run.prev)*.001);
+ if(run.prev)run.t=Math.min(+seek.max,run.t+Math.min(220,now-run.prev)*.001*speed);
  run.prev=now;
  aim(run.t);
  if(run.t>=+seek.max){play(false);return}
@@ -345,7 +465,12 @@ async function start(){
  choose(0);
  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true});
  if(!gl||!window.DecompressionStream)return fallback();
- const compressed=Uint8Array.from(atob(data.model),v=>v.charCodeAt(0));
+ // Avoid allocating a JS array with one object slot per compressed byte on phones.
+ const compressed=Uint8Array.fromBase64?Uint8Array.fromBase64(data.model):(()=>{
+   const s=atob(data.model),b=new Uint8Array(s.length);
+   for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);
+   return b;
+ })();
  const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
  const bytes=await new Response(stream).arrayBuffer();
  data.model=null;
@@ -461,7 +586,7 @@ async function start(){
    const [right,up,back]=basis(),eye=cam.target.map((v,j)=>v+cam.d*back[j]);
    for(const [k,v] of Object.entries({eye,right,up,back}))gl.uniform3fv(gl.getUniformLocation(paint,k),v);
    const f=1/spread();gl.uniform2f(gl.getUniformLocation(paint,'scale'),f,f*w/h);
-   gl.uniform1f(gl.getUniformLocation(paint,'power'),(run||id>=5&&id<=11||id===13||id===16||id===17||id===24)?.19:.93);
+   gl.uniform1f(gl.getUniformLocation(paint,'power'),(run||indoors.has(views[id][3]))?.19:.93);
    draw(paint);
    overlay(eye,right,up,back,f);
  }
@@ -469,7 +594,7 @@ async function start(){
  new ResizeObserver(redraw).observe(canvas);
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()},{once:true});
  tip.textContent=matchMedia('(pointer:coarse)').matches?'拖动旋转 · 双指缩放和平移':'拖动旋转 · 滚轮缩放 · 右键平移';
- mode=1;$('#tour').hidden=false;redraw();
+ mode=1;$('#tour').hidden=false;$('#fallback').hidden=true;redraw();
 }
 start().catch(e=>{console.error(e);fallback()});
 </script>

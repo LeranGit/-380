@@ -1,5 +1,7 @@
 # 桐城东站 · 0.5
 
+本页保留上一版的模型、布局推定与测试记录。当前的站前入口、扶梯走向和站台标识请见 [0.6 版](tongcheng-06.md)。
+
 [建成正立面](https://m.thepaper.cn/newsDetail_forward_10446450) · [运营期天桥](https://imagecloud.thepaper.cn/thepaper/image/325/36/545.png) · [玻璃幕墙与站台](https://i.ifeng.com/c/8vNGSPuvluu)
 
 [安装模组](../README.md) · [站房原始照片索引](tongcheng.md#依据) · [1 站台实走坐标](game05/walk.txt) · [2 站台实走坐标](game05/bridge.txt)

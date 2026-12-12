@@ -12,7 +12,7 @@ def encode(data):
     return base64.b64encode(data).decode('ascii')
 
 
-def build(source, output):
+def build(source, output, *, preview=False):
     root = Path(__file__).resolve().parents[1]
     model = source.read_bytes()
     magic, version, length, n = struct.unpack('<4sIII', model[:16])
@@ -26,13 +26,16 @@ def build(source, output):
         s = (docs / name).read_text('utf-8')
         links.update(re.findall(r'\[([^\]]+)\]\((https?://[^)]+)\)', s))
     links['客室座席'] = re.search(r'三联座、靠背和扶手.*?\[照片\]\((.*?)\)', s)[1]
+    links['桐城东站站名牌'] = 'https://bkimg.cdn.bcebos.com/pic/d4628535e5dde71190ef2e3cbfb6d91b9d16fcfacbfa'
     page = (root / 'art/scene.html').read_text('utf-8')
     selected = {k: v for k, v in links.items() if repr(k) in page}
     for values in re.findall(r",(\['[^\[\]]+?'\])\]", page):
         assert all(k in selected for k in re.findall(r"'([^']+)'", values))
-    posters = {p.stem: encode(p.read_bytes()) for p in (docs / 'east05').glob('*.jpg')}
     cameras = page.split('const views=[', 1)[1].split('\n]', 1)[0]
-    assert set(posters) == {line.split("'")[3] for line in cameras.splitlines() if line.startswith("['")}
+    names = [line.split("'")[3] for line in cameras.splitlines() if line.startswith("['")]
+    assert len(names) == len(set(names)) > 0, 'Duplicate or missing camera IDs'
+    posters = {} if preview else {name: encode((docs / 'east06' / (name+'.jpg')).read_bytes())
+                                   for name in names}
     payload = dict(refs=selected, model=encode(gzip.compress(model, 6, mtime=0)), posters=posters)
     output.write_text(page.replace('/*SCENE_DATA*/null', json.dumps(payload, ensure_ascii=False)), 'utf-8')
     print(output, output.stat().st_size, 'bytes')

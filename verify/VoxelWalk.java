@@ -1,0 +1,96 @@
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
+import net.minecraft.class_2350.class_2351;
+import net.minecraft.class_238;
+import net.minecraft.class_259;
+import net.minecraft.class_265;
+import rail380.app.Line;
+import rail380.server.Platform;
+
+/** Exercise both sides of the mod's collision provider against the game's real
+ * Box, VoxelShape and VoxelShapes.calculateMaxOffset, without opening a world.
+ * Follows a path at <= 0.14 m per sample. Step up only as required, reject any
+ * move exceeding 0.25 m vertically, then settle on the highest available floor.
+ * Not a simulation of keyboard timing, jump controls or terrain collisions. */
+public class VoxelWalk {
+    static final double R=.30, H=1.8, MAX=.25, EPS=1e-5;
+    static final class_2351 X=class_2351.valueOf("X"), Y=class_2351.valueOf("Y"), Z=class_2351.valueOf("Z");
+    static int count, tested, closed, opened;
+    static boolean local;
+    static double x,y,z,maxRise;
+    static class_238 body(double x,double y,double z){
+        return new class_238(x-R, y, z-R, x+R, y+H, z+R);
+    }
+    static double cap(class_2351 axis,class_238 a,List<class_265> s,double d) {
+        return class_259.method_1085(axis,a,s,d);
+    }
+    static boolean clear(double dx, double dz, double rise, List<class_265> shapes) {
+        if (rise>EPS && cap(Y,body(x,y,z),shapes,rise)<rise-EPS) return false;
+        if (Math.abs(dx)>EPS && Math.abs(cap(X,body(x,y+rise,z),shapes,dx)-dx)>EPS) return false;
+        return Math.abs(dz)<EPS || Math.abs(cap(Z,body(x+dx,y+rise,z),shapes,dz)-dz)<EPS;
+    }
+    static boolean move(double dx,double dz){
+        ++count;
+        var swept=new class_238(Math.min(x,x+dx)-R-EPS,y-MAX-.01,Math.min(z,z+dz)-R-EPS,
+                          Math.max(x,x+dx)+R+EPS,y+H+MAX+.01,Math.max(z,z+dz)+R+EPS);
+        var shapes=Platform.shapes(local,swept,List.of());
+        double rise=0;
+        if(!clear(dx,dz,rise,shapes)){
+            rise=Double.POSITIVE_INFINITY;
+            for (var shape:shapes){
+                double step=shape.method_1107().field_1325-y;
+                if(step>EPS && step<=MAX+EPS && step<rise && clear(dx,dz,step,shapes))rise=step;
+            }
+            if(!Double.isFinite(rise))return false;
+        }
+        double drop=cap(Y,body(x+dx,y+rise,z+dz),shapes,-MAX-rise-.01);
+        double delta=rise+drop;
+        if(Math.abs(delta)>MAX+EPS)throw new AssertionError("floor lost at "+x+" "+y+" "+z);
+        maxRise=Math.max(maxRise,Math.abs(delta));
+        y+=delta; x+=dx; z+=dz;
+        return true;
+    }
+    static void run(String row, int yaw){
+        String[] cols=row.split("\\t");
+        boolean blocked=cols[0].equals("block");
+        double angle=Math.toRadians(yaw), s=Math.rint(Math.sin(angle)),c=Math.rint(Math.cos(angle));
+        for(int i=2;i<cols.length;i++){
+            String[] v=cols[i].split(",");
+            double a=Double.parseDouble(v[0]), b=Double.parseDouble(v[1]), d=Double.parseDouble(v[2]);
+            double X=c*(7+a)-s*(d-89.25), Z=s*(7+a)+c*(d-89.25), Y=87+b;
+            if (i==2){
+                x=X; y=Y+.001; z=Z;
+                if(!move(0,0))throw new AssertionError("invalid origin");
+            }else{
+                int n=(int)Math.ceil(Math.hypot(X-x,Z-z)/.14);
+                for(int j=n;j>0;j--){
+                    if (!move((X-x)/j,(Z-z)/j)){
+                        double u=x*c+z*s-7;
+                        if(blocked&&i==cols.length-1&&Math.abs(u-2.27)<.16){++closed;return;}
+                        throw new AssertionError(cols[1]+" blocked at "+x+" "+y+" "+z+"; yaw="+yaw);
+                    }
+                }
+            }
+            if(Math.abs(Y-y)>EPS)throw new AssertionError(cols[1]+" bad Y: "+y+" vs "+Y);
+        }
+        if(blocked)throw new AssertionError("Walked through closed door");
+        if(cols[0].equals("open"))++opened;
+        else ++tested;
+    }
+    public static void main(String[] args)throws Exception {
+        List<String> routes=Files.readAllLines(Path.of(args[0]));
+        for(int yaw=0;yaw<360;yaw+=90){
+            var route=Line.demo("A",0,80,0,yaw,false,false).route();
+            for(boolean client:new boolean[]{false,true}){
+                local=client;
+                for(boolean open:new boolean[]{false,true}){
+                    Platform.sync(local,route,true,open?65:0);
+                    for(String row:routes)if(open==row.startsWith("open"))run(row,yaw);
+                }
+            }
+        }
+        if(opened!=14*8||closed!=14*8)throw new AssertionError("door count");
+        System.out.printf(Locale.ROOT,"PASS Minecraft VoxelShapes + Platform.shapes: 4 orientations × 2 layers, %d routes, %d accepted + %d blocked door approaches, %d steps, max rise/drop %.6f m%n",tested,opened,closed,count,maxRise);
+    }
+}

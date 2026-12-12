@@ -1,11 +1,127 @@
 """Tongcheng East forecourt, built against the common terminal datum.
 
-Survey anchors are the station facade, raised drop-off lane, central flights,
-covered escalators, round forecourt and four planting beds. Lane widths,
+Survey anchors are the station facade, raised drop-off lane, open arcade,
+covered lateral escalators, round forecourt and four planting beds. Lane widths,
 approach slopes and circulation gaps are approximate within the map footprint.
 """
 from math import sqrt, cos, sin, pi
 from terminal import F, L, WHITE, INK, AL, STONE
+
+# The two framed voids sit against the station, inboard of the drop-off road.
+# Only the above-deck profile is photo constrained. The entrance arcade and
+# the returning pedestrian route underneath the viaduct are approximations.
+MID=89.4
+START=29.5
+END=40.5
+
+def upper_apron(t):
+    floor=lambda a,z,c,Z:t.b(a,F-.76,z,c,F,Z,'c5cace',True,255)
+    floor(83.7,-79.5,MID-1.72,79.5)
+    floor(MID+1.72,-79.5,107,79.5)
+    for lo,hi in ((-79.5,-END),(-26,26),(END,79.5)):
+        floor(MID-1.72,lo,MID+1.72,hi)
+
+def sheltered_flight(t,s):
+    """One outward-rising bank, reached by turning after the lower entrance."""
+    b=t.b
+    # Support shell wraps the undercroft. Leave a side opening at the toe.
+    x=MID
+    for a,c,p in [(26,END,x-1.74),(29.46,END,x+1.74)]:
+        b(p-.06,L,s*a,p+.06,F-.012,s*c,'9dadb2',True,164)
+    b(x-1.68,L,s*25.83,x+1.68,F-.76,s*26,'b5c6ce',True,145)
+    b(x-1.74,L,s*END,x+1.74,F-.76,s*(END+.15),AL,True,164)
+    # Static, walkable, with a yellow tread edge, steel skirts, glass and
+    # continuous rubber handrails at the same height on the mirrored flight.
+    for i in range(22):
+        a=START+.5*i
+        y=L+.25*(i+1)
+        z,Z=s*a,s*(a+.5)
+        b(x-1.68,max(L,y-.56),z,x+1.68,y,Z,'506171',True,197)
+        b(x-.75,y,z,x+.75,y+.014,s*(a+.045),'edb04d',False,82)
+        b(x-.75,y-.21,s*(a-.006),x+.75,y-.03,z,'64747b',False,47)
+        for d in (-1,1):
+            p=x+.84*d
+            b(p-.065,y+.106,z,p+.065,y+.93,Z,'7795a4',True,128)
+            b(p-.094,y+.93,z,p+.094,y+1.019,Z,INK,False,124)
+            b(p-.076,y+.69,s*(a-.024),p+.076,y+.938,s*(a+.024),INK,False,86)
+            b(x+d*.755,y,z,x+d*1.68,y+.106,Z,AL,False,112)
+    for a,c,y in ((START-1,START,L),(END,END+1,F)):
+        b(x-.764,y,s*a,x+.764,y+.014,s*c,'9dadb2',False,108)
+        for j in range(9):
+            p=x+.157*(j-4)
+            b(p-.012,y+.014,s*a,p+.012,y+.026,s*c,'64747b',False,41)
+        for d in (-1,1):
+            p=x+d*.84
+            b(p-.07,y,s*a,p+.07,y+.93,s*c,'7795a4',True,110)
+            b(p-.096,y+.93,s*a,p+.096,y+1.019,s*c,INK,False,111)
+            q=a if y==L else c
+            b(p-.096,y+.14,s*(q-.075),p+.096,y+1,s*(q+.075),INK,True,107)
+            b(p-.071,y+.59,s*(q-.088),p+.071,y+.723,s*(q+.088),'4dee91',False,74)
+    # Raked white frame and blue-grey panes terminate in a flat upper bay.
+    # Glass faces must be vertical for both the pack and glTF exporters.
+    b(x-1.673,F,s*25.92,x+1.673,F+1.26,s*26.06,'78a1ae',True,216)
+    for d in (-1,1):
+        p=x+d*1.81
+        b(p-.093,F,s*26,p+.093,F+.21,s*45,WHITE,True,212)
+        b(p-.055,F+.21,s*26,p+.055,F+1.04,s*45,'78a1ae',True,211)
+    for j in range(15):
+        a=26+1.125*j if j<12 else 39.5+(j-12)*5.5/3
+        c=26+1.125*(j+1) if j<12 else 39.5+(j-11)*5.5/3
+        h=F+1.55+.25*min(j,12)
+        z,Z=s*a,s*c
+        b(x-1.683,h-.17,z,x+1.683,h,Z,'456477',False,235)
+        b(x-1.91,h-.37,s*(a-.032),x+1.91,h+.025,s*(a+.077),AL,False,225)
+        if j%3==1:b(x-.78,h-.23,s*(a+.49),x+.78,h-.17,s*(a+.67),'fff9dd',False,105)
+        for d in (-1,1):
+            p=x+d*1.81
+            b(p-.127,h-.45,z,p+.127,h+.022,Z,WHITE,False,236)
+            b(p-.05,F+1.04,z,p+.05,h-.45,Z,'78a1ae',True,224)
+            if j%2==0 or j>=12:
+                b(p-.137,F,s*(a-.069),p+.137,h+.05,s*(a+.069),WHITE,True,246)
+    b(x-1.94,F+4.08,s*44.9,x+1.94,F+4.59,s*45.07,WHITE,False,226)
+    for d in (-1,1):
+        p=x+d*1.81
+        b(p-.14,F,s*44.89,p+.14,F+4.56,s*45.12,WHITE,True,226)
+
+def arcade(t):
+    """The middle bay is open at ground level. Turn left or right inside."""
+    b=t.b
+    # Under the road the central approach splits towards both stair toes.
+    # Keep station exits and supports clear and provide a continuous guide.
+    b(102.32,L,-27.54,102.68,L+.016,27.54,'edb04d',False,99)
+    b(102.68,L,-.18,121.4,L+.016,.18,'edb04d',False,99)
+    for x in (102.5,107.5):
+        b(x-.42,L+.016,-.42,x+.42,L+.023,.42,'e2a539',False,92)
+    b(106.78,-.84,-7.3,107.21,.18,7.3,INK,False,169)
+    t.label('entry',107.235,-.34,0,7.6,1.55,'ffffff',1,145)
+    b(99.91,-1.22,-4.4,100.11,-.19,4.4,INK,False,125)
+    t.label('entry',100.13,-.72,0,5.54,1.27,'ffffff',1,87)
+    for s in (-1,1):
+        for j in range(4):
+            a=3.26+.16*j
+            w=.393-.088*j
+            b(100.115,-.72-w,s*a,100.145,-.72+w,s*(a+.165),WHITE,False,76)
+        for k in (7.8,13.45):
+            p=s*k
+            b(105.7,L,p-.32,106.65,.35,p+.32,'9dadb2',True,210)
+            b(106.65,L,p-.27,106.73,.32,p+.27,'884731',False,189)
+            b(105.34,-.46,p-.63,106.91,.25,p+.63,WHITE,False,168)
+        # Ceiling strips trace each turn. The exit to the square at -20
+        # crosses this path and retains its own green sign and clear headroom.
+        for k in (3,9,15,24,27):
+            b(101.33,.09,s*(k-.15),103.81,.22,s*(k+.15),'fff9dd',False,92)
+        for p in (92.3,96.4,100.4):
+            b(p-.13,.09,s*26.3,p+.13,.22,s*28.5,'fff9dd',False,90)
+        b(89.23,L,s*27.22,102.32,L+.016,s*27.58,'edb04d',False,97)
+        b(89.22,L,s*27.57,89.58,L+.016,s*28.41,'edb04d',False,96)
+        for p in (89.4,102.5):
+            b(p-.42,L+.016,s*26.98,p+.42,L+.023,s*27.82,'e2a539',False,93)
+        b(91.13,-1.21,s*25.94,91.3,-.38,s*29.38,INK,False,117)
+        t.label('entry',91.322,-.797,s*27.66,3.22,.84,'ffffff',1,86)
+        # Vertical fins flank the open bays, as on the forecourt elevation.
+        for k in (9,10.2,11.4,31.25,32.37,35.6,36.72,37.84,38.96,40.08,41.2):
+            b(106.28,L,s*(k-.12),106.72,.33,s*(k+.12),WHITE,True,196)
+        sheltered_flight(t,s)
 
 def plaza(self):
     b=self.b
@@ -14,7 +130,8 @@ def plaza(self):
     b(107,L-.69,-112,177,L,112,'cdd4d3',True,255)
     for a,c in [(-112,-24),(-16,112)]:
         b(83.7,L-.69,a,107,L,c,'b5c6ce',True,255)
-    b(83.7,F-.76,-79.5,107,F,79.5,'c5cace',True,255)
+    upper_apron(self)
+    arcade(self)
     b(94,F,-79.5,105,F+.024,79.5,'485465',False,245)
     for x in (94.2,104.73):
         b(x,F+.024,-79.5,x+.11,F+.034,79.5,'f1ebe1')
@@ -51,61 +168,15 @@ def plaza(self):
             if not j%3:b(99.42,y+.025,z,99.58,y+.039,Z,WHITE,False,130)
         # The retaining facade stops before the lower exit. White horizontal
         # louvers frame the gaps in front of the shaded lower carriageway.
-        for a,c in ((15.65,25.55),(32.8,79.42)):
-            self.rail(106.84,F,s*a,106.84,s*c)
         for t in (16,24,34,44,54,64,74):
             z=s*t
             b(105.86,L,z-.29,106.63,.35,z+.29,'aeb2b2',True,197)
             b(105.71,-.83,z-.44,106.85,-.46,z+.44,STONE)
-        # Sheltered side escalators. Two standing lanes, a clear sightline
-        # through the portal and a stepped metal roof with transverse ribs.
-        z=29.2*s
-        for j in range(22):
-            x=118-.5*j
-            y=L+.25*(j+1)
-            b(x-.5,L-.031,z-3.47,x,y,z+3.47,'506171',True)
-            b(x-.052,y,z-3.41,x,y+.018,z+3.41,'edb04d',False,84)
-            for d in (-3.48,0,3.48):
-                q=z+d
-                b(x-.5,y-.19,q-.071,x,y+.986,q+.071,'7795a4',True,120)
-                b(x-.5,y+.986,q-.092,x,y+1.066,q+.092,INK,False,112)
-        for j in range(12):
-            x=118.5-j
-            y=L+4.35+.5*j
-            b(x-1,y-.12,z-3.93,x,y+.151,z+3.93,'456477',False,210)
-            b(x-.056,y-.43,z-4.03,x+.033,y+.19,z+4.03,'b0b9bf')
-            for d in (-3.85,3.85):
-                b(x-1,y-.41,z+d-.115,x,y+.19,z+d+.115,'d6dddc')
-        for x in (107.58,112.58,117.58):
-            for d in (-3.6,3.6):
-                b(x-.098,L,z+d-.098,x+.098,L+4.28+(118.5-x)*.5,z+d+.098,WHITE,True,169)
-        b(105.1,F+3.22,z-3.93,106.5,F+3.46,z+3.93,'456477')
-    for a,c in ((-79.45,-32.82),(-25.54,-24.1),(-15.95,25.54),(32.82,79.45)):
+    self.rail(106.84,F,-79.42,106.84,79.42)
+    for a,c in ((-79.45,-24.1),(-15.95,79.45)):
         b(106.46,-.58,a,106.98,.36,c,'687b88',False,214)
         for j in range(4):
             b(106.98,-.48+.218*j,a,107.07,-.389+.218*j,c,'e3e9eb',False,188)
-    # Broad central staircase with two level rest landings and continuous
-    # handrails. Leave the axial lane and the +6 m teleport line open.
-    sections=[]
-    x=120.4
-    for j in range(22):
-        if j in (7,15):
-            sections.append((x-1.2,x,L+.25*j,True))
-            x-=1.2
-        sections.append((x-.5,x,L+.25*(j+1),False))
-        x-=.5
-    for j,(a,c,y,rest) in enumerate(sections):
-        b(a,L-.03,-15.48,c,y,15.48,'e1e7e9' if not rest else 'b5c6ce',True,241)
-        b(c-.046,y,-15.47,c,y+.009,15.47,'a5b5bb',False,122)
-        for z in (-15.42,-10.25,-4.16,4.16,10.25,15.42):
-            edge=abs(z)>15
-            if edge:
-                b(a,y-.39,z-.156,c,y+.92,z+.156,'c5cfce',True,183)
-            elif j%3==0 or j==23:
-                b(a+.085,y,z-.049,a+.186,y+.948,z+.049,'65798a',False,122)
-            b(a,y+.902,z-.082,c,y+1.012,z+.082,'65798a',not edge,143)
-            if j<23 and not sections[j+1][3]:
-                b(a-.041,y+1.01,z-.071,a+.041,y+1.235,z+.071,'65798a',False,123)
     # Stone inscription and rounded planting plinth. The viewer sees the
     # four characters from +X, reading right to left. Keep z=6 passable.
     for k,(half,width,color) in enumerate([(4.99,1.91,'788f99'),(4.58,2.39,'798487'),(3.74,2.78,'888e89')]):
@@ -116,7 +187,7 @@ def plaza(self):
         top=L+3.11-.003*j*j+(j%4)*.033
         b(160.26+.026*(j%5),L+.4,z-.227,161.92-.002*j*j,top,z+.227,
           ['c68537','c7863f','d69144','c7863f'][j%4],True,227)
-    self.label('wall',161.953,L+1.826,0,7.54,2.17,'bc2a20',1,158)
+    self.label('wall',161.953,L+1.826,0,7.54,2.17,'392827',1,158)
     # Four arcs framing the central paving medallion. The gaps are aligned
     # with the lower station exit and the path around the inscription.
     cx=141.1
@@ -146,7 +217,7 @@ def plaza(self):
     for x in range(122,176,5):
         b(x,L,-39,x+.042,L+.007,39,'a5b5bb',False,106)
     for s in (-1,1):
-        # Pairs of square lanterns frame the foot of the stairs.
+        # Pairs of square lanterns frame the approach to the open portico.
         for x,t in ((122,14),(122,23),(132,23),(142,23),(152,23),(162,23),(172,23)):
             z=s*t
             for low,high,w,col in ((0,.61,.29,INK),(.61,3.97,.14,'8c8177'),(3.97,4.27,.29,INK),

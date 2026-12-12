@@ -17,9 +17,10 @@ python3 art/export.py build/TongchengEast-380.glb
 python3 art/inspect_scene.py build/TongchengEast-380.glb build/TongchengEast-3D.html
 bash client/tools/tour.sh
 bash client/tools/track-film.sh
+bash client/tools/station06.sh
 ```
 
-最后一项需要 FFmpeg 与 x264。预览和视频复用 Java 客户端的几何提交路径，经离线光栅化输出。GLB 只导出静态的桐城东站与一列 380A。脚本无须原始实车照片。
+三条视频命令需要 FFmpeg 与 x264。新站房短片默认读取 downloads 中的正式 JAR。预览和视频复用 Java 客户端的几何提交路径，经离线光栅化输出。GLB 只导出静态的桐城东站与一列 380A。脚本无须原始实车照片。
 
 ## 车体
 
@@ -29,4 +30,6 @@ nose.py 按系列指定纵剖面控制点。对宽度、顶部、肩线、底端
 
 ## 桐城东
 
-terminal.py 调用 forecourt.py、facade.py、hall.py 和 levels.py 组织站前广场、外立面、室内与高架底部。station.py 负责站台组件、屏蔽门与标识。Java 从压缩资源读取可见范围、颜色、标识和碰撞标记，按 20 格网格分组做视锥剔除。所有标识均由离线字形烘焙生成。近似尺寸、资料出处和验证过程见[桐城东站记录](../docs/tongcheng-05.md)。
+terminal.py 调用 forecourt.py、facade.py、hall.py 和 levels.py 组织站前广场、外立面、室内与高架底部。station.py 负责站台组件和屏蔽门，wayfinding.py 生成站名、电子屏、地面文字和门位。Java 从压缩资源读取可见范围、颜色、标识和碰撞标记，按 20 格网格分组做视锥剔除。所有标识均由离线字形烘焙生成。近似尺寸、资料出处和验证过程见[桐城东站记录](../docs/tongcheng-06.md)。
+
+重新生成查看器的 39 张后备图需要 Python Playwright 和 Chromium。运行 `python3 art/preview_scene.py build/TongchengEast-380.glb build/TongchengEast-3D.html`。仅重新打包时使用上方的 inspect_scene.py 即可。

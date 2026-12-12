@@ -98,10 +98,40 @@ def main():
     for i,col in enumerate(palette):
         x,y=i%16*8,i//16*8
         img.paste('#'+col,(x,y,x+8,y+8))
+    # The upper right of the unpainted station atlas is reserved for new
+    # wayfinding. Cab textures may reuse this area for their nose projections.
+    from wayfinding import panel_colors, STATES
+    from hall import display_colors
+    colors={**panel_colors(),**display_colors()}
     signs={}
+    skyline=[2]*506
+    def pack(key,mask,fg,bg):
+        # A short skyline accommodates narrow, rotated floor labels without
+        # wasting full rows of the station atlas.
+        w,h=mask.size
+        rowY,start=min((max(skyline[x:x+w+3]),x) for x in range(len(skyline)-w-2))
+        assert rowY+h<254,(key,rowY,h)
+        skyline[start:start+w+3]=[rowY+h+3]*(w+3)
+        rowX=start+516
+        img.paste('#'+bg,(rowX-1,rowY-1,rowX+w+1,rowY+h+1))
+        img.paste('#'+fg,(rowX,rowY,rowX+w,rowY+h),mask)
+        signs[key]={'uv':[rowX,rowY],'uv_size':[w,h]}
+    extra=[]
+    for key,(fg,bg) in colors.items():
+        mask=labels[key]
+        if key.startswith('tcMark') or key in ('tcStay','tcStripe'):
+            extra.append((key+'L',mask.transpose(Image.Transpose.ROTATE_90),fg,bg))
+        else:extra.append((key,mask,fg,bg))
+    for key,mask,fg,bg in sorted(extra,key=lambda v:-v[1].height):
+        pack(key,mask,fg,bg)
+        if key.endswith('L'):
+            u,v=signs[key]['uv']
+            w,h=signs[key]['uv_size']
+            signs[key[:-1]+'R']={'uv':[u+w,v+h],'uv_size':[-w,-h]}
     x,y=132,2
     for key,mask in labels.items():
         w,h=mask.size
+        if key in colors or key[2:] in STATES:continue
         if key.startswith('tc'):
             if key=='tcroof':x,y=6,257
             if key.startswith('tcverse'):
@@ -189,7 +219,13 @@ def main():
             for key,x,y,z,w,h,c,side,dist in halls.signs:
                 if section(x)!=j:continue
                 x-=origin[j]
-                u,v=(.039,w*.5) if side else (w*.5,.039)
+                if abs(side)==2:
+                    cubes.append(cube([x-h/2,y-.004,z-w/2,x+h/2,y,z+w/2,'102f4c'],
+                                      key+('L' if side>0 else 'R'),['up']))
+                    continue
+                u,v=(.006,w*.5) if side else (w*.5,.127)
+                # A common slab is used for two-faced signs so no box is
+                # embedded behind the old signboard's steel frame.
                 cubes.append(cube([x-u,y-h*.5,z-v,x+u,y+h*.5,z+v,'102f4c'],key,['east','west'] if side else ['north','south']))
         bones=[{'name':'body','pivot':[0,0,0],'cubes':cubes}]
         animations={}
@@ -205,15 +241,16 @@ def main():
                     t=side*6.375
                     cubes.append(cube([5.858,1.46,t-.245,6.328,5.168,t+.245,'125084']))
             cubes.append(cube([1.969,1.65,-10.42,1.971,3.19,10.42,'637c8d'],'glass',['east','west']))
-            cubes.append(cube([3.28,3.504,-.121,6.28,4.32,.121,'102f4c'],letter,['north','south']))
-            cubes.append(cube([2.61,3.584,-.124,3.091,4.21,.124,'125084'],'one',['north','south']))
+            if letter=='B':
+                cubes.append(cube([3.28,3.504,-.121,6.28,4.32,.121,'102f4c'],letter,['north','south']))
+                cubes.append(cube([2.61,3.584,-.124,3.091,4.21,.124,'125084'],'one',['north','south']))
             cubes.append(cube([7.489,2.427,-1.63,7.665,3.25,1.63,'102f4c'],letter,['east','west']))
             cubes.append(cube([3.03,3.606,8.546,5.54,4.038,8.694,'114443'],'exit',['north','south']))
             for d,tag in [(-1,'n'),(1,'p')]:
                 if (num==8 and d<0) or (num==1 and d>0):continue
                 z=d*11.18
                 cubes.append(cube([1.896,3.42,z-.426,2.08,3.65,z+.426,'102f4c'],'car'+str(num),['east','west']))
-                cubes.append(cube([3.4,1.129,z-.114,3.72,1.136,z+.114,'125084'],'n'+str(num),['up']))
+                if letter=='B':cubes.append(cube([3.4,1.134,z-.114,3.72,1.141,z+.114,'125084'],'n'+str(num),['up']))
                 for sign,part in [(-1,'L'),(1,'R')]:
                     add('gate'+tag+part,[translate(b,z=z) for b in kit['gate'+part]],[0,0,f'{-sign*11.984} * {q}'])
                     u=z+.37*sign
