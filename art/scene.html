@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>桐城东站 · 和谐号 CRH380A</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112e40;--muted:#4e6876;--paper:#f8faf9;--red:#b33623;font:15px Arial,"Noto Sans CJK SC","Microsoft Yahei",sans-serif;color:var(--ink)}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--paper);overflow:hidden}
+button,a,select{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button{border:0;background:none;padding:0;min-height:42px;border-radius:8px;white-space:nowrap}
+button:hover{background:#14324510}button:active{transform:scale(.97)}
+header,footer{padding:14px clamp(12px,3vw,44px);z-index:2}
+header,.tools,.brand,.row,.knobs,.line{display:flex;align-items:center;gap:10px}
+header,.row{justify-content:space-between}
+header{padding-top:max(12px,env(safe-area-inset-top));border-bottom:1px solid #102d4015}
+.brand{line-height:1}.logo{background:var(--red);color:#fff;border-radius:10px;width:43px;height:43px;padding:6px}
+h1,h2,p{margin:0}h1{font-size:21px;letter-spacing:.11em}
+small{display:block;font:600 10px/1.5 Arial,"Noto Sans CJK SC";letter-spacing:.10em;margin-top:4px;color:var(--muted)}
+.tools button{border:1px solid #19384728;padding:0 14px;font-weight:600;font-size:14px}
+[aria-pressed=true],button[aria-pressed=true]:hover{background:var(--ink);color:white}
+main{position:relative;min-height:0;flex:1;background:linear-gradient(#b7d4e4 0%,#eff5f7 64%,#d3e1e3 100%);overflow:hidden}
+canvas,#fallback{width:100%;height:100%;display:block;object-fit:contain;touch-action:none}
+canvas{cursor:grab}canvas:active{cursor:grabbing}#fallback{position:absolute;inset:0}
+[hidden]{display:none!important}
+#readout{position:absolute;top:12px;left:16px;display:flex;align-items:center;background:#fcfdfdf0;font-size:13px;gap:10px;padding:6px 12px;border-radius:10px;box-shadow:0 3px 16px #23333d12}
+input{width:clamp(110px,22vw,260px);accent-color:var(--red)}
+.knobs{position:absolute;right:16px;bottom:16px;gap:1px;box-shadow:0 3px 14px #2c3d4826;border-radius:10px;background:#ffffffed}
+.knobs button{font-size:22px;width:43px}
+#tip{position:absolute;bottom:16px;left:16px;font-size:12px;pointer-events:none;background:#183745d9;color:#fff;border-radius:8px;padding:7px 12px}
+footer{border-top:1px solid #12293912;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+h2{font-size:21px;line-height:1.4;display:flex;align-items:center;gap:12px}
+#no{font:500 15px monospace;color:var(--red);border-right:1px solid #c6d2d7;padding-right:12px}
+p{color:var(--muted);line-height:1.65;font-size:14px}
+.arrows{display:flex;align-items:center;gap:6px}.arrows button{font-size:22px;min-width:43px;border:1px solid #d3dcde}
+#sources{color:var(--red);font-size:14px;font-weight:600;padding:0 8px;border:0}
+.line{overflow-x:auto;scrollbar-width:thin;padding:12px 0 4px;gap:7px}
+.line button{font-size:14px;padding:0 15px;background:#e7edef;min-height:39px}
+.line button[aria-current=true]{background:var(--ink);color:#fff}
+dialog{border:0;border-radius:18px;width:min(440px,94vw);padding:22px;box-shadow:0 20px 80px #102a3d38;color:inherit}
+dialog::backdrop{background:#0c283c7a}dialog button{width:42px;font-size:24px}
+dialog a{color:#155182;display:block;padding:12px 2px;border-bottom:1px solid #dce3e5;font-weight:550;text-decoration:none}
+dialog a:after{content:"↗";float:right}dialog p{margin:12px 0}dialog small{margin-top:18px;letter-spacing:0;font-size:12px}
+@media(max-width:650px){
+header,footer{padding-left:12px;padding-right:12px}header{padding-bottom:10px;gap:5px}.brand,.tools{gap:6px}
+.logo{height:33px;width:33px;border-radius:7px;padding:4px}h1{font-size:18px}small{font-size:9px;letter-spacing:.06em}
+.tools button{padding:0 8px;min-height:38px;font-size:13px}
+h2{font-size:18px;gap:8px}#no{font-size:13px;padding-right:8px}
+#tip{font-size:11px;bottom:10px;left:10px;padding:6px 8px}.knobs{bottom:10px;right:10px}.knobs button{width:38px}
+.arrows{gap:4px}.arrows button{min-width:38px;min-height:38px}#sources{padding:0 6px;font-size:13px}
+#note{font-size:13px;min-height:43px;margin-top:5px}.line{padding-top:6px;scrollbar-width:none}
+footer{padding-top:9px}#readout{left:10px;top:10px}
+}
+@media(max-width:360px){.logo,#no{display:none}.tools button{padding:0 6px}#tip{max-width:140px}}
+@media(max-height:510px){header,footer{padding:5px 12px}h1,h2{font-size:16px}.logo{height:30px;width:30px}button,.tools button,.arrows button,.line button{min-height:32px}
+#note,header small,#tip{display:none}.line{padding:3px 0 0;scrollbar-width:none}.knobs{bottom:7px}.knobs button{font-size:20px}}
+</style>
+<header>
+ <div class="brand"><svg class="logo" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 36 36"><path d="M2 8h32m-29 4h26M9 13v13m18-13v13M5 28h26M13 28l-5 5m15-5 5 5M14 17h8v7h-8z"/></svg>
+ <div><h1>桐城东站</h1><small>和谐号 · CRH380A</small></div></div>
+ <div id="tools" class="tools"><button id="roof">隐藏屋顶</button><button id="cut">水平剖切</button></div>
+</header>
+<main>
+ <canvas aria-label="桐城东站与八节和谐号三维模型"></canvas><img hidden id="fallback" alt="模型预览">
+ <div id="readout" hidden>轨面高度 <input id="level" type="range" min="-5" max="29" step="0.05" value="10.2" aria-label="剖切高度"><output id="meters"></output></div>
+ <div id="tip">正在载入模型…</div>
+ <div class="knobs"><button id="minus" aria-label="缩小">−</button><button id="reset" aria-label="重置视角">↺</button><button id="plus" aria-label="放大">＋</button></div>
+</main>
+<footer>
+ <div class="row"><h2><span id="no"></span><span id="view"></span></h2><div class="arrows"><button id="sources">实拍依据</button><button id="prev" aria-label="上一个视角">‹</button><button id="next" aria-label="下一个视角">›</button></div></div>
+ <p id="note"></p>
+ <nav class="line" aria-label="切换视角"></nav>
+</footer>
+<dialog><div class="row"><h2 id="subject"></h2><button id="close" aria-label="关闭">×</button></div><p id="detail"></p><div id="links"></div><small>模型已内置。打开实拍链接需要联网。站场为游戏适配，视角名称对应预设位置。</small></dialog>
+<script>
+'use strict';
+const data=/*SCENE_DATA*/null;
+const $=q=>document.querySelector(q);
+// Each camera stores eye, focus, horizontal field of view and its supporting evidence.
+const views=[
+['站前全景',[246,69,51,65,5,0],66,'v1','大屋檐向两翼展开。沿中轴能看到下层广场、落客路和进站门厅。',['站房航拍与落客层','广场正面','外立面施工']],
+['站前广场',[173.4,-1.47,0,83,7.3,0],77,'v2','广场题字从右往左读作“文都桐城”。边界和停车位按游戏场景布置。',['广场正面','站房航拍与落客层']],
+['进站大厅',[64.55,3.3,14,45,6.45,1],87,'v4','从大厅看两侧楼梯、圆柱和木色天花。室内柱距为估算值。',['挑空与二层栏杆','侧楼梯和圆柱','天花藻井','大厅施工']],
+['二层候车',[50.7,10.38,-23.2,44.2,9,13],88,'v5','候车区临空，座椅从照片中提取棕色椅背和浅色扶手。',['候车椅与墙面','侧楼梯和圆柱','挑空与二层栏杆']],
+['检票口',[37,10.55,0,20,11.30,0],63,'v7','穿过二层闸机后进入跨线天桥。检票机和电梯为布景。',['检票口 1','检票口 2','电梯']],
+['跨线天桥',[-39,10,25,5.1,9.02,0],69,'v8','交叉斜撑和封闭天桥参考站场实拍。楼梯位置和转角按通行需求推定。',['开通日的天桥','2 站台与天桥','站场反向看站房']],
+['二站台',[-18.69,2.781,-55,-19.514,3.52,-43],81,'v9','看雨棚下的分叉柱、悬挂时钟与站牌。这侧保留开放边缘。',['2 站台与天桥','站台与背立面局部']],
+['一站台',[4.78,2.86,-43,3.435,3.05,-30],81,'view1','模组在这侧增设联动屏蔽门。站台缩短到八节编组所需的长度。',['站台与背立面局部','站场反向看站房']],
+['车头',[-5.75,4.05,107.74,-.15,1.91,97.97],58,'nose-game','CRH380A 曲面鼻罩、灯腔、风挡与雨刷。拖动可检查车鼻接缝。',['侧前方实车','风挡、雨刷与车钩罩']],
+['正面',[-.1,3.35,107.85,0,2.056,99.22],60,'v13','沿中轴查看车钩罩、双侧灯带和风挡外缘。',['风挡、雨刷与车钩罩','侧前方实车']],
+['二等座',[0,2.62,29,0,2.43,36],87,'view3','中间车采用 2＋3 布局。模型简化了座椅排数、行李架和玻璃。',['客室座席']],
+['出站地道',[77,-2.704,-20,100,-2.31,-20],82,'v11','未找到完整地下通道的连续照片。地道长度、配色及出口位置均为推定。',['扶梯','电梯','车站图集和公开尺度']],
+['站房背面',[-77,28,44,9,9,0],85,'v12','从轨道反看两排方窗与棕红饰带。两端侧墙的窗列仍需更多照片核实。',['站场反向看站房','临站台一侧施工','开通日的天桥']],
+['全站俯瞰',[-100,153,165,64,2,0],66,'v15','两台四线，模组仅运行靠站房的一条线。隐藏屋顶或拖动剖切高度可查看内部。',['站房航拍与落客层','站场反向看站房']],
+['站房剖面',[94,114,22,51,4,0],86,'v15','拖动滑块逐层查看站房。剖切高度以轨面为零，地下层在零点以下。',['挑空与二层栏杆','售票厅','检票口 1','站房航拍与落客层']]
+];
+let id=0,cam,roof=true,cut=false,mode=0,redraw=()=>{},shadowDirty=true;
+const canvas=$('canvas'),nav=$('nav'),dialog=$('dialog'),tip=$('#tip');
+const bound=(v,min,max)=>Math.min(max,Math.max(v,min));
+function controls(){
+ $('#roof').setAttribute('aria-pressed',!roof);
+ $('#roof').textContent=roof?'隐藏屋顶':'显示屋顶';
+ $('#cut').setAttribute('aria-pressed',cut);
+ $('#readout').hidden=!cut;
+ $('#meters').textContent=(+$('#level').value).toFixed(2)+' m';
+ shadowDirty=true;
+ redraw();
+}
+function choose(i){
+ id=(i+views.length)%views.length;
+ let [title,[x,y,z,a,b,c],angle,poster,note]=views[id];
+ const d=Math.hypot(x-a,y-b,z-c);
+ cam={target:[a,b,c],az:Math.atan2(x-a,z-c),el:Math.asin((y-b)/d),d,spread:Math.tan(angle*Math.PI/360)};
+ $('#no').textContent=String(id+1).padStart(2,'0')+' / '+views.length;
+ $('#view').textContent=title;$('#note').textContent=note;
+ [...nav.children].forEach((e,j)=>e.setAttribute('aria-current',j===id));
+ const el=nav.children[id];
+ nav.scrollLeft=el.offsetLeft-nav.offsetLeft-(nav.clientWidth-el.offsetWidth)/2;
+ if(mode<0)$('#fallback').src='data:image/png;base64,'+data.posters[poster];
+ roof=id!==14;cut=!roof;$('#level').value=10.2;
+ controls();
+}
+views.forEach(([name])=>{
+ let e=document.createElement('button');e.textContent=name;
+ const n=nav.children.length;e.onclick=()=>choose(n);nav.append(e);
+});
+$('#sources').onclick=()=>{
+ let [name,,,,note,refs]=views[id];
+ $('#subject').textContent=name+' · 资料';$('#detail').textContent=note;
+ $('#links').replaceChildren(...refs.map(k=>{
+    let a=document.createElement('a');a.href=data.refs[k];a.target='_blank';a.rel='noopener noreferrer';a.textContent=k;return a;
+ }));
+ dialog.showModal();
+};
+$('#close').onclick=()=>dialog.close();
+$('#roof').onclick=()=>{roof=!roof;controls()};
+$('#cut').onclick=()=>{cut=!cut;controls()};
+$('#level').oninput=controls;
+$('#prev').onclick=()=>choose(id-1);
+$('#next').onclick=()=>choose(id+1);
+$('#reset').onclick=()=>choose(id);
+function zoom(factor){cam.d=bound(cam.d*factor,.45,640);redraw()}
+$('#minus').onclick=()=>zoom(1.22);$('#plus').onclick=()=>zoom(1/1.22);
+addEventListener('keydown',e=>{
+ if(dialog.open||e.target.tagName==='INPUT')return;
+ if(e.key==='ArrowLeft')choose(id-1);if(e.key==='ArrowRight')choose(id+1);
+ if(e.key==='Home')choose(0);if(e.key==='+'||e.key==='=')zoom(.86);
+ if(e.key==='-')zoom(1.16);
+});
+function basis(){
+ const {az,el}=cam,S=Math.sin(az),C=Math.cos(az),U=Math.sin(el),V=Math.cos(el);
+ return [[C,0,-S],[-S*U,V,-C*U],[S*V,U,C*V]];
+}
+function spread(){return cam.spread*Math.max(1,canvas.clientWidth/canvas.clientHeight/1.95)}
+function pan(dx,dy){
+ const [r,u]=basis(),f=2*cam.d*spread()/canvas.clientWidth;
+ cam.target=cam.target.map((p,i)=>p+f*(u[i]*dy-r[i]*dx));
+}
+const pts=new Map();
+canvas.oncontextmenu=e=>e.preventDefault();
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(mode>0)tip.hidden=true};
+canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>pts.delete(e.pointerId);
+canvas.onpointermove=e=>{
+ if(!pts.has(e.pointerId))return;
+ const [x,y]=pts.get(e.pointerId),dx=e.clientX-x,dy=e.clientY-y;
+ const other=[...pts].find(([i])=>i!==e.pointerId);
+ if(other){
+    const [a,b]=other[1],before=Math.hypot(a-x,b-y),after=Math.hypot(a-e.clientX,b-e.clientY);
+    if(before>5&&after>5)zoom(before/after);
+    pan(dx/2,dy/2);
+ }else if(e.buttons===2||e.shiftKey)pan(dx,dy);
+ else{cam.az-=dx*.006;cam.el=bound(cam.el+dy*.006,-1.55,1.55)}
+ pts.set(e.pointerId,[e.clientX,e.clientY]);redraw();
+};
+canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(bound(e.deltaY*.001,-.45,.45)))};
+canvas.ondblclick=()=>choose(id);
+function fallback(){
+ mode=-1;canvas.hidden=true;$('#fallback').hidden=false;$('#tools').hidden=$('.knobs').hidden=true;
+ views.pop();nav.lastChild.remove();choose(Math.min(id,views.length-1));
+ tip.hidden=false;tip.textContent='静态预览 · 用新版 Chrome 打开可旋转模型';
+}
+async function start(){
+ choose(0);
+ const gl=canvas.getContext('webgl2',{alpha:true,antialias:true});
+ if(!gl||!window.DecompressionStream)return fallback();
+ const compressed=Uint8Array.from(atob(data.model),v=>v.charCodeAt(0));
+ const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
+ const bytes=await new Response(stream).arrayBuffer();
+ data.model=null;
+ const n=new DataView(bytes).getUint32(12,true);
+ const scene=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,n)));
+ const gpu=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,gpu);
+ gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(bytes,28+n),gl.STATIC_DRAW);
+ // WebGL requires distinct objects for the element buffer and vertex attributes.
+ const offset=a=>scene.bufferViews[scene.accessors[a].bufferView].byteOffset;
+ const meshes=scene.meshes.map(({primitives:[{attributes:a,indices:i,material}]})=>{
+   let vao=gl.createVertexArray();gl.bindVertexArray(vao);
+   [a.POSITION,a.COLOR_0].forEach((j,k)=>{
+     gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,3,gl.FLOAT,false,0,offset(j));
+   });
+   const count=scene.accessors[i].count;
+   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(bytes,28+n+offset(i),count),gl.STATIC_DRAW);
+   return {vao,count,material};
+ });
+ function program(vs,fs){
+   const p=gl.createProgram();
+   for(const [type,s] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
+     const shader=gl.createShader(type);gl.shaderSource(shader,'#version 300 es\nprecision highp float;\n'+s);
+     gl.compileShader(shader);if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(shader));
+     gl.attachShader(p,shader);
+   }
+   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+   return p;
+ }
+ const sun=`
+   layout(location=0) in vec3 pos;
+   vec3 solar(){
+    vec3 p=pos-vec3(75,0,0),dir=normalize(vec3(.64,1.,.58));
+    vec3 x=normalize(cross(vec3(0,1,0),dir));
+    return vec3(dot(x,p),dot(cross(dir,x),p),-dot(dir,p))/166.;
+   }`;
+ const lamp=program(sun+`
+    out float y;void main(){y=pos.y;gl_Position=vec4(solar(),1.);}`,
+    'in float y;uniform float level;void main(){if(y>level)discard;}');
+ const paint=program(sun+`
+    layout(location=1) in vec3 rgb;uniform vec3 eye,right,up,back;
+    uniform vec2 scale;out vec3 color,shade;out float y;
+    void main(){
+      vec3 p=pos-eye;
+      float d=-dot(p,back);
+      gl_Position=vec4(vec2(dot(p,right),dot(p,up))*scale,1.000064*d-.09,d);
+      shade=solar()*.5+.5;color=rgb;y=pos.y;
+    }`,`
+    in vec3 color,shade;in float y;uniform float alpha,level,power;
+    uniform highp sampler2DShadow sunmap;
+    out vec4 pixel;
+    void main(){
+      if(y>level)discard;
+      vec3 q=shade-vec3(0.,0.,.00038);
+      float s=texture(sunmap,q);
+      vec3 c=pow(max(color,vec3(0.)),vec3(.45455));
+      c*=mix(vec3(1.),vec3(.76,.81,.87),power*(1.-s));
+      pixel=vec4(c,alpha);
+    }`);
+ const size=2048,map=gl.createTexture(),fb=gl.createFramebuffer();
+ gl.bindTexture(gl.TEXTURE_2D,map);
+ gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,size,size);
+ for(const [a,b] of [[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],
+      [gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],
+      [gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE]])gl.texParameteri(gl.TEXTURE_2D,a,b);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+ gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,map,0);
+ if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Depth buffer');
+ gl.enable(gl.DEPTH_TEST);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ function draw(p){
+   gl.useProgram(p);gl.uniform1f(gl.getUniformLocation(p,'level'),cut?+$('#level').value:50);
+   const opacity=gl.getUniformLocation(p,'alpha');
+   if(p===paint)gl.uniform1f(opacity,1);
+   meshes.forEach(({vao,count,material},i)=>{
+     if((!roof&&i===4)||(p===lamp&&material===1))return;
+     if(material===2)gl.enable(gl.CULL_FACE);else gl.disable(gl.CULL_FACE);
+     if(material===1){gl.enable(gl.BLEND);gl.depthMask(false);gl.uniform1f(opacity,.35)}
+     gl.bindVertexArray(vao);gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,0);
+   });
+   gl.disable(gl.BLEND);gl.depthMask(true);
+ }
+ let pending=false;
+ function frame(){
+   pending=false;
+   const ratio=Math.min(1.8,devicePixelRatio,Math.sqrt(2700000/(canvas.clientWidth*canvas.clientHeight)));
+   const w=Math.max(1,Math.floor(canvas.clientWidth*ratio)),h=Math.max(1,Math.floor(canvas.clientHeight*ratio));
+   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+   if(shadowDirty){
+     gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,size,size);gl.clear(gl.DEPTH_BUFFER_BIT);
+     gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.15,1.5);
+     draw(lamp);gl.disable(gl.POLYGON_OFFSET_FILL);shadowDirty=false;
+   }
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+   gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(paint);
+   const [right,up,back]=basis(),eye=cam.target.map((v,j)=>v+cam.d*back[j]);
+   for(const [k,v] of Object.entries({eye,right,up,back}))gl.uniform3fv(gl.getUniformLocation(paint,k),v);
+   const f=1/spread();gl.uniform2f(gl.getUniformLocation(paint,'scale'),f,f*w/h);
+   gl.uniform1f(gl.getUniformLocation(paint,'power'),[2,3,4,10,11].includes(id)?.29:.93);
+   draw(paint);
+ }
+ redraw=()=>{if(!pending){pending=true;requestAnimationFrame(frame)}};
+ new ResizeObserver(redraw).observe(canvas);
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()},{once:true});
+ tip.textContent=matchMedia('(pointer:coarse)').matches?'拖动旋转 · 双指缩放和平移':'拖动旋转 · 滚轮缩放 · 右键平移';
+ mode=1;redraw();
+}
+start().catch(e=>{console.error(e);fallback()});
+</script>
+</html>

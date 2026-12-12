@@ -13,6 +13,8 @@ for name,alpha in [('Paint',1),('Glazing',.35)]:
     doc['materials'].append({'name':name,'doubleSided':True,'extensions':{'KHR_materials_unlit':{}},
         'pbrMetallicRoughness':{'baseColorFactor':[1,1,1,alpha],'metallicFactor':0,'roughnessFactor':.8},
         'alphaMode':'BLEND' if alpha<1 else 'OPAQUE'})
+# Plane normals on the two elevated inscriptions face outward to avoid mirrored letters.
+doc['materials'].append(dict(doc['materials'][0],name='Roof',doubleSided=False))
 blob=bytearray()
 def pad(buf,fill=b'\0'):return buf+fill*(-len(buf)%4)
 def accessor(values,kind,dimension,extra):
@@ -53,7 +55,12 @@ class Model:
             low=y+h*(.5-(b+1)/H);high=low+h/H
             p=w*(a/W-.5);q=w*(d/W-.5)
             if side:self.face([(x,low,z-p*side),(x,low,z-q*side),(x,high,z-q*side),(x,high,z-p*side)],int(c,16))
-            else:self.face([(x+p,low,z+.129),(x+q,low,z+.129),(x+q,high,z+.129),(x+p,high,z+.129)],int(c,16))
+            else:
+                # Opposite faces need opposite reading directions.
+                for sign in [-1,1]:
+                    t=z+sign*(.076 if key=='exit' else .124)
+                    self.face([(x+sign*p,low,t),(x+sign*q,low,t),
+                               (x+sign*q,high,t),(x+sign*p,high,t)],int(c,16))
     def finish(self,name,glass=False):
         lo=[min(self.v[j::3]) for j in range(3)]
         hi=[max(self.v[j::3]) for j in range(3)]
@@ -62,7 +69,7 @@ class Model:
         ia=accessor(self.i,5125,1,{})
         doc['scenes'][0]['nodes'].append(len(doc['nodes']))
         doc['nodes'].append({'name':name,'mesh':len(doc['meshes'])})
-        doc['meshes'].append({'name':name,'primitives':[dict(attributes={'POSITION':pa,'COLOR_0':ca},indices=ia,material=int(glass))]})
+        doc['meshes'].append({'name':name,'primitives':[dict(attributes={'POSITION':pa,'COLOR_0':ca},indices=ia,material=2 if name=="屋顶与天花" else int(glass))]})
 def main(path):
     term=Terminal();groups=[Model() for _ in range(5)]
     for x,y,z,X,Y,Z,c,*_ in term.boxes:
@@ -90,7 +97,9 @@ def main(path):
             m.text('car'+str(8-j),2.081,3.538,t,.892,.215,'ffffff',1)
         m.text('A',4.78,3.914,s,2.99,.794,'ffffff',0)
         m.text('one',2.848,3.924,s,.451,.634,'ffffff',0)
-        m.text('A',7.66,2.865,s,3.216,.785,'ffffff',1)
+        m.text('exit',4.28,3.838,s+8.62,2.514,.431,'ffffff',0)
+        for side in (-1,1):
+            m.text('A',7.573+side*.094,2.865,s,3.216,.785,'ffffff',side)
         glass.face([(1.932,1.61,s-12.75),(1.932,1.61,s+12.75),(1.932,3.12,s+12.75),(1.932,3.12,s-12.75)],0x82bdc6)
     for x in (-.73,.73):m.box(x-.076,-.16,-102,x+.076,0,102,'b5c2cd')
     for z in range(-101,102):m.box(-1.22,-.36,z-.12,1.22,-.16,z+.12,'475562')

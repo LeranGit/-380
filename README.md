@@ -9,6 +9,8 @@
 
 **0.3.0-alpha.3 · 桐城东站与曲面车头**　[实站多视角与游戏内步行](docs/tongcheng.md) ·　[实车实站照片对照](docs/references.md) · [游戏内试车和截图](docs/station-test.md) · [校验值](downloads/SHA256SUMS)
 
+[离线三维查看器及分层剖切](docs/tongcheng.md#离线查看器)支持在浏览器切换站前、轨道、室内和列车等 15 个视角。
+
 ![CRH380A 与桐城东站，Java 版实测](docs/east/nose-game.png)
 
 | 站前广场实测 | 二层检票口实测 |
