@@ -1,0 +1,44 @@
+[07:31:09] [main/INFO]: Loading Minecraft 1.21.1 with Fabric Loader 0.16.14
+- fabric-api 0.116.4+1.21.1
+- harmony380 0.2.0-alpha.2
+[07:31:28] [Render thread/INFO]: [System] [CHAT] 已到站台 · 在绿灯亮起时走向车门自动入座，或输入 /h380 coach 2
+WORLD 30 null XYZ -34.05 117.11 51.75 yaw -23.0 pitch 1.0
+WORLD 50 null XYZ -34.05 117.11 51.75 yaw -23.0 pitch 1.0
+WORLD 60 null XYZ -34.05 117.11 51.75 yaw -23.6 pitch 7.0
+WORLD 90 null XYZ -31.84 117.11 57.44 yaw -23.6 pitch 7.0
+[07:31:31] [Render thread/INFO]: [System] [CHAT] 已入座 · 绿灯时用 /h380 leave 下车，/h380 exit 回地面
+WORLD 100 null XYZ -28.79 116.93 47.65 yaw -180.0 pitch 0.0
+WORLD 120 null XYZ -28.79 116.93 47.65 yaw -180.0 pitch 0.0
+WORLD 130 null XYZ -28.79 116.93 47.65 yaw -180.0 pitch 0.0
+WORLD 150 null XYZ -28.79 116.93 47.65 yaw -180.0 pitch 0.0
+WORLD 180 null XYZ -28.79 116.93 47.65 yaw -180.0 pitch 0.0
+[07:31:35] [Render thread/INFO]: [System] [CHAT] 桐城东 · 请上车  CRH380A  B→A  停站 5s  0.0 km/h  余 0 m  ×16  ·  活跃预取票 5
+WORLD 210 null XYZ -28.79 116.93 47.65 yaw -180.0 pitch 3.0
+WORLD 240 null XYZ -28.79 116.93 47.65 yaw -180.0 pitch 3.0
+WORLD 270 null XYZ -28.79 116.93 47.65 yaw -180.0 pitch 3.0
+WORLD 300 null XYZ -28.79 116.93 43.80 yaw -180.0 pitch 3.0
+WORLD 330 null XYZ -28.79 116.93 25.39 yaw -180.0 pitch 3.0
+WORLD 360 null XYZ -28.79 116.93 -8.99 yaw -180.0 pitch 3.0
+WORLD 390 null XYZ -28.79 116.93 -58.19 yaw -180.0 pitch 3.0
+WORLD 420 null XYZ -28.79 116.93 -124.96 yaw -180.0 pitch 3.0
+WORLD 450 null XYZ -28.79 116.93 -199.93 yaw -180.0 pitch 3.0
+WORLD 480 null XYZ -28.79 116.93 -288.63 yaw -180.0 pitch 3.0
+WORLD 510 null XYZ -28.79 116.93 -382.78 yaw -180.0 pitch 3.0
+WORLD 540 null XYZ -28.79 116.93 -488.22 yaw -180.0 pitch 3.0
+WORLD 570 null XYZ -28.79 116.93 -597.37 yaw -180.0 pitch 3.0
+WORLD 600 null XYZ -28.79 116.93 -715.85 yaw -180.0 pitch 3.0
+WORLD 630 null XYZ -28.79 116.93 -837.55 yaw -180.0 pitch 3.0
+WORLD 660 null XYZ -28.79 116.93 -947.41 yaw -180.0 pitch 3.0
+WORLD 690 null XYZ -28.79 116.93 -1033.86 yaw -180.0 pitch 3.0
+WORLD 720 null XYZ -28.79 116.93 -1098.31 yaw -180.0 pitch 3.0
+WORLD 750 null XYZ -28.79 116.93 -1137.28 yaw -180.0 pitch 3.0
+WORLD 780 null XYZ -28.79 116.93 -1152.21 yaw -180.0 pitch 3.0
+WORLD 810 null XYZ -28.79 116.93 -1152.35 yaw -180.0 pitch 3.0
+WORLD 840 null XYZ -28.79 116.93 -1152.35 yaw -180.0 pitch 3.0
+WORLD 870 null XYZ -28.79 116.93 -1152.35 yaw -180.0 pitch 3.0
+[07:32:10] [Render thread/INFO]: [System] [CHAT] 已下车
+WORLD 900 null XYZ -34.05 117.11 -1148.25 yaw -23.0 pitch 1.0
+WORLD 930 null XYZ -34.05 117.11 -1148.25 yaw -23.0 pitch 1.0
+[07:32:14] [Render thread/INFO]: [System] [CHAT] 已从站台返回地面
+WORLD 960 null XYZ -11.50 63.00 -1171.50 yaw -23.0 pitch 0.0
+WORLD 990 null XYZ -11.50 63.00 -1171.50 yaw -23.0 pitch 0.0

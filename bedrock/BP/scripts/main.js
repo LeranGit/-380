@@ -15,6 +15,10 @@ let occupied=-1, waiting=false, clock=0;
 const cars=new Map();
 /** @type {Map<number,Entity>} */
 const deck=new Map();
+/** @type {Map<number,Entity>} */
+const bays=new Map();
+/** @type {WeakMap<Entity,number>} */
+const shown=new WeakMap();
 const modes=['demo','curve','real'];
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const radians=a=>Math.PI*a/180;
@@ -47,6 +51,65 @@ function car(i,nose){
     return {x:(a.x+b.x)/2,y:a.y,z:(a.z+b.z)/2,
         yaw:Math.atan2(a.x-b.x,b.z-a.z)*180/Math.PI+(i<4?180:0)};
 }
+function opening(){
+    const t=Math.max(0,Math.min(1,(290-line.dwell)/30,(line.dwell-14)/36));
+    return t*t*(3-2*t);
+}
+function lights(entity,value){
+    if(!entity?.isValid || shown.get(entity)===value)return;
+    entity.setProperty('h380:opening',value);shown.set(entity,value);
+}
+function dock(end,index){
+    const s=(end?length(line.mode)-204:0)+12.75+index*25.5;
+    const a=point(s-8.75),b=point(s+8.75);
+    return {x:(a.x+b.x)/2,y:a.y,z:(a.z+b.z)/2,yaw:Math.atan2(a.x-b.x,b.z-a.z)*180/Math.PI};
+}
+function syncDoors(){
+    const amount=opening();
+    for(const [i,car] of cars)lights(car,i<4?-amount:amount);
+    for(const [key,e] of bays)lights(e,(key<8)===line.rev?amount:0);
+}
+function station(near,budget){
+    const wanted=new Set(),items=[];
+    for(const end of [0,1]){
+        if(!near.some(w=>distance(w,point(end?length(line.mode):0))<350))continue;
+        for(let i=0;i<8;i++){
+            const p=dock(end,i),d=near.reduce((a,w)=>Math.min(a,distance(p,w)),Infinity);
+            if(d<154)items.push({key:end*8+i,p,d});
+        }
+    }
+    items.sort((a,b)=>a.d-b.d);
+    for(const {key,p} of items.slice(0,8)){
+        wanted.add(key);
+        if(!bays.get(key)?.isValid && budget>0){
+            const e=create('stop_'+(key<8?'a':'b')+(8-key%8),p);
+            if(e){bays.set(key,e);budget--;}
+        }
+    }
+    for(const [key,e] of bays)if(!wanted.has(key)||!e.isValid){discard(e);bays.delete(key);}
+    return budget;
+}
+// Optional, explicit construction. Only fill air in the nearest visible bay, never replace builds.
+function pave(player){
+    let closest,best=40;
+    for(const entity of bays.values())if(entity.isValid){
+        const d=distance(entity.location,player.location);
+        if(d<best){closest=entity;best=d;}
+    }
+    if(!closest)throw Error('请靠近已加载站台再铺地面');
+    const p=closest.location,angle=radians(closest.getRotation().y);
+    const y=Math.round(p.y+1.11)-1;
+    if(Math.abs(y+1-p.y-1.11)>.02)throw Error('旧线路高度未对齐，请重新建线');
+    const cells=[];
+    for(let s=-12;s<=12;s++)for(let x=2.5;x<7.5;x++){
+        const X=Math.floor(p.x+x*Math.cos(angle)-s*Math.sin(angle)),Z=Math.floor(p.z+x*Math.sin(angle)+s*Math.cos(angle));
+        const block=dim.getBlock({x:X,y,z:Z});
+        if(!block)throw Error('站台下方区块未加载');
+        if(block.isAir)cells.push(block);
+    }
+    for(const b of cells)b.setType('minecraft:smooth_stone');
+    return '已用平滑石铺设 '+cells.length+' 格，清除线路后保留这些方块。';
+}
 function loaded(p){
     try{return !!dim.getBlock({x:Math.floor(p.x),y:Math.floor(p.y),z:Math.floor(p.z)});}
     catch{return false;}
@@ -68,7 +131,7 @@ function leave(){
 }
 function clear(){
     leave();
-    for(const collection of [cars,deck]){for(const e of collection.values())discard(e);collection.clear();}
+    for(const collection of [cars,deck,bays]){for(const e of collection.values())discard(e);collection.clear();}
     line=undefined;save();
 }
 function carry(nose){
@@ -90,7 +153,7 @@ function carry(nose){
 /** @param {Player} user */
 function board(user,automatic=false){
     if(occupant)throw Error('驾驶位已被占用');
-    if(line.run&&!line.dwell&&line.tick>0)throw Error('请等列车停站或先暂停');
+    if(line.dwell?(line.dwell<60||line.dwell>260):line.tick>0)throw Error('请在停站开门后上车');
     const index=(line.dwell>0)===line.rev?7:0;
     const nose=sample(line.mode,line.rev,line.tick).nose;
     const p=car(index,nose);
@@ -106,8 +169,9 @@ function board(user,automatic=false){
 }
 function render(nose,move){
     const near=dim.getPlayers().map(p=>p.location);
+    let budget=station(near,3);
     if(!cars.size&&!deck.size&&!near.some(w=>distance(w,point(nose+(line.rev?102:-102)))<260))return;
-    let budget=3;
+
     // The eight slots never change physical ends, even during turnback.
     for(let i=0;i<8;i++){
         if(i===occupied)continue;
@@ -149,7 +213,9 @@ function render(nose,move){
 function status(){
     const now=sample(line.mode,line.rev,line.tick);
     const label=!line.run?'暂停':waiting?'等待区块':line.dwell?'停站 '+Math.ceil(line.dwell/20)+' s':line.rev?'B→A':'A→B';
-    return 'CRH380'+line.train.toUpperCase()+'  '+label+'  '+(waiting||!line.run?0:now.kmh).toFixed(1)+' km/h  余 '+Math.round(line.rev?now.nose:length(line.mode)-now.nose)+' m';
+    const stop=line.dwell?(line.dwell>260?'开门中':line.dwell>=60?'请上车':line.dwell>14?'关门中':'门已锁闭'):'';
+    const dest=line.rev?'桐城东':'安庆西';
+    return (line.dwell?dest+stop:'开往'+dest)+' · CRH380'+line.train.toUpperCase()+'  '+label+'  '+(waiting||!line.run?0:now.kmh).toFixed(1)+' km/h  余 '+Math.round(line.rev?now.nose:length(line.mode)-now.nose)+' m';
 }
 function advance(){
     if(!line||!dim)return;
@@ -170,6 +236,7 @@ function advance(){
         }
     }
     if(move||clock%4===0)render(sample(line.mode,line.rev,line.tick).nose,move);
+    syncDoors();
     if(clock%8===0&&occupant?.isValid)occupant.onScreenDisplay.setActionBar(status());
     if(line.run&&clock%100===0)save();
 }
@@ -181,24 +248,25 @@ function handle(player,message){
     const [op='help',train='a']=message.trim().toLowerCase().split(/\s+/);
     if(!dim||player.dimension.id!==dim.id||player.getGameMode()!==GameMode.Creative)
         throw Error('请在主世界创造模式使用');
-    if(!op||op==='help')return '§b/scriptevent h380:train try A §r· demo/curve/real A–D · board · go · pause · status · leave · clear';
+    if(!op||op==='help')return '§b/scriptevent h380:train try A §r· demo/curve/real A–D · board · go · pause · status · leave · clear · pave 永久铺地';
     if(modes.includes(op)||op==='try'){
         if(line)throw Error('已有线路。确认移除时用 clear');
         if(!/^[abcd]$/.test(train))throw Error('车型可选 A B C D');
         const v=player.location;
-        line={mode:op==='try'?'demo':op,train,x:v.x,y:Math.max(-50,Math.min(v.y,300)),z:v.z,
-               yaw:90*Math.round(player.getRotation().y/90),rev:false,run:false,tick:0,dwell:0};
+        line={mode:op==='try'?'demo':op,train,x:Math.round(v.x),y:Math.max(-50,Math.min(Math.round(v.y),300))-.11,z:Math.round(v.z),
+               yaw:90*Math.round(player.getRotation().y/90),rev:true,run:false,tick:duration(op==='try'?'demo':op,true),dwell:65};
         save();
         if(op==='try')return board(player,true);
         return '§b线路已创建。使用 board 上车，go 发车。';
     }
     if(!line)throw Error('请先输入 /scriptevent h380:train try A');
     switch(op){
+        case 'pave':return pave(player);
         case 'board':return board(player);
         case 'go':line.run=true;save();return status();
         case 'pause':line.run=false;save();return status();
         case 'status':return status();
-        case 'leave':if(player.id!==occupant?.id)throw Error('你不在车上');leave();return '已下车';
+        case 'leave':if(line.dwell&&(line.dwell<60||line.dwell>260))throw Error('请等站台门开好');if(player.id!==occupant?.id)throw Error('你不在车上');leave();return '已下车';
         case 'clear':clear();return '已移除列车和虚拟轨道';
         default:return '输入 /scriptevent h380:train help 查看指令';
     }

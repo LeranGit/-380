@@ -1,0 +1,29 @@
+[07:29:38] [main/INFO]: Loading Minecraft 1.21.1 with Fabric Loader 0.16.14
+- fabric-api 0.116.4+1.21.1
+- harmony380 0.2.0-alpha.2
+[07:29:57] [Render thread/INFO]: [System] [CHAT] 已到站台 · 在绿灯亮起时走向车门自动入座，或输入 /h380 coach 2
+WORLD 30 null XYZ -34.05 117.11 51.75 yaw -23.0 pitch 1.0
+[07:29:58] [Render thread/INFO]: [System] [CHAT] 已从站台返回地面
+WORLD 50 null XYZ -32.50 65.00 49.50 yaw -23.0 pitch 0.0
+WORLD 60 null XYZ -32.50 65.00 49.50 yaw -23.0 pitch 0.0
+[07:29:58] [Render thread/INFO]: [System] [CHAT] 已到站台 · 在绿灯亮起时走向车门自动入座，或输入 /h380 coach 2
+WORLD 90 null XYZ -34.05 117.11 51.75 yaw -23.0 pitch 1.0
+WORLD 100 null XYZ -34.05 117.11 51.75 yaw -23.6 pitch 13.0
+WORLD 120 null XYZ -32.60 117.11 55.07 yaw -23.6 pitch 13.0
+WORLD 130 null XYZ -32.50 117.11 55.30 yaw -49.0 pitch 0.0
+WORLD 150 null XYZ -32.50 117.11 55.30 yaw -49.0 pitch 0.0
+WORLD 180 null XYZ -32.50 117.11 55.30 yaw -49.0 pitch 0.0
+[07:30:04] [Render thread/INFO]: [System] [CHAT] 桐城东 · 请上车  CRH380A  B→A  停站 6s  0.0 km/h  余 0 m  ×16  ·  活跃预取票 0
+WORLD 210 null XYZ -32.50 117.11 55.30 yaw -49.0 pitch 0.0
+WORLD 240 null XYZ -32.50 117.11 55.30 yaw -49.0 pitch 0.0
+[07:30:08] [Render thread/INFO]: [System] [CHAT] 桐城东 · 关门中  CRH380A  B→A  停站 2s  0.0 km/h  余 0 m  ×16  ·  活跃预取票 0
+WORLD 270 null XYZ -32.50 117.11 55.30 yaw -49.0 pitch 0.0
+[07:30:10] [Render thread/INFO]: [System] [CHAT] 开往安庆西  CRH380A  A→B  运行  7.0 km/h  余 1200 m  ×16  ·  活跃预取票 0
+WORLD 300 null XYZ -32.50 117.11 55.30 yaw -49.0 pitch 0.0
+WORLD 330 null XYZ -32.50 117.11 55.30 yaw -49.0 pitch 0.0
+WORLD 360 null XYZ -32.50 117.11 55.30 yaw -49.0 pitch 0.0
+[07:30:14] [Render thread/INFO]: [System] [CHAT] 开往安庆西  CRH380A  A→B  运行  119.7 km/h  余 1119 m  ×16  ·  活跃预取票 0
+WORLD 390 null XYZ -32.50 117.11 55.30 yaw -49.0 pitch 0.0
+WORLD 420 null XYZ -32.50 117.11 55.30 yaw -49.0 pitch 0.0
+[07:30:16] [Render thread/INFO]: [System] [CHAT] 已从站台返回地面
+WORLD 450 null XYZ -29.50 64.00 52.50 yaw -49.0 pitch 0.0

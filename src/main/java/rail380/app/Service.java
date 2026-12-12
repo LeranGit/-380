@@ -12,6 +12,15 @@ public final class Service {
     private final Pilot out, back;
     private boolean reverse, enabled, waiting;
     private int dwell;
+    private int coach;
+    public int coach(){return coach;}
+    public void coach(int number){
+        if(number<0||number>8)throw new IllegalArgumentException("车厢应为 1 至 8");
+        coach=number;
+    }
+    public void initialStop(){
+        if(Stations.valid(route))restore(true,back.durationTicks(),65,false);
+    }
     public Service(Line line) {
         this.line=line;
         route=line.route();
@@ -53,10 +62,27 @@ public final class Service {
     /** Which physical end of the train the rider occupies, independent of direction. */
     public double seatS(boolean highEnd) {
         double left=nose()-(reverse?0:Line.LENGTH);
+        if(coach!=0)return left+coachOffset(coach);
         return left+(highEnd?Line.LENGTH-8.35:8.35);
     }
     public Route.Pose seatPose(boolean high, double s) {
-        return seatPose(route,high,s);
+        return coach!=0?coachPose(route,coach,s):seatPose(route,high,s);
+    }
+    public static double coachOffset(int coach){
+        return (8.5-coach)*25.5;
+    }
+    /** Eye in the aisle seat of a saloon, at the same longitudinal position on every trip. */
+    public static Route.Pose coachPose(Route route,int coach,double s){
+        Route.Pose p=route.car(s,17.5);
+        double yaw=Math.toRadians(p.yaw()),pitch=Math.toRadians(p.pitch());
+        boolean head=coach==1||coach==8;
+        int face=coach<=4?1:-1;
+        double x=(head?-.71:-.815)*face,z=(head?-.90:.47)*face;
+        double f=z*Math.cos(pitch)+2.55*Math.sin(pitch);
+        return new Route.Pose(p.x()+x*Math.cos(yaw)-f*Math.sin(yaw),
+                p.y()+2.55*(Math.cos(pitch)-1)-z*Math.sin(pitch),
+                p.z()+x*Math.sin(yaw)+f*Math.cos(yaw),p.yaw()+(face==1?0:180),
+                p.pitch()*face,p.curvature());
     }
     public static Route.Pose seatPose(Route route,boolean high, double s) {
         double center=s+(high?-4.4:4.4);
@@ -76,8 +102,8 @@ public final class Service {
         return sample(revision,seq,onboard?1:0,highEnd);
     }
     public Sample sample(int revision, long seq, int mount, boolean highEnd){
-        return new Sample(revision,seq,reverse,pilot().ticks(),dwell,state(),mount,highEnd);
+        return new Sample(revision,seq,reverse,pilot().ticks(),dwell,state(),mount,highEnd,mount==0?0:coach);
     }
     public record Sample(int revision,long sequence,boolean reverse,long tick,int dwell,State state,
-                         int mount,boolean highEnd) { public boolean onboard(){return mount!=0;} }
+                         int mount,boolean highEnd,int coach) { public boolean onboard(){return mount!=0;} }
 }

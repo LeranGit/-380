@@ -6,12 +6,12 @@
 python3 verify/build.py
 ```
 
-Windows 安装了 Python 启动器时可用 `py -3 verify/build.py`。成功后打印 SHA-256 和文件位置，当前版本为 `build/verified/harmony380-0.1.0-alpha.1.jar`。每次构建以退出码为准，依赖下载失败不会覆盖此前的产物。
+Windows 安装了 Python 启动器时可用 `py -3 verify/build.py`。成功后打印 SHA-256 和文件位置，当前版本为 `build/verified/harmony380-0.2.0-alpha.2.jar`。每次构建以退出码为准，依赖下载失败不会覆盖此前的产物。
 
 ## 依赖和边界
 
 - 脚本固定 [Mojang 版本清单](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json) 中的 [1.21.1 元数据](https://piston-meta.mojang.com/v1/packages/c3450e3aea95635510c29b470bb2b720023876e5/1.21.1.json)，核验版本元数据、客户端和各 Java 依赖的 SHA-1。客户端固定为 `30c73b1c5da787909b2f73340419fdf13b9def88`。
-- 从 Fabric Maven 获取 [intermediary 1.21.1 v2](https://maven.fabricmc.net/net/fabricmc/intermediary/1.21.1/)、[Tiny Remapper 0.10.4 fat](https://maven.fabricmc.net/net/fabricmc/tiny-remapper/0.10.4/)、[Loader 0.16.14](https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.16.14/) 和 [Fabric API 0.116.4+1.21.1](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.116.4+1.21.1/)。构建脚本内固定了这些产物在 Maven 发布的 SHA-256 摘要，用于检查下载完整性。
+- 从 Fabric Maven 获取 [intermediary 1.21.1 v2](https://maven.fabricmc.net/net/fabricmc/intermediary/1.21.1/)、[Tiny Remapper 0.10.4 fat](https://maven.fabricmc.net/net/fabricmc/tiny-remapper/0.10.4/)、[Loader 0.16.14](https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.16.14/)、Sponge Mixin 0.15.5+mixin.0.8.7 和 [Fabric API 0.116.4+1.21.1](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.116.4+1.21.1/)。构建脚本内固定了这些产物在 Maven 发布的 SHA-256 摘要，用于检查下载完整性。
 - 用 `net.fabricmc.tinyremapper.Main` 将客户端类转为 `intermediary` 命名，解出 Fabric API 中的嵌套模块，显式设置编译依赖和空源码搜索目录。Java 输入仅取根模块和 `client`、`wire`、`sim`、`geometry` 的生产源码。关闭注解处理器和隐式编译，所有 `stubs` 目录均不参与。
 - 仅打包 `rail380/` 下的编译结果、模组资源和 `art/models.json`。不含任何 Minecraft、Fabric 二进制或临时测试类。依赖缓存在用户目录下的 `.cache/harmony380/1.21.1`，每次复核所有文件，缓存完整后可离线执行。临时映射结果会自动删除。
 - 该步骤检查真实 API 能否通过编译，包括方法的可见性、实际参数和泛型。它不启动游戏，也无法证明进服、相机和渲染行为。若使用签名占位编译的预览包，真实构建产物应替换原包后独立验证，避免同时安装两个相同 ID 的模组。

@@ -11,7 +11,11 @@ public final class RailRenderer {
     private RailRenderer() {}
 
     /** nose is measured in the original route coordinates even during the return trip. */
-    public record Frame(Route route, double nose, boolean reverse, String variant, boolean inCab, boolean rearSeat) {
+    public record Frame(Route route, double nose, boolean reverse, String variant, boolean inCab, boolean rearSeat,
+                        double dwell, double kmh) {
+        public Frame(Route route,double nose,boolean reverse,String variant,boolean inCab,boolean rearSeat) {
+            this(route,nose,reverse,variant,inCab,rearSeat,0,0);
+        }
         public Frame(Route route, double nose, boolean reverse, String variant) {
             this(route, nose, reverse, variant, false, false);
         }

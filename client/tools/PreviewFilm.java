@@ -29,6 +29,7 @@ public final class PreviewFilm implements RailScene.Output {
     double up, ahead, side, right, focal;
     double ex,ey,ez;
     int count;
+    double opacity=1;
     record Vertex(double x,double y,double z) {
         Vertex near(Vertex other) {
             double t=(.045-z)/(other.z-z);
@@ -54,7 +55,7 @@ public final class PreviewFilm implements RailScene.Output {
         return (a^(a>>>16))&0x7fffffff;
     }
 
-    private void camera(double x,double y,double z,double tx,double ty,double tz,double f) {
+    void camera(double x,double y,double z,double tx,double ty,double tz,double f) {
         ex=x; ey=y; ez=z;
         double dx=tx-x, dy=ty-y, dz=tz-z, dist=Math.hypot(dx,dz);
         right=dz/dist;
@@ -103,6 +104,7 @@ public final class PreviewFilm implements RailScene.Output {
             a=b;
         }
         if(n<3)return;
+        opacity=(argb>>>24)/255.;
         int color=blend(argb,0xcddedd,.97*ease((sum*.25-29)/266));
         for (int i=2; i<n; i++) triangle(clipped[0],clipped[i-1],clipped[i],color);
     }
@@ -129,15 +131,15 @@ public final class PreviewFilm implements RailScene.Output {
                 if (u<0||v<0||u+v>1) continue;
                 float inv=(float)(izC+u*(izA-izC)+v*(izB-izC));
                 if(inv>depth[dst]) {
-                    depth[dst]=inv;
-                    pixel[dst]=color;
+                    if(opacity>=.999){depth[dst]=inv;pixel[dst]=color;}
+                    else pixel[dst]=blend(pixel[dst],color,opacity);
                 }
             }
         }
     }
 
     private void point(double x,double y,double z,int c) {
-        vertex((float)(x-ex),(float)(y-ey),(float)(z-ez),c);
+        vertex((float)(x-ex),(float)(y-ey),(float)(z-ez),c|0xff000000);
     }
     private void top(double x,double y,double z,double X,double Z,int c) {
         point(x,y,Z,c);point(X,y,Z,c);point(X,y,z,c);point(x,y,z,c);
@@ -157,7 +159,7 @@ public final class PreviewFilm implements RailScene.Output {
             point(x,y,Z,c);point(X,y,Z,c);point(X,Y,Z,c);point(x,Y,Z,c);
         }
     }
-    private void landscape(double nose) {
+    void landscape(double nose) {
         final int[] colors={0x9cba73,0x83b589,0xbed184,0x9ac3a1,0xb5c980,0xc6cc82,0xa9c979,0x86ae76};
         final int[] trees={0x638d53,0x39775f,0x78a763,0x599066,0x9db360};
         int x0=(int)Math.floor(ex/24),z0=(int)Math.floor(ez/24);
@@ -266,7 +268,7 @@ public final class PreviewFilm implements RailScene.Output {
             camera(p.x()+dx*4.4,89.55,p.z()+dz*4.4,p.x()+dx*14.4+dz*pan,89.12,p.z()+dz*14.4-dx*pan,1190);
         }
         landscape(nose);
-        scene.draw(new RailRenderer.Frame(route,nose,false,"A",shot==2),ex,ey,ez,shot==2,this);
+        scene.draw(new RailRenderer.Frame(route,nose,false,"A",shot==2,false,0,kmh),ex,ey,ez,shot==2,this);
         overlay(shot,t,distance,kmh);
     }
 

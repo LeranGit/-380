@@ -30,7 +30,7 @@ if __name__=='__main__':
     assert models==generate()
     for kind,cars in models.items():
         for name,m in cars.items():
-            assert 0 < len(m) < 340
+            assert 0 < len(m) < 950
             assert len(components(m))==1, (kind,name, 'disconnected components')
             assert not list(overlaps(m)), (kind,name,'coplanar faces of different colours')
             assert max(box[5] for box in m) == 12.55
@@ -41,7 +41,10 @@ if __name__=='__main__':
                 assert -1.70 <= x < X <= 1.70 and y<Y and z<Z
                 assert re.fullmatch('[a-f0-9]{6}', color)
                 # Check for seats/walls intersecting the passenger in the aisle.
-                assert x>=.35 or X<=-.35 or z>=.35 or Z<=-.35 or Y<=1.11 or y>=3.08
+                l,r=(-.35,.35) if name=='head' else (-.54,.15)
+                assert x>=r or X<=l or z>=.35 or Z<=-.35 or Y<=1.12 or y>=3.08
+                for d in ([-11.18] if name=='head' else [-11.18,11.18]):
+                    assert X<=1.35 and x>=-1.35 or Z<=d-.60 or z>=d+.60 or Y<=1.112 or y>=3.25
                 # A clear 0.94 m wide band, starting at eye level in the cab.
                 if name=='head':
                     assert x>=.47 or X<=-.47 or Z<=4.4 or Y<=2.41 or y>=3.00

@@ -5,7 +5,18 @@
       "identifier": "h380:a_coach",
       "is_spawnable": false,
       "is_summonable": true,
-      "is_experimental": false
+      "is_experimental": false,
+      "properties": {
+        "h380:opening": {
+          "type": "float",
+          "range": [
+            -1.0,
+            1.0
+          ],
+          "default": 0.0,
+          "client_sync": true
+        }
+      }
     },
     "components": {
       "minecraft:type_family": {

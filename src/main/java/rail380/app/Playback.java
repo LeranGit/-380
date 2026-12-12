@@ -58,6 +58,17 @@ public final class Playback {
         }
         lastDraw=now;
     }
+    public double kmh(){
+        if(last==null || last.state()!=State.RUNNING)return 0;
+        Pilot p=last.reverse()?back:out;
+        return (p.positionAt(cursor+.5)-p.positionAt(cursor-.5))*72;
+    }
+    public double dwell(long now,boolean paused){
+        if(last==null)return 0;
+        if(paused || last.state()!=State.DWELLING) return last.dwell();
+        double elapsed=Math.clamp((now-lastPacket)*2e-8,0,1);
+        return Math.max(0,last.dwell()-elapsed);
+    }
     public Sample sample(){return last;}
     public Line line(){return line;}
     public Route route(){return route;}

@@ -54,10 +54,13 @@ final class Seat extends class_1531 {
         }
         return origin;
     }
-    void close(class_3218 w,boolean stopped){
+    void close(class_3218 w,boolean stopped,Service train){
         if(rider.method_5854()==this)rider.method_5848();
-        if(rider.method_5805() && rider.method_51469()==w && !rider.method_7337() && !rider.method_7325()
+        if(rider.method_5805() && rider.method_51469()==w && !rider.method_7325()
               && rider.method_5854()==null && rider.method_5682().method_3760().method_14571().contains(rider)){
+            if(stopped && train.dwell()>0 && Platform.visit(rider,w,!train.reverse(),
+                    train.coach()==0?(highEnd?7:0):8-train.coach())){method_31472();return;}
+            if(rider.method_7337()){method_31472();return;}
             Point dst=stopped?landing(w):origin;
             rider.field_6017=0;
             rider.method_14251(w,dst.x(),dst.y(),dst.z(),rider.method_36454(),rider.method_36455());

@@ -37,6 +37,8 @@ class Entity {
     id=++id;isValid=true;riders=[];
     constructor(kind,p){this.typeId=kind;this.location=p;entities.add(this);spawnCount++;}
     setRotation(r){this.rotation=r;}
+    getRotation(){return this.rotation}
+    setProperty(k,v){assert(k==='h380:opening'&&Math.abs(v)<=1);this.open=v;}
     getComponent(type){return type==='minecraft:rideable'?this:undefined;}
     getRiders(){return this.riders;}
     addRider(p){this.riders=[p];p.location=this.location;return true;}
@@ -48,7 +50,8 @@ class Entity {
     }
     remove(){this.isValid=false;entities.delete(this);}
 }
-const dim={id:'minecraft:overworld',getBlock:()=>dataReady?{}:undefined,
+let paved=0;
+const dim={id:'minecraft:overworld',getBlock:p=>dataReady?{isAir:p.z%3!==0,setType(s){assert(p.z%3!==0 && s==='minecraft:smooth_stone');paved++}}:undefined,
     getEntities:()=>[...entities],getPlayers:()=>[user],spawnEntity:(t,p)=>new Entity(t,p)};
 user.dimension=dim;
 const world={afterEvents:{worldLoad:{subscribe:f=>load=f}},getDimension:()=>dim,
@@ -58,24 +61,38 @@ const source=readFileSync('bedrock/BP/scripts/main.js','utf8').replace(/^import 
 const start=()=>{new Function('world','system','Player','GameMode','sample','pose','duration','length',
     source+'\nreturn true;')(world,system,Player,{Creative:'Creative'},sample,pose,duration,length);load();};
 const cmd=message=>command({id:'h380:train',sourceEntity:user,message});
+const distance3=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 function advance(n){
     for(let k=0;k<n;k++){
         spawnCount=0;tick();maxSpawn=Math.max(maxSpawn,spawnCount);
         peakCount=Math.max(peakCount,entities.size);
-        assert(entities.size<=38&&spawnCount<=3);
+        assert(entities.size<=46&&spawnCount<=3);
+        const trains=[...entities].filter(e=>e.typeId.endsWith('_head')&&e.isValid);
+        const ride=trains.find(e=>e.riders.length);
+        if(ride&&ride.last&&distance3(ride.last,ride.location)>1e-5)assert.equal(Math.abs(ride.open),0);
+        if(ride)ride.last=ride.location;
     }
 }
 for(const type of ['a','b','c','d']){
-    user.location={x:25,y:100,z:-400};start();cmd('try '+type);advance(75);
+    user.location={x:25,y:100,z:-400};start();cmd('try '+type);advance(5);
+    assert([...entities].some(e=>e.typeId==='h380:stop_a1'&&e.open===1));
+    cmd('pave');assert(paved>0 && paved<125);paved=0;
+    advance(36);
+    const gate=[...entities].find(e=>e.typeId==='h380:stop_a1');
+    assert(gate.open>0&&gate.open<1);
+    assert.equal(gate.open,[...entities].find(e=>e.riders.length)?.open);
+    advance(24);assert.equal(gate.open,0);
+    advance(75);
     assert([...entities].some(e=>e.typeId==='h380:'+type+'_head'&&e.riders.length===1));
     const a={...user.location};dataReady=false;advance(19);
     assert.deepEqual(a,user.location);assert.match(user.status,/等待区块/);dataReady=true;
     cmd('pause');advance(10);assert.deepEqual(a,user.location);
     cmd('go');advance(duration('demo',false)-75);const b={...user.location};
     assert(Math.abs(b.z-7600)<.01);
-    advance(300);assert.deepEqual(b,user.location);
+    advance(52);assert([...entities].some(e=>e.typeId==='h380:stop_b1'&&e.open===1));
+    advance(248);assert.deepEqual(b,user.location);
     advance(duration('demo',true));assert(Math.abs(user.location.z+400)<.01);
-    cmd('leave');advance(4);cmd('clear');assert.equal(entities.size,0);assert.equal(persist,undefined);
+    advance(50);cmd('leave');advance(4);cmd('clear');assert.equal(entities.size,0);assert.equal(persist,undefined);
 }
 for(const mode of Object.keys(timetable)){
     start();cmd(mode+' a');cmd('go');advance(111);start();advance(5);cmd('status');assert.match(user.last,/暂停/);

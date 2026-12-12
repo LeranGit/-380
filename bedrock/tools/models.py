@@ -1,4 +1,4 @@
-"""Convert metre boxes to Bedrock geometry in sixteenths. No external libraries."""
+"""Convert metre boxes to Bedrock geometry in sixteenths. Uses Pillow and Noto Sans CJK to bake text."""
 from pathlib import Path
 import json, struct, zlib
 
@@ -33,35 +33,138 @@ def main():
     obj=json.loads((bp/'deck.json').read_bytes())
     obj['minecraft:entity']['description']['identifier']='h380:pillar'
     (bp/'pillar.json').write_text(json.dumps(obj,indent=2)+'\n')
-    palette=sorted(set(box[-1] for boxes in models.values() for box in boxes))
-    assert len(palette)<=256
-    pixels=[bytes.fromhex(c) for c in palette]+[b'\0\0\0']*(256-len(palette))
+    # Train and platform doors move as named bones. A single property drives both sides of each opening.
+    import sys
+    sys.path.insert(0,str(PACK.parent/'art'))
+    from station import panels
+    kit=json.loads((PACK.parent/'src/main/resources/assets/harmony380/fittings.json').read_bytes())['kit']
+    for end in 'ab':
+        for i in range(1,9):
+            models[f'stop_{end}{i}']=kit['low' if i==8 else 'high' if i==1 else 'bay']
+    labels=panels()
+    palette=sorted({b[-1] for boxes in list(models.values())+list(kit.values()) for b in boxes}|
+                   {'26f6a1','f5bb38','e85640','102f4c','172736'})
+    assert len(palette)<256
+    from PIL import Image
+    img=Image.new("RGB",(512,256))
+    for i,col in enumerate(palette):
+        x,y=i%16*8,i//16*8
+        img.paste('#'+col,(x,y,x+8,y+8))
+    signs={}
+    x,y=132,2
+    for key,mask in labels.items():
+        w,h=mask.size
+        if x+w>=510:y+=43;x=132
+        assert y+h<256
+        bg='114443' if key=='exit' else '125084' if key in ['one'] or key.startswith('n') else '102f4c'
+        if key in ['brand'] or key.startswith('type'):bg='e9eff1'
+        fg='182636' if bg=='e9eff1' else 'fcffff'
+        img.paste('#'+bg,(x-1,y-1,x+w+1,y+h+1))
+        img.paste('#'+fg,(x,y,x+w,y+h),mask)
+        signs[key]={'uv':[x,y],'uv_size':[w,h]}
+        x+=w+5
     (RP/'textures/entity').mkdir(exist_ok=True,parents=True)
-    (RP/'textures/entity/rail.png').write_bytes(png(128,128,lambda x,y:pixels[(y//8)*16+x//8]))
+    img=img.convert('RGBA')
+    for k,col in [('glass',(102,169,190,66)),('windows',(18,46,68,119))]:
+        y=214 if k=='glass' else 234
+        img.paste(col,(0,y,10,y+10))
+        signs[k]={'uv':[2,y+2],'uv_size':[4,4]}
+    img.save(RP/'textures/entity/rail.png')
     write('render_controllers/rail.json',{'format_version':'1.8.0','render_controllers':{'controller.render.h380':{
         'geometry':'Geometry.default','materials':[{'*':'Material.default'}],'textures':['Texture.default']}}})
+    def cube(box,key=None,faces=()):
+        x,y,z,X,Y,Z,c=box
+        i=palette.index(c)
+        flat={'uv':[8*(i%16)+3,8*(i//16)+3],'uv_size':[2,2]}
+        return {'origin':[round(n*16,5) for n in [x,y,-Z]],
+                'size':[round(n*16,5) for n in [X-x,Y-y,Z-z]],
+                'uv':{k:signs[key] if k in faces else flat for k in ['north','east','south','west','up','down']}}
+    def translate(box,x=0,z=0,flip=False):
+        a,b,c,d,e,f,col=box
+        return [(-d if flip else a)+x,b,c+z,(-a if flip else d)+x,e,f+z,col]
+    animated={}
     ids={}
     for name,boxes in models.items():
-        # Reuse identical coach geometries for all four train families.
-        mesh=ids.setdefault(json.dumps(boxes),name)
+        is_stop=name.startswith('stop_')
+        is_train=name.split('_')[-1] in ['coach','head','pantograph']
+        source=json.loads((bp/('deck.json' if is_stop else name+'.json')).read_bytes())
+        definition=source['minecraft:entity']['description']
+        definition['identifier']='h380:'+name
+        if is_stop or is_train:
+            definition['properties']={'h380:opening':{'type':'float','range':[0.0,1.0],'default':0.0,'client_sync':True}}
+        if is_stop:
+            source['minecraft:entity']['components']['minecraft:type_family']['family']=['h380','h380_stop','inanimate']
+        (bp/(name+'.json')).write_text(json.dumps(source,indent=2)+'\n')
+        cubes=[cube(b) for b in boxes]
+        bones=[{'name':'body','pivot':[0,0,0],'cubes':cubes}]
+        animations={}
+        def add(bone,items,pos):
+            bones.append({'name':bone,'pivot':[0,0,0],'cubes':[cube(b) for b in items]})
+            animations[bone]={'position':pos}
+        q="query.property('h380:opening')"
+        if is_stop:
+            letter=name[-2].upper()
+            num=int(name[-1])
+            if letter=='B':
+                for side in [-1,1]:
+                    t=side*6.375
+                    cubes.append(cube([5.858,1.46,t-.245,6.328,5.168,t+.245,'125084']))
+            cubes.append(cube([1.969,1.65,-10.42,1.971,3.19,10.42,'637c8d'],'glass',['east','west']))
+            cubes.append(cube([3.28,3.504,-.121,6.28,4.32,.121,'102f4c'],letter,['north','south']))
+            cubes.append(cube([2.61,3.584,-.124,3.091,4.21,.124,'125084'],'one',['north','south']))
+            cubes.append(cube([7.489,2.427,-1.63,7.665,3.25,1.63,'102f4c'],letter,['east','west']))
+            cubes.append(cube([3.03,3.606,8.546,5.54,4.038,8.694,'114443'],'exit',['north','south']))
+            for d,tag in [(-1,'n'),(1,'p')]:
+                if (num==8 and d<0) or (num==1 and d>0):continue
+                z=d*11.18
+                cubes.append(cube([1.896,3.42,z-.426,2.08,3.65,z+.426,'102f4c'],'car'+str(num),['east','west']))
+                cubes.append(cube([3.4,1.129,z-.114,3.72,1.136,z+.114,'125084'],'n'+str(num),['up']))
+                for sign,part in [(-1,'L'),(1,'R')]:
+                    add('gate'+tag+part,[translate(b,z=z) for b in kit['gate'+part]],[0,0,f'{-sign*11.984} * {q}'])
+                    u=z+.37*sign
+                    bones[-1]['cubes'].append(cube([1.867,1.65,u-.329,1.869,3.12,u+.329,'637c8d'],'glass',['east','west']))
+            for state,col in enumerate(['e85640','f5bb38','26f6a1']):
+                indicators=[]
+                for d in [-1,1]:
+                    if num==8 and d<0 or num==1 and d>0:continue
+                    for side in [-1,1]:
+                        z=d*11.18+side*.623
+                        indicators.append([1.89,3.51,z-.105,2.09,3.61,z+.105,col])
+                add('lamp'+str(state),indicators,[0,0,0])
+                animations['lamp'+str(state)]={'scale':f'({q} < 0.001 ? 0 : ({q} > 0.999 ? 2 : 1)) == {state} ? 1.0 : 0.0'}
+        if is_train:
+            head=name.endswith('_head')
+            for side in [-1,1]:
+                cubes.append(cube(translate([1.637,1.961,-10.24,1.639,2.867,2.8 if head else 10.24,'637c8d'],flip=side<0),'windows',['east','west']))
+            if head:
+                for side in [-1,1]:
+                    cubes.append(cube(translate([1.656,3.064,-2.914,1.671,3.307,-.657,'e9eff1'],flip=side<0),'brand',['east','west']))
+                    cubes.append(cube(translate([1.661,1.269,-3.537,1.676,1.481,-2.121,'e9eff1'],flip=side<0),'type'+name[0].upper(),['east','west']))
+            for d,tag in [(-1,'n'),(1,'p')]:
+                if head and d>0:continue
+                for side,letter in [(-1,'l'),(1,'r')]:
+                    parts=[translate(b,z=11.18*d,flip=side<0) for b in kit['doorL']+kit['doorR']]
+                    # Script sends signed opening to select the platform-facing side on mirrored cars.
+                    v=f"math.clamp({float(side)} * query.property('h380:opening'),0.0,1.0)"
+                    add('leaf'+tag+letter,parts,[f"{side*1.744} * math.min(1.0, {v}/0.16)",0,f"{d*20.352} * math.max(0.0,({v}-0.16)/0.84)"])
+            definition['properties']['h380:opening']['range']=[-1.0,1.0]
+            (bp/(name+'.json')).write_text(json.dumps(source,indent=2)+'\n')
+        mesh=ids.setdefault(json.dumps(bones),name)
         identifier='geometry.h380.'+mesh
         if mesh==name:
-            cubes=[]
-            for x,y,z,X,Y,Z,c in boxes:
-                i=palette.index(c)
-                face={'uv':[8*(i%16)+3,8*(i//16)+3],'uv_size':[2,2]}
-                # Bedrock uses model north (-Z) for the forward vector. Runtime yaw 0 faces +Z.
-                cubes.append({'origin':[round(n*16,5) for n in [x,y,-Z]],
-                              'size':[round(n*16,5) for n in [X-x,Y-y,Z-z]],
-                              'uv':{k:face for k in ['north','east','south','west','up','down']}})
-            desc={'identifier':identifier,'texture_width':128,'texture_height':128,
-                  'visible_bounds_width':30,'visible_bounds_height':68 if name=='pillar' else 10,
-                  'visible_bounds_offset':[0,-26 if name=='pillar' else 2,0]}
+            desc={'identifier':identifier,'texture_width':512,'texture_height':256,
+                  'visible_bounds_width':32,'visible_bounds_height':68 if name=='pillar' else 20,
+                  'visible_bounds_offset':[0,-26 if name=='pillar' else 0,0]}
             write('models/entity/'+mesh+'.geo.json',{'format_version':'1.12.0','minecraft:geometry':[
-                {'description':desc,'bones':[{'name':'body','pivot':[0,0,0],'cubes':cubes}]}]})
-        write('entity/'+name+'.entity.json',{'format_version':'1.10.0','minecraft:client_entity':{'description':{
-          'identifier':'h380:'+name,'materials':{'default':'entity_alphatest'},'textures':{'default':'textures/entity/rail'},
-          'geometry':{'default':identifier},'render_controllers':['controller.render.h380']}}})
+                {'description':desc,'bones':bones}]})
+        desc={'identifier':'h380:'+name,'materials':{'default':'entity_alphablend' if is_train or is_stop else 'entity_alphatest'},'textures':{'default':'textures/entity/rail'},
+              'geometry':{'default':identifier},'render_controllers':['controller.render.h380']}
+        if animations:
+            anim_id='animation.h380.'+mesh
+            animated[anim_id]={'loop':True,'bones':animations}
+            desc.update({'animations':{'doors':anim_id},'scripts':{'animate':['doors']}})
+        write('entity/'+name+'.entity.json',{'format_version':'1.10.0','minecraft:client_entity':{'description':desc}})
+    write('animations/doors.animation.json',{'format_version':'1.8.0','animations':animated})
     def icon(x,y):
         # Pixel emblem based on the sloped cab, inset windscreen and blue band.
         x//=4;y//=4

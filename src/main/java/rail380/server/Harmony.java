@@ -36,15 +36,15 @@ public final class Harmony implements ModInitializer {
         Link.install();
         ServerLifecycleEvents.SERVER_STARTED.register(this::start);
         ServerLifecycleEvents.BEFORE_SAVE.register((server,flush,force)->save());
-        ServerLifecycleEvents.SERVER_STOPPING.register(server->{cancelPrep();unseat();save();synced.clear();world=null;train=null;});
+        ServerLifecycleEvents.SERVER_STOPPING.register(server->{cancelPrep();unseat();save();synced.clear();Platform.sync(false,null,false,0);world=null;train=null;});
         ServerTickEvents.END_SERVER_TICK.register(this::tick);
         CommandRegistrationCallback.EVENT.register((dispatcher,access,environment)->{
             var base=LiteralArgumentBuilder.<class_2168>literal("h380")
                 .executes(ctx->command(ctx.getSource(),"help"));
-            for(String verb:List.of("demo","curve","real","point","undo","reset","build","board","leave","go","pause","status","clear","prepare","cancel","help")){
+            for(String verb:List.of("demo","curve","real","point","undo","reset","build","platform","exit","coach","board","leave","go","pause","status","clear","prepare","cancel","help")){
                 var sub=LiteralArgumentBuilder.<class_2168>literal(verb).executes(ctx->command(ctx.getSource(),verb));
-                if(!Set.of("board","leave","status","help").contains(verb))sub.requires(source->source.method_9259(2));
-                if(List.of("demo","curve","real","build","point").contains(verb)){
+                if(!Set.of("platform","exit","coach","board","leave","status","help").contains(verb))sub.requires(source->source.method_9259(2));
+                if(List.of("demo","curve","real","build","point","coach").contains(verb)){
                     sub.then(RequiredArgumentBuilder.<class_2168,String>argument("options",StringArgumentType.greedyString())
                         .executes(ctx->command(ctx.getSource(),verb+" "+ctx.getArgument("options",String.class))));
                 }
@@ -87,12 +87,13 @@ public final class Harmony implements ModInitializer {
         }catch(IOException e){LOG.log(System.Logger.Level.ERROR,"Cannot save Harmony380",e);}
     }
     private void map(){
+        Platform.sync(false,train.route,train.reverse(),train.dwell());
         revision++;
         routeData=Protocol.route(train.line,revision);
         synced.clear();
     }
     private void unseat(){
-        if(seat!=null){seat.close(world,train!=null&&train.atStop());seat=null;}
+        if(seat!=null){seat.close(world,train!=null&&train.atStop(),train);seat=null;if(train!=null)train.coach(0);}
         if(corridor!=null)corridor.clear();
     }
     private void tick(MinecraftServer server){
@@ -105,12 +106,21 @@ public final class Harmony implements ModInitializer {
         var before=train.state();
         boolean ready=seat==null||corridor.update(train,seat.highEnd);
         train.tick(ready);
+        Platform.sync(false,train.route,train.reverse(),train.dwell());
+        if(seat==null && Stations.boarding(train.dwell()) && (prep==null||!prep.active()) && sequence%3==0)
+            for(class_3222 p:players)if(p.method_51469()==world){
+                int n=Platform.entrance(p);
+                if(n>0 && command(p.method_5671(),"coach "+n)==1){changed=true;break;}
+            }
         if(train.enabled())dirty=true;
         if(seat!=null) {
             seat.moveTo(train);
-            if(sequence%10==0)seat.rider.method_7353(class_2561.method_43470(status()),true);
+            if(sequence%10==0)seat.rider.method_7353(class_2561.method_43470(
+                    (train.coach()==0?"驾驶室":train.coach()+" 车")+" · "+Stations.display(train.dwell(),train.reverse())+
+                    (train.dwell()>0?"  "+((train.dwell()+19)/20)+"s":String.format(Locale.ROOT,"  %.1f km/h  余 %.0f m",train.speed(),train.route.length()-Line.LENGTH-train.pilot().s()))),true);
         }
-        if(sequence%4!=0 && !changed && before==train.state())return;
+        boolean doors=train.enabled() && train.dwell()>0 && (train.dwell()>=258||train.dwell()<=62);
+        if(sequence%4!=0 && !doors && !changed && before==train.state())return;
         synced.removeIf(p->!players.contains(p));
         for(class_3222 p:players){
             if(p.method_51469()!=world){
@@ -133,7 +143,7 @@ public final class Harmony implements ModInitializer {
             case READY->"待发";case RUNNING->"运行";case DWELLING->"停站 "+((train.dwell()+19)/20)+"s";
             case PAUSED->"暂停";case BUFFERING->"等待前方区块";
         };
-        return String.format(Locale.ROOT,"CRH380%s  %s  %s  %.1f km/h  余 %.0f m  ×%d",
+        return Stations.display(train.dwell(),train.reverse())+"  "+String.format(Locale.ROOT,"CRH380%s  %s  %s  %.1f km/h  余 %.0f m  ×%d",
             train.line.variant(),train.reverse()?"B→A":"A→B",label,train.speed(),
             train.route.length()-Line.LENGTH-train.pilot().s(),train.line.compression());
     }
@@ -144,12 +154,12 @@ public final class Harmony implements ModInitializer {
             String[] a=text.strip().split("\\s+");
             String op=a[0];
             if(op.equals("help")){
-                say(src,"/h380 demo A  ·  curve B  ·  real C  ·  board  ·  prepare  ·  cancel  ·  go  ·  pause  ·  leave  ·  status  ·  clear\n自建线路用 point [x y z]、undo、reset、build A 350 1。主世界创造管理员可建线。乘客用 board 上车，leave 下车。");return 1;
+                say(src,"/h380 demo A  ·  curve B  ·  real C  ·  platform  ·  exit  ·  coach 2  ·  board  ·  prepare  ·  cancel  ·  go  ·  pause  ·  leave  ·  status  ·  clear\n自建线路用 point [x y z]、undo、reset、build A 350 1。主世界创造管理员可建线。乘客用 board 上车，leave 下车。");return 1;
             }
             check(world!=null,"主世界尚未就绪");
             class_3222 player=src.method_44023();
             check(player!=null && player.method_51469()==world && !player.method_7325(),"请在主世界以非旁观玩家身份操作");
-            if(!Set.of("board","leave","status").contains(op))
+            if(!Set.of("platform","exit","coach","board","leave","status").contains(op))
                 check(src.method_9259(2) && player.method_7337(),"调度需要主世界创造管理员");
             double x=player.method_23317(), y=player.method_23318(), z=player.method_23321();
             if(op.equals("point")||op.equals("undo")||op.equals("reset")){
@@ -168,28 +178,48 @@ public final class Harmony implements ModInitializer {
                 check(a.length<=(op.equals("build")?4:2),"参数过多，输入 /h380 help");
                 Line line=op.equals("build")?new Line(variant,a.length>2?Integer.parseInt(a[2]):350,a.length>3?Integer.parseInt(a[3]):1,draft)
                     :Line.demo(variant,x,y,z,player.method_36454(),op.equals("real"),op.equals("curve"));
-                train=new Service(line);map();dirty=true;save();
+                train=new Service(line);train.initialStop();map();dirty=true;save();
                 say(src,status()+"  ·  /h380 board 上车  ·  /h380 go 发车");return 1;
             }
             check(train!=null,"请先用 /h380 demo A 建立演示线");
             switch(op){
-                case "board"->{
+                case "exit"->{
+                    check(Platform.exit(player,world),"请先在站台上站好，换到下方有实心地面的位置");
+                    say(src,"已从站台返回地面");
+                }
+                case "platform"->{
+                    check(player.method_5854()==null,"请先下车");
+                    boolean placed=false;
+                    for(int i:new int[]{7,0,6,1,5,2,4,3}){
+                        if(Platform.visit(player,world,false,i)||Platform.visit(player,world,true,i)){placed=true;break;}
+                    }
+                    check(placed,"请靠近已加载的平直站台并检查上方是否有障碍");
+                    say(src,"已到站台 · 在绿灯亮起时走向车门自动入座，或输入 /h380 coach 2");
+                }
+                case "board","coach"->{
                     check(prep==null || !prep.active(),"正在准备线路，完成后上车或用 cancel 结束");
                     check(seat==null && player.method_5854()==null,"驾驶位已占用或你正在骑乘");
                     check(train.atStop(),"仅可在站停时登车");
+                    check(train.dwell()==0?!train.enabled():Stations.boarding(train.dwell()),"请等站台门绿灯亮起再上车");
                     boolean high=(train.dwell()>0)==train.reverse();
-                    var pos=train.seatPose(high,train.seatS(high));
-                    check(Math.hypot(Math.hypot(x-pos.x(),z-pos.z()),y-pos.y())<=56,"请靠近当值车头 56 米内，车头约在 "+Math.round(pos.x())+" "+Math.round(pos.y())+" "+Math.round(pos.z()));
+                    int coach=0;
+                    if(op.equals("coach")){
+                        check(a.length==2&&a[1].matches("0?[1-8]"),"/h380 coach 1 至 8");
+                        coach=Integer.parseInt(a[1]);
+                    }
+                    var pos=coach==0?train.seatPose(high,train.seatS(high)):
+                        Service.coachPose(train.route,coach,train.nose()-(train.reverse()?0:204)+Service.coachOffset(coach));
+                    check(Math.hypot(Math.hypot(x-pos.x(),z-pos.z()),y-pos.y())<=56,"请靠近目标车厢 56 米内，位置约在 "+Math.round(pos.x())+" "+Math.round(pos.y())+" "+Math.round(pos.z()));
                     check(world.method_37116(class_1923.method_8331(((int)Math.floor(pos.x()))>>4,((int)Math.floor(pos.z()))>>4)),"驾驶室所在区块尚未就绪");
                     check(Link.send(player,routeData),"乘车需安装同版本客户端模组");
                     Seat next=new Seat(world,player,high,pos);
                     check(world.method_8649(next),"座位创建失败");
                     player.field_13987.method_14363(x,y,z,(float)pos.yaw(),(float)pos.pitch());
                     if(!player.method_5873(next,true)){next.method_31472();throw new IllegalArgumentException("上车失败");}
-                    seat=next;seat.moveTo(train);
-                    say(src,"已入座。潜行或 /h380 leave 下车，非创造乘客途中离座将送回上车点。");
+                    train.coach(coach);seat=next;seat.moveTo(train);
+                    say(src,"已入座 · 绿灯时用 /h380 leave 下车，/h380 exit 回地面");
                 }
-                case "leave"->{check(seat!=null && seat.rider==player,"你不在驾驶位");unseat();say(src,"已下车");}
+                case "leave"->{check(train.dwell()==0||Stations.boarding(train.dwell()),"请等车门开好，绿灯亮起后再下车");check(seat!=null && seat.rider==player,"你不在驾驶位");unseat();say(src,"已下车");}
                 case "prepare"->{
                     check(!train.enabled()&&seat==null,"请先暂停列车并离座");
                     check(prep==null||!prep.active(),"线路正在准备，status 可查进度");
@@ -201,7 +231,9 @@ public final class Harmony implements ModInitializer {
                 case "pause"->{train.run(false);dirty=true;say(src,status());}
                 case "status"->say(src,status()+"  ·  活跃预取票 "+corridor.count()+preparation());
                 case "clear"->{
-                    cancelPrep();unseat();
+                    for(var p:world.method_18456())if(!p.method_7337()&&!p.method_7325())
+                        check(!Platform.standing(p)&& (seat==null||p!=seat.rider),"有生存乘客，请先离开站台和列车");
+                    cancelPrep();unseat();Platform.sync(false,null,false,0);
                     for(var p:synced)Link.send(p,new byte[]{Protocol.CLEAR});
                     synced.clear();train=null;routeData=null;dirty=true;save();
                     say(src,"已移除演示列车和线路。");

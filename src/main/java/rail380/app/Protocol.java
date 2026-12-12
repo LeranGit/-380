@@ -33,15 +33,15 @@ public final class Protocol {
     public static byte[] state(Sample s) {
         return ByteBuffer.allocate(25).put(UPDATE).putInt(s.revision()).putLong(s.sequence())
                 .putInt(Math.toIntExact(s.tick())).putShort((short)s.dwell()).put((byte)s.state().ordinal())
-                .put((byte)((s.reverse()?1:0)|(s.highEnd()?4:0))).putInt(s.mount()).array();
+                .put((byte)((s.reverse()?1:0)|(s.highEnd()?4:0)|(s.coach()<<3))).putInt(s.mount()).array();
     }
     public static Sample readState(byte[] packet) {
         ByteBuffer b=open(packet,UPDATE);
         if(packet.length!=21 && packet.length!=25)throw new IllegalArgumentException("Invalid sample size");
         int rev=b.getInt();long seq=b.getLong();int tick=b.getInt(), dwell=b.getShort(), phase=b.get(), flags=b.get();
-        if(tick<0||dwell<0||dwell>Service.DWELL||phase<0||phase>=State.values().length||flags<0||flags>7)
+        if(tick<0||dwell<0||dwell>Service.DWELL||phase<0||phase>=State.values().length||flags<0||(flags>>3)>8)
             throw new IllegalArgumentException("Invalid sample");
-        return new Sample(rev,seq,(flags&1)!=0,tick,dwell,State.values()[phase],b.remaining()==4?b.getInt():0,(flags&4)!=0);
+        return new Sample(rev,seq,(flags&1)!=0,tick,dwell,State.values()[phase],b.remaining()==4?b.getInt():0,(flags&4)!=0,flags>>3);
     }
     public static byte[] save(Service s) {
         byte[] line=route(s.line,0), sample=state(s.sample(0,0,false,false));

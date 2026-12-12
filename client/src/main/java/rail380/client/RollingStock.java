@@ -26,7 +26,7 @@ final class RollingStock {
         }
     }
 
-    record Mesh(Part[] near, Part[] far) {}
+    record Mesh(Part[] near, Part[] middle, Part[] far) {}
     record Variant(Mesh head, Mesh coach, Mesh pantograph) {
         Mesh car(int i) {
             return i == 0 || i == 7 ? head : i == 2 || i == 5 ? pantograph : coach;
@@ -35,8 +35,15 @@ final class RollingStock {
 
     private final Map<String, Variant> variants = new HashMap<>();
 
+    final Map<String,Mesh> kit = new HashMap<>();
     RollingStock() {
-        var resource = getClass().getResourceAsStream("/assets/harmony380/models.json");
+        load("models");
+        load("fittings");
+        if(!kit.keySet().containsAll(java.util.List.of("low","high","bay","gateL","gateR","doorL","doorR")))
+            throw new IllegalStateException("Missing station parts");
+    }
+    private void load(String file) {
+        var resource = getClass().getResourceAsStream("/assets/harmony380/"+file+".json");
         if (resource == null) throw new IllegalStateException("Missing train models");
         try (var in = new BufferedReader(new InputStreamReader(resource, StandardCharsets.UTF_8))) {
             StreamTokenizer s = new StreamTokenizer(in);
@@ -46,6 +53,7 @@ final class RollingStock {
                 expect(s, '{');
                 Map<String, Mesh> cars = new HashMap<>();
                 do { cars.put(key(s), loadMesh(s)); } while (more(s, '}'));
+                if(family.equals("kit")){kit.putAll(cars);continue;}
                 if (!cars.keySet().containsAll(java.util.List.of("head", "coach", "pantograph")))
                     throw new IOException("Incomplete trainset " + family);
                 variants.put(family, new Variant(cars.get("head"), cars.get("coach"), cars.get("pantograph")));
@@ -72,7 +80,8 @@ final class RollingStock {
             expect(s, ']');
             parts.add(new Part(x0, y0, z0, x1, y1, z1, rgb));
         } while (more(s, ']'));
-        return new Mesh(parts.toArray(Part[]::new), parts.stream().filter(Part::distant).toArray(Part[]::new));
+        return new Mesh(parts.toArray(Part[]::new), parts.stream().filter(p->p.distant()
+                || p.y0()>=2.85 || p.x1()-p.x0()>.42 || p.y1()-p.y0()>.45).toArray(Part[]::new),parts.stream().filter(Part::distant).toArray(Part[]::new));
     }
 
     private static String key(StreamTokenizer s) throws IOException {

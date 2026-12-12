@@ -14,7 +14,7 @@ public final class RailSceneTest {
             return show;
         }
         public void vertex(float x,float y,float z,int c) {
-            if ((c >>> 24) != 255 || !Float.isFinite(x+y+z)
+            if ((c >>> 24) == 0 || !Float.isFinite(x+y+z)
                     || Math.max(Math.abs(x),Math.abs(z))>350 || Math.abs(y)>400)
                 throw new AssertionError("Invalid vertex");
             vertices++;

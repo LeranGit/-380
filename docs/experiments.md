@@ -1,4 +1,6 @@
-# Harmony 380 试车记录
+# Harmony 380 早期试车记录
+
+本页保留 0.1 版的 8 公里实测、模型和网络基线。0.2 版新增站台、开关门与客室，请看[新版试车记录](station-test.md)。
 
 **版本 0.1.0-alpha.1** · [返回使用说明](../README.md) · [构建和复核](../verify/README.md) · [安装包校验值](../downloads/SHA256SUMS)
 

@@ -2,6 +2,7 @@ package rail380.client;
 
 import rail380.client.RailRenderer.Frame;
 import rail380.geometry.Route;
+import rail380.app.Stations;
 import rail380.geometry.Route.Pose;
 
 /** Pure CPU side of the world renderer. No block lookup, entity creation or chunk tickets. */
@@ -27,6 +28,7 @@ final class RailScene {
     void draw(Frame frame, double eyeX, double eyeY, double eyeZ, boolean firstPerson, Output output) {
         if (active != frame.route()) {
             active = frame.route();
+            setupPlatforms();
             sections = new Section[(int)Math.ceil(active.length()/SPAN)];
             for (int i=0; i<sections.length; i++) {
                 double s = i * SPAN;
@@ -40,7 +42,9 @@ final class RailScene {
         out = output;
         try {
             for (Section section : sections) section.draw();
+            stations(frame);
             train(frame, firstPerson);
+            glazing(frame);
         } finally {
             out = null; // Do not retain a frame's render context.
         }
@@ -66,28 +70,191 @@ final class RailScene {
         return s;
     }
 
+    private final Labels labels=new Labels();
+    private final Basis[][] bays=new Basis[2][8];
+    private boolean platforms;
+    private final Pose[] windowCars=new Pose[8];
+    private final boolean[][] windowBays=new boolean[2][8];
+    private void setupPlatforms(){
+        platforms=Stations.valid(active);
+        if(platforms)for(int end=0;end<2;end++)for(int i=0;i<8;i++)
+            bays[end][i]=new Basis(Stations.bay(active,end==1,i),false);
+    }
+    // A sign facing either along track (z) or across it (x). Choose the visible face and correct the reading order.
+    private void sign(String key,boolean across,double x,double y,double z,double half,double width,double height,int rgb){
+        var mask=labels.signs.get(key);
+        double side=(across?cameraX-x:cameraZ-z)>0?1:-1;
+        double dx=width/mask.w()*(across?-side:side),dy=height/mask.h();
+        int color=0xff000000|rgb;
+        int[] lines=mask.spans();
+        double face=(across?x:z)+side*half;
+        for(int j=0;j<lines.length;j+=3){
+            double u=(across?z:x)+dx*(lines[j]-mask.w()*.5);
+            double v=(across?z:x)+dx*(lines[j+2]-mask.w()*.5);
+            double top=y+height*.5-dy*lines[j+1];
+            if(across){
+                point(face,top-dy,u,color);point(face,top-dy,v,color);point(face,top,v,color);point(face,top,u,color);
+            }else{
+                point(u,top-dy,face,color);point(v,top-dy,face,color);point(v,top,face,color);point(u,top,face,color);
+            }
+        }
+    }
+    private void piece(String name,double x,double z,boolean far){
+        var mesh=stock.kit.get(name);
+        for(var p:far?mesh.far():mesh.near())
+            box(p.x0()+x,p.y0(),p.z0()+z,p.x1()+x,p.y1(),p.z1()+z,p.color());
+    }
+    private void stations(Frame f){
+        if(!platforms)return;
+        for(int end=0;end<2;end++)for(int i=0;i<8;i++){
+            Basis b=bays[end][i];
+            double x=b.x-eyeX,y=b.y-eyeY,z=b.z-eyeZ;
+            double d=x*x+y*y+z*z;
+            windowBays[end][i]=false;
+            if(d>RANGE*RANGE || !out.visible(b.x,b.y,b.z,17,18))continue;
+            windowBays[end][i]=d<106*106;
+            local(b);
+            boolean here=(end==0)==f.reverse() && f.dwell()>0;
+            double open=here?Stations.opening(f.dwell()):0;
+            int light=here?(open>=.999 && f.dwell()>=60?0x26f6a1:open>0?0xffb22c:0xf46151):0xef5140;
+            piece(i==0?"low":i==7?"high":"bay",0,0,d>91*91);
+            if(end==1)for(int j=-1;j<=1;j+=2){
+                double t=j*6.375;
+                box(5.858,1.46,t-.245,6.328,5.168,t+.245,0x315a7d);
+                box(5.822,4.137,t-.26,6.359,4.223,t+.26,0x758fa6);
+            }
+            for(int dir=-1;dir<=1;dir+=2)if(Stations.gate(i,dir)){
+                double pos=dir*Stations.GAP;
+                piece("gateL",0,pos-.749*open,false);
+                piece("gateR",0,pos+.749*open,false);
+                box(1.905,3.528,pos-.73,2.081,3.607,pos-.482,light);
+                box(1.905,3.528,pos+.482,2.081,3.607,pos+.73,light);
+                if(d<38*38){
+                    sign("car"+(8-i),true,1.988,3.538,pos,.085,.892,.215,0xffffff);
+                    var glyph=labels.signs.get("n"+(8-i));
+                    int[] runs=glyph.spans();
+                    for(int k=0;k<runs.length;k+=3){
+                        double a=pos+.133-.022*runs[k],c=pos+.133-.022*runs[k+2],u=3.37+.021*runs[k+1];
+                        point(u,1.134,a,-1);point(u+.021,1.134,a,-1);point(u+.021,1.134,c,-1);point(u,1.134,c,-1);
+                    }
+                }
+            }
+            if(d<53*53){
+                String name=end==0?"A":"B";
+                sign(name,false,4.78,3.914,0,.122,2.99,.794,0xf5ffff);
+                sign("one",false,2.848,3.924,0,.126,.451,.634,0xffffff);
+                sign(name,true,7.573,2.865,0,.084,3.216,.785,0xffffff);
+                sign("exit",false,4.28,3.838,8.62,.076,2.514,.431,0xffffff);
+            }
+        }
+    }
     private void train(Frame frame, boolean firstPerson) {
         double nose = frame.inCab() && firstPerson ? alignNose(frame, eyeX, eyeY, eyeZ) : frame.nose();
         var train = stock.get(frame.variant());
-        int travel = frame.reverse() ? -1 : 1;
+        // Use the same physical indexing for platforms, carriages and the two mirrored cabs.
+        double left=nose-(frame.reverse()?0:204);
         for (int i=0; i<8; i++) {
-            double s = nose - travel * (12.75 + i * 25.5);
-            Pose p = active.car(s, 17.5);
-            double d2 = distanceSquared(p);
-            if (d2 > RANGE*RANGE || !out.visible(p.x(), p.y(), p.z(), 15, 15)) continue;
-            // Keep physical pantograph orientation and carriages unchanged across reversal.
-            Basis body = new Basis(p, frame.reverse() ^ (i >= 4));
-            local(body);
-            var mesh = train.car(i);
-            for (var part : d2 < 104*104 ? mesh.near() : mesh.far()) {
-                int color = part.color();
-                if (i == 7 && color == 0xfff6b8) color = 0xec3930;
-                box(part.x0(), part.y0(), part.z0(), part.x1(), part.y1(), part.z1(), color);
+            double s=left+12.75+i*25.5;
+            Pose p=active.car(s,17.5);
+            double d2=distanceSquared(p);
+            windowCars[i]=null;
+            if (d2>RANGE*RANGE || !out.visible(p.x(),p.y(),p.z(),15,15))continue;
+            if(d2<115*115)windowCars[i]=p;
+            boolean head=i==0||i==7;
+            local(new Basis(p,i<4));
+            var mesh=train.car(i);
+            for(var part:d2<24*24?mesh.near():d2<76*76?mesh.middle():mesh.far()){
+                int color=part.color();
+                if(i==(frame.reverse()?7:0) && (color==0xfff6b8||color==0xfffadc))
+                    color=part.y0()>2.5?0x93aabb:part.z0()>8.4?0xce463c:0x829bac;
+                box(part.x0(),part.y0(),part.z0(),part.x1(),part.y1(),part.z1(),color);
             }
-            // Flexible-looking dark bellows fill the 40 cm coupler gaps.
-            if (i < 7) {
-                local(new Basis(active.at(s - travel * 12.75), false));
-                box(-1.21, .88, -.39, 1.21, 3.22, .39, 0x303945);
+            if(d2<28*28){
+                if(head){
+                    double foot=switch(frame.variant()){case "B"->8.5;case "C"->6.99;case "D"->8.82;default->6.70;};
+                    int speed=(int)Math.clamp(Math.round(frame.kmh()),0,380);
+                    if(cameraZ<foot-1.285) for(int j=0;j<3;j++){
+                        sign("n"+speed%10,false,(j-1)*.083,2.302,foot-1.291,.001,.08,.11,0x79ffe4);
+                        speed/=10;
+                    }
+                    if(Math.abs(cameraX)>1.68){
+                        sign("brand",true,0,3.187,-1.76,1.677,1.94,.243,0x182636);
+                        sign("type"+frame.variant(),true,0,1.376,-2.81,1.68,1.36,.215,0x182636);
+                    }
+                }
+                if(cameraZ>-9.82)sign(frame.reverse()?"nextA":"nextB",false,0,3.053,-9.841,.002,1.245,.207,0xffbc58);
+                if(!head&&cameraZ<9.82)sign(frame.reverse()?"nextA":"nextB",false,0,3.053,9.841,.002,1.245,.207,0xffbc58);
+            }
+            // Each flank has its own local outward normal. Only the platform side unlocks.
+            for(int side=-1;side<=1;side+=2){
+                local(new Basis(p,side<0));
+                double open=side==1&&platforms?Stations.opening(frame.dwell()):0;
+                for(int dir=-1;dir<=1;dir+=2)if(Stations.gate(i,dir)){
+                    double pos=dir*side*Stations.GAP;
+                    double slide=dir*side*1.272*Math.max(0,(open-.16)/.84);
+                    double plug=Math.min(open/.16,1)*.109;
+                    piece("doorL",plug,pos-slide,false);
+                    piece("doorR",plug,pos-slide,false);
+                }
+            }
+            if(i<7){
+                local(new Basis(active.at(s+12.75),false));
+                box(-1.21,.88,-.39,-.48,3.22,.39,0x303945);
+                box(.48,.88,-.39,1.21,3.22,.39,0x303945);
+                box(-.48,.88,-.39,.48,1.11,.39,0x465966);
+                box(-.48,3.10,-.39,.48,3.22,.39,0x303945);
+            }
+        }
+    }
+
+    // Separate, thin glass surfaces. Small spans keep sorting local at oblique camera angles.
+    private void pane(double x,double y,double z,double Y,double Z,int c) {
+        if(cameraX<x){double t=z;z=Z;Z=t;}
+        point(x,y,Z,c);point(x,y,z,c);point(x,Y,z,c);point(x,Y,Z,c);
+    }
+    private void glazing(Frame frame){
+        if(platforms)for(int e=0;e<2;e++)for(int i=0;i<8;i++){
+            var b=bays[e][i];
+            if(!windowBays[e][i])continue;
+            local(b);
+            double open=(e==0)==frame.reverse()?Stations.opening(frame.dwell()):0;
+            for(int j=0;j<10;j++){
+                double z=-10.42+2.084*j;
+                pane(1.969,1.65,z+.04,3.20,z+2.045,0x3067abbe);
+            }
+            for(int dir:new int[]{-1,1})if(Stations.gate(i,dir)){
+                double z=dir*Stations.GAP;
+                for(int half:new int[]{-1,1}){
+                    double a=z+half*open*.749;
+                    pane(1.867,1.63,a+half*.056,3.13,a+half*.69,0x3b69a9be);
+                }
+            }
+        }
+        for(int i=0;i<8;i++){
+            var p=windowCars[i];
+            if(p==null)continue;
+            local(new Basis(p,i<4));
+            boolean head=i==0 || i==7;
+            int n=head?9:16;
+            double pitch=(head?13.04:20.48)/n;
+            for(int side:new int[]{-1,1}){
+                for(int j=0;j<n;j++){
+                    double z=-10.24+j*pitch;
+                    pane(1.637*side,1.961,z+.10,2.867,z+pitch-.10,
+                          Math.abs(cameraX)<1.6 && Math.abs(cameraZ)<12.55?0x17225870:0x89122e44);
+                }
+                double a=platforms && (i>=4)==(side>0)?Stations.opening(frame.dwell()):0;
+                for(int k=-1;k<=(head?-1:1);k+=2){
+                    double z=k*(11.18-1.272*Math.max(0,(a-.16)/.84));
+                    pane((1.645+.109*Math.min(a/.16,1))*side,1.91,z-.272,2.852,z+.272,0x841b4058);
+                }
+            }
+            if(head){
+                double top=switch(frame.variant()){case "B"->6.22;case "C"->4.74;case "D"->6.59;default->4.45;};
+                double foot=switch(frame.variant()){case "B"->8.5;case "C"->6.99;case "D"->8.82;default->6.7;};
+                int col=cameraZ<top&&Math.abs(cameraX)<1.46?0x132f5575:0xb8153349;
+                point(-.91,2.31,foot-.09,col);point(.91,2.31,foot-.09,col);
+                point(1.09,3.054,top,col);point(-1.09,3.054,top,col);
             }
         }
     }
@@ -120,7 +287,7 @@ final class RailScene {
                 for (int k=0; k<=count; k++) samples[k] = new Basis(active.at(Math.min(start+k, end)), false);
             }
             boolean near = d2 < 112*112;
-            boolean station = midDistance() < 224;
+            boolean station = platforms && midDistance() < 215;
             // Continuous sections share exact endpoints. Avoid gaps even on a compound curve.
             for (int j=0; j<count; j+=4) {
                 Basis a=samples[j], b=samples[Math.min(j+4, count)];
@@ -130,27 +297,13 @@ final class RailScene {
                 beam(a, b,  -.79,  -.13,  -.68,  .00, 0xb8c4cd);
                 beam(a, b,   .68,  -.13,   .79,  .00, 0xb8c4cd);
                 beam(a, b, -.022,  5.582, .022, 5.63, 0x4b4e53);
-                if (station) {
-                    beam(a,b, 1.97, -1.33, 6.96, 1.07, 0xcececa);
-                    beam(a,b, 2.49,  1.07, 2.68, 1.09, 0xf1bb38);
-                    beam(a,b, 6.73,  1.07, 6.94, 1.89, 0x7a8fa7);
-                } else {
+                if (!station) {
                     beam(a,b, 2.47, -.34, 2.66, .48, 0xced6d6);
                 }
             }
             if (start == 0 || end == active.length()) {
                 local(samples[start == 0 ? 0 : count]);
                 box(-2.7,-1.35,-.06,2.7,-.34,.06,0xb4bec3);
-            }
-            if (station) {
-                if (index == 0 || sections[index-1].midDistance() >= 224) {
-                    local(samples[0]);
-                    box(1.97,-1.33,-.04,6.96,1.069,.04,0xb1b6b8);
-                }
-                if (index+1 == sections.length || sections[index+1].midDistance() >= 224) {
-                    local(samples[count]);
-                    box(1.97,-1.33,-.04,6.96,1.069,.04,0xb1b6b8);
-                }
             }
             if (near) {
                 for (int j=0; j<count; j++) {
@@ -172,11 +325,6 @@ final class RailScene {
                     box(-2.15,1.8,-.19,-2.08,2.55,.19,0xeaecca);
                     box(-2.08,2.10,-.19,-2.06,2.28,.19,0x316295);
                 }
-            }
-            if (station) {
-                box(5.93,1.07,-.23,6.29,5.06,.23,0x7d929f);
-                box(2.26,4.92,-1.18,6.7,5.24,1.18,0xe6ebef);
-                box(2.26,4.89,-1.25,6.7,5.03,-1.18,0x225b91);
             }
         }
 

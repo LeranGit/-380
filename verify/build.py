@@ -20,6 +20,7 @@ API = "0.116.4+1.21.1"
 VERSION_HASH = "c3450e3aea95635510c29b470bb2b720023876e5"
 VERSION_URL = f"https://piston-meta.mojang.com/v1/packages/{VERSION_HASH}/{MC}.json"
 FABRIC_HASHES = {
+    "sponge-mixin-0.15.5+mixin.0.8.7.jar": "01dd2b778ed5283bce6b6b07d9690d86d956b17a7103efafad47073db1599584",
     "fabric-loader-0.16.14.jar": "9ed7b7f4197153ad97d71b4b9cd9148989e8f0c600934b035ce45f3ef003efc0",
     "fabric-api-0.116.4+1.21.1.jar": "263d884fe30cd53be977b83b0968cb5dd51ec77cc4c50ef78f52fe5930ee2afc",
     "tiny-remapper-0.10.4-fat.jar": "aff82c3e052d031be8cba33f97a5e4d1b0098f6a9e942f4457706f751b4032b2",
@@ -114,7 +115,7 @@ def classpath(temp):
         for clazz in ("net/minecraft/class_310", "net/minecraft/class_3222",
                       "net/minecraft/server/MinecraftServer"):
             jar.getinfo(clazz + ".class")
-    return [mapped, loader, api, *embedded(api, temp), *deps]
+    return [mapped, loader, maven("sponge-mixin","0.15.5+mixin.0.8.7"), api, *embedded(api, temp), *deps]
 
 
 def compile_mod(root, temp, jars):
