@@ -17,6 +17,8 @@ const cars=new Map();
 const deck=new Map();
 /** @type {Map<number,Entity>} */
 const bays=new Map();
+/** @type {Map<number,Entity>} */
+const building=new Map();
 /** @type {WeakMap<Entity,number>} */
 const shown=new WeakMap();
 const modes=['demo','curve','real'];
@@ -87,6 +89,18 @@ function station(near,budget){
         }
     }
     for(const [key,e] of bays)if(!wanted.has(key)||!e.isValid){discard(e);bays.delete(key);}
+    // Three fixed anchor entities, independent of moving train chunks and the active cab.
+    const base=point(102), r=radians(base.yaw);
+    for(const [i,offset] of [0,54,135].entries()){
+        const p={...base,x:base.x+Math.cos(r)*offset,z:base.z+Math.sin(r)*offset};
+        const e=building.get(i);
+        if(!near.some(w=>distance(p,w)<185)){
+            discard(e);building.delete(i);
+        }else if(!e?.isValid && budget>0){
+            const added=create(['tc_track','tc_hall','tc_square'][i],p);
+            if(added){building.set(i,added);budget--;}
+        }
+    }
     return budget;
 }
 // Optional, explicit construction. Only fill air in the nearest visible bay, never replace builds.
@@ -131,7 +145,7 @@ function leave(){
 }
 function clear(){
     leave();
-    for(const collection of [cars,deck,bays]){for(const e of collection.values())discard(e);collection.clear();}
+    for(const collection of [cars,deck,bays,building]){for(const e of collection.values())discard(e);collection.clear();}
     line=undefined;save();
 }
 function carry(nose){
@@ -201,7 +215,7 @@ function render(nose,move){
         if(d<116)indices.push({key,p,d});
     }
     indices.sort((a,b)=>a.d-b.d);
-    for(const {key,p} of indices.slice(0,30)){
+    for(const {key,p} of indices.slice(0,30-building.size)){
         wanted.add(key);
         if(!deck.get(key)?.isValid && budget>0){
             const e=create(key%4===0?'pillar':'deck',p);

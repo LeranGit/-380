@@ -41,9 +41,9 @@ public final class Harmony implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher,access,environment)->{
             var base=LiteralArgumentBuilder.<class_2168>literal("h380")
                 .executes(ctx->command(ctx.getSource(),"help"));
-            for(String verb:List.of("demo","curve","real","point","undo","reset","build","platform","exit","coach","board","leave","go","pause","status","clear","prepare","cancel","help")){
+            for(String verb:List.of("demo","curve","real","point","undo","reset","build","hall","plaza","platform","exit","coach","board","leave","go","pause","status","clear","prepare","cancel","help")){
                 var sub=LiteralArgumentBuilder.<class_2168>literal(verb).executes(ctx->command(ctx.getSource(),verb));
-                if(!Set.of("platform","exit","coach","board","leave","status","help").contains(verb))sub.requires(source->source.method_9259(2));
+                if(!Set.of("hall","plaza","platform","exit","coach","board","leave","status","help").contains(verb))sub.requires(source->source.method_9259(2));
                 if(List.of("demo","curve","real","build","point","coach").contains(verb)){
                     sub.then(RequiredArgumentBuilder.<class_2168,String>argument("options",StringArgumentType.greedyString())
                         .executes(ctx->command(ctx.getSource(),verb+" "+ctx.getArgument("options",String.class))));
@@ -154,12 +154,12 @@ public final class Harmony implements ModInitializer {
             String[] a=text.strip().split("\\s+");
             String op=a[0];
             if(op.equals("help")){
-                say(src,"/h380 demo A  ·  curve B  ·  real C  ·  platform  ·  exit  ·  coach 2  ·  board  ·  prepare  ·  cancel  ·  go  ·  pause  ·  leave  ·  status  ·  clear\n自建线路用 point [x y z]、undo、reset、build A 350 1。主世界创造管理员可建线。乘客用 board 上车，leave 下车。");return 1;
+                say(src,"/h380 demo A  ·  curve B  ·  real C  ·  plaza  ·  hall  ·  platform  ·  exit  ·  coach 2  ·  board  ·  prepare  ·  cancel  ·  go  ·  pause  ·  leave  ·  status  ·  clear\n自建线路用 point [x y z]、undo、reset、build A 350 1。主世界创造管理员可建线。乘客用 board 上车，leave 下车。");return 1;
             }
             check(world!=null,"主世界尚未就绪");
             class_3222 player=src.method_44023();
             check(player!=null && player.method_51469()==world && !player.method_7325(),"请在主世界以非旁观玩家身份操作");
-            if(!Set.of("platform","exit","coach","board","leave","status").contains(op))
+            if(!Set.of("hall","plaza","platform","exit","coach","board","leave","status").contains(op))
                 check(src.method_9259(2) && player.method_7337(),"调度需要主世界创造管理员");
             double x=player.method_23317(), y=player.method_23318(), z=player.method_23321();
             if(op.equals("point")||op.equals("undo")||op.equals("reset")){
@@ -183,6 +183,10 @@ public final class Harmony implements ModInitializer {
             }
             check(train!=null,"请先用 /h380 demo A 建立演示线");
             switch(op){
+                case "hall","plaza"->{
+                    check(Platform.terminal(player,world,op.equals("plaza")),"请靠近桐城东站，检查目标区域已加载且有足够净空");
+                    say(src,op.equals("plaza")?"桐城东站广场 · 由两侧阶梯上落客层进站":"桐城东站进站厅 · 过安检后两侧楼梯上二层，过检票口后在天桥左转下站台");
+                }
                 case "exit"->{
                     check(Platform.exit(player,world),"请先在站台上站好，换到下方有实心地面的位置");
                     say(src,"已从站台返回地面");

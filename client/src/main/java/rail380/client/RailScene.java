@@ -3,12 +3,14 @@ package rail380.client;
 import rail380.client.RailRenderer.Frame;
 import rail380.geometry.Route;
 import rail380.app.Stations;
+import rail380.app.Terminal;
 import rail380.geometry.Route.Pose;
 
 /** Pure CPU side of the world renderer. No block lookup, entity creation or chunk tickets. */
 final class RailScene {
     interface Output {
         boolean visible(double x, double y, double z, double radius, double below);
+        default boolean sector(double x,double y,double z,double r){return visible(x,y,z,r,r);}
         void vertex(float x, float y, float z, int argb);
     }
 
@@ -75,8 +77,10 @@ final class RailScene {
     private boolean platforms;
     private final Pose[] windowCars=new Pose[8];
     private final boolean[][] windowBays=new boolean[2][8];
+    private Basis terminal;
     private void setupPlatforms(){
         platforms=Stations.valid(active);
+        terminal=platforms?new Basis(active.at(102),false):null;
         if(platforms)for(int end=0;end<2;end++)for(int i=0;i<8;i++)
             bays[end][i]=new Basis(Stations.bay(active,end==1,i),false);
     }
@@ -104,8 +108,32 @@ final class RailScene {
         for(var p:far?mesh.far():mesh.near())
             box(p.x0()+x,p.y0(),p.z0()+z,p.x1()+x,p.y1(),p.z1()+z,p.color());
     }
+    private void concourse(){
+        if(terminal==null)return;
+        local(terminal);
+        if(cameraX < -275 || cameraX > 435 || Math.abs(cameraZ)>370 || Math.abs(cameraY)>275)return;
+        // Range is measured to the box rather than its centre, so a long floor never vanishes underfoot.
+        Basis b=terminal;
+        for(var sector:Terminal.EAST.sectors){
+            double X=sector.x(),Y=sector.y(),Z=sector.z();
+            if(!out.sector(b.x+b.rx*X+b.ux*Y+b.fx*Z,b.y+b.uy*Y+b.fy*Z,
+                    b.z+b.rz*X+b.uz*Y+b.fz*Z,sector.radius()))continue;
+            for(var p:sector.pieces()){
+                double x=cameraX-Math.clamp(cameraX,p.x(),p.X()),y=cameraY-Math.clamp(cameraY,p.y(),p.Y());
+                double z=cameraZ-Math.clamp(cameraZ,p.z(),p.Z());
+                if(x*x+y*y+z*z>p.range()*p.range())continue;
+                box(p.x(),p.y(),p.z(),p.X(),p.Y(),p.Z(),p.rgb());
+            }
+        }
+        for(var p:Terminal.EAST.signs){
+            double x=cameraX-p.x(),y=cameraY-p.y(),z=cameraZ-p.z();
+            if(x*p.side()<0||x*x+y*y+z*z>p.range()*p.range())continue;
+            sign(p.key(),p.side()!=0,p.x(),p.y(),p.z(),p.side()==0?.124:0,p.w(),p.h(),p.rgb());
+        }
+    }
     private void stations(Frame f){
         if(!platforms)return;
+        concourse();
         for(int end=0;end<2;end++)for(int i=0;i<8;i++){
             Basis b=bays[end][i];
             double x=b.x-eyeX,y=b.y-eyeY,z=b.z-eyeZ;
@@ -117,7 +145,16 @@ final class RailScene {
             boolean here=(end==0)==f.reverse() && f.dwell()>0;
             double open=here?Stations.opening(f.dwell()):0;
             int light=here?(open>=.999 && f.dwell()>=60?0x26f6a1:open>0?0xffb22c:0xf46151):0xef5140;
-            piece(i==0?"low":i==7?"high":"bay",0,0,d>91*91);
+            if(end==0 && (i==3||i==4)){
+                var kit=stock.kit.get("bay");
+                for(var p:d>91*91?kit.far():kit.near()){
+                    if(p.x0()>7.72 && p.y0()<2.32){
+                        double a=i==4?Math.max(-8.75,p.z0()):p.z0();
+                        double u=i==3?Math.min(8.75,p.z1()):p.z1();
+                        if(a<u)box(p.x0(),p.y0(),a,p.x1(),p.y1(),u,p.color());
+                    }else box(p.x0(),p.y0(),p.z0(),p.x1(),p.y1(),p.z1(),p.color());
+                }
+            }else piece(i==0?"low":i==7?"high":"bay",0,0,d>91*91);
             if(end==1)for(int j=-1;j<=1;j+=2){
                 double t=j*6.375;
                 box(5.858,1.46,t-.245,6.328,5.168,t+.245,0x315a7d);
@@ -148,6 +185,31 @@ final class RailScene {
             }
         }
     }
+    private final Nose noses=new Nose();
+    private void shell(Frame f,double d2,boolean trailing){
+        double foot=switch(f.variant()){case "B"->8.5;case "C"->6.99;case "D"->8.82;default->6.7;};
+        if(cameraZ>3 && cameraZ<foot-.45 && Math.abs(cameraX)<1.24 && cameraY>1.1 && cameraY<3.03){
+            // Inside the cab: a real sight opening and inner pillars instead of a dark exterior decal.
+            double top=foot-2.23;
+            for(int i=0;i<10;i++){
+                double z=3+(foot-3)*i/10,z1=3+(foot-3)*(i+1)/10;
+                double height=3.395-.28*Math.max(0,(z-top)/2.23);
+                box(-1.215,height,z,1.215,height+.15,z1,0x445867);
+                for(int j=-1;j<=1;j+=2){
+                    double x=j*(1.13-.23*Math.max(0,(z-top)/2.23));
+                    box(x-.111,1.17,z,x+.111,height,z1,0x1e3445);
+                }
+            }
+            box(-1.18,1.10,foot-.40,1.18,2.355,foot+.09,0x283949);
+            return;
+        }
+        var skin=noses.get(f.variant(),d2<39*39);
+        var p=skin.xyz();var c=trailing?skin.tail():skin.day();var n=skin.planes();
+        for(int j=0;j<c.length;j+=4){
+            if(n[j]*cameraX+n[j+1]*cameraY+n[j+2]*cameraZ<n[j+3])continue;
+            for(int t=j;t<j+4;t++)point(p[t*3],p[t*3+1],p[t*3+2],c[t]);
+        }
+    }
     private void train(Frame frame, boolean firstPerson) {
         double nose = frame.inCab() && firstPerson ? alignNose(frame, eyeX, eyeY, eyeZ) : frame.nose();
         var train = stock.get(frame.variant());
@@ -162,6 +224,7 @@ final class RailScene {
             if(d2<115*115)windowCars[i]=p;
             boolean head=i==0||i==7;
             local(new Basis(p,i<4));
+            if(head)shell(frame,d2,i==(frame.reverse()?7:0));
             var mesh=train.car(i);
             for(var part:d2<24*24?mesh.near():d2<76*76?mesh.middle():mesh.far()){
                 int color=part.color();
@@ -249,7 +312,7 @@ final class RailScene {
                     pane((1.645+.109*Math.min(a/.16,1))*side,1.91,z-.272,2.852,z+.272,0x841b4058);
                 }
             }
-            if(head){
+            if(head && Math.abs(cameraX)<1.24 && cameraZ>3 && cameraZ<6.24){
                 double top=switch(frame.variant()){case "B"->6.22;case "C"->4.74;case "D"->6.59;default->4.45;};
                 double foot=switch(frame.variant()){case "B"->8.5;case "C"->6.99;case "D"->8.82;default->6.7;};
                 int col=cameraZ<top&&Math.abs(cameraX)<1.46?0x132f5575:0xb8153349;

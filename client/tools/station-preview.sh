@@ -5,10 +5,10 @@ cd "$(dirname "$0")/../.."
 classes="$(mktemp -d)"
 trap 'rm -rf "$classes"' EXIT
 mkdir -p "$classes/assets/harmony380"
-cp art/models.json src/main/resources/assets/harmony380/{fittings.json,letters.txt} "$classes/assets/harmony380/"
+cp art/models.json src/main/resources/assets/harmony380/{letters.txt,fittings.json,nose.bin,terminal.bin} "$classes/assets/harmony380/"
 java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -d "$classes" \
   $(find client/src/main client/stubs geometry/src/main sim/src/main -name '*.java') \
-  src/main/java/rail380/app/{Line,Stations}.java stubs/net/fabricmc/fabric/api/event/Event.java \
+  src/main/java/rail380/app/{Line,Stations,Terminal}.java stubs/net/fabricmc/fabric/api/event/Event.java \
   stubs/net/minecraft/class_243.java client/tools/{PreviewFilm,StationFilm}.java
 java -Xmx768m -Djava.awt.headless=true -cp "$classes" rail380.client.StationFilm |
     ffmpeg -loglevel error -n -f rawvideo -pix_fmt rgb24 -s 1920x1080 -r 30 -i - \

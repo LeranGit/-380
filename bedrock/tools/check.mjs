@@ -78,6 +78,7 @@ for(const type of ['a','b','c','d']){
     assert([...entities].some(e=>e.typeId==='h380:stop_a1'&&e.open===1));
     cmd('pave');assert(paved>0 && paved<125);paved=0;
     advance(36);
+    for(const type of ['tc_track','tc_hall','tc_square'])assert([...entities].some(e=>e.typeId==='h380:'+type));
     const gate=[...entities].find(e=>e.typeId==='h380:stop_a1');
     assert(gate.open>0&&gate.open<1);
     assert.equal(gate.open,[...entities].find(e=>e.riders.length)?.open);

@@ -30,10 +30,10 @@ public final class PreviewFilm implements RailScene.Output {
     double ex,ey,ez;
     int count;
     double opacity=1;
-    record Vertex(double x,double y,double z) {
+    record Vertex(double x,double y,double z,int rgb) {
         Vertex near(Vertex other) {
             double t=(.045-z)/(other.z-z);
-            return new Vertex(x+t*(other.x-x),y+t*(other.y-y),.045);
+            return new Vertex(x+t*(other.x-x),y+t*(other.y-y),.045,blend(rgb,other.rgb,t));
         }
     }
     final Vertex[] quad=new Vertex[4], clipped=new Vertex[8];
@@ -91,7 +91,7 @@ public final class PreviewFilm implements RailScene.Output {
     }
     public void vertex(float x,float y,float z,int argb) {
         double horizontal=right*z-side*x;
-        quad[count++]=new Vertex(-right*x-side*z,up*horizontal+ahead*y,ahead*horizontal-up*y);
+        quad[count++]=new Vertex(-right*x-side*z,up*horizontal+ahead*y,ahead*horizontal-up*y,argb & 0xffffff);
         if (count<4) return;
         count=0;
         int n=0;
@@ -105,12 +105,14 @@ public final class PreviewFilm implements RailScene.Output {
         }
         if(n<3)return;
         opacity=(argb>>>24)/255.;
-        int color=blend(argb,0xcddedd,.97*ease((sum*.25-29)/266));
-        for (int i=2; i<n; i++) triangle(clipped[0],clipped[i-1],clipped[i],color);
+        double haze=.89*ease((sum*.25-47)/375);
+        int color=blend(argb,0xcddedd,haze);
+        for (int i=2; i<n; i++) triangle(clipped[0],clipped[i-1],clipped[i],color,haze);
     }
 
     // Linear inverse depth and incremental barycentric coordinates.
-    private void triangle(Vertex a,Vertex b,Vertex c,int color) {
+    private void triangle(Vertex a,Vertex b,Vertex c,int color,double haze) {
+        boolean grad=a.rgb!=b.rgb||a.rgb!=c.rgb;
         double izA=1/a.z,izB=1/b.z,izC=1/c.z;
         double ax=w*.5+a.x*focal*izA, ay=h*.5-a.y*focal*izA;
         double bx=w*.5+b.x*focal*izB, by=h*.5-b.y*focal*izB;
@@ -131,6 +133,12 @@ public final class PreviewFilm implements RailScene.Output {
                 if (u<0||v<0||u+v>1) continue;
                 float inv=(float)(izC+u*(izA-izC)+v*(izB-izC));
                 if(inv>depth[dst]) {
+                    if(grad){
+                        double du=u*izA/inv,dv=v*izB/inv;
+                        double rest=Math.max(0,1-du);
+                        int bc=blend(c.rgb,b.rgb,Math.clamp(dv/Math.max(1.e-8,rest),0,1));
+                        color=blend(blend(bc,a.rgb,du),0xcddedd,haze);
+                    }
                     if(opacity>=.999){depth[dst]=inv;pixel[dst]=color;}
                     else pixel[dst]=blend(pixel[dst],color,opacity);
                 }

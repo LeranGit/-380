@@ -3,6 +3,7 @@ package rail380.server;
 import java.util.*;
 import net.minecraft.*;
 import rail380.app.Stations;
+import rail380.app.Terminal;
 import rail380.geometry.Route;
 import rail380.geometry.Route.Pose;
 
@@ -18,7 +19,8 @@ public final class Platform {
         if(r!=p.route){
             p.route=r;p.bays=null;
             if(r!=null && Stations.valid(r)){
-                p.bays=new Bay[16];
+                p.bays=new Bay[17];
+                p.bays[16]=new Bay(r.at(102),-1,2);
                 for(int i=0;i<16;i++)p.bays[i]=new Bay(Stations.bay(r,i>=8,i%8),i%8,i>=8?1:0);
             }
         }
@@ -46,9 +48,15 @@ public final class Platform {
         Bay(Pose p,int index,int end){
             this.p=p;this.index=index;this.end=end;
             c=Math.cos(Math.toRadians(p.yaw()));s=Math.sin(Math.toRadians(p.yaw()));
+            if(index<0){
+                bounds=box(-27,-5.2,-113,178,28,113);
+                for(var part:Terminal.EAST.pieces)if(part.solid())
+                    add(part.x(),part.y(),part.z(),part.X(),part.Y(),part.Z(),false);
+                return;
+            }
             bounds=box(1,-1,-13,8.4,5.8,13);
             add(1.68,.34,-12.77,7.95,1.11,12.77,false);
-            add(7.78,1.11,-12.77,7.95,2.30,12.77,false);
+            add(7.78,1.11,end==0&&index==4?-8.75:-12.77,7.95,2.30,end==0&&index==3?8.75:12.77,false);
             add(1.83,5.31,-12.77,8.24,5.61,12.77,false);
             add(1.91,1.11,-10.45,2.04,3.34,10.45,false);
             for(int dir:new int[]{-1,1}){
@@ -90,7 +98,13 @@ public final class Platform {
     }
     static boolean standing(class_3222 player){
         if(server.bays==null)return false;
-        for(Bay b:server.bays)if(b.bounds.method_994(player.method_5829()))return true;
+        for(Bay b:server.bays)if(b.bounds.method_994(player.method_5829())){
+            if(b.index>=0)return true;
+            var feet=player.method_5829();
+            var touch=new class_238(player.method_23317()-.31,player.method_23318()-.10,player.method_23321()-.31,
+                    player.method_23317()+.31,player.method_23318()+.10,player.method_23321()+.31);
+            for(Block block:b.blocks)if(touch.method_994(block.box)||feet.method_994(block.box))return true;
+        }
         return false;
     }
     static boolean exit(class_3222 player,class_3218 world){
@@ -109,6 +123,20 @@ public final class Platform {
             player.field_6017=0;player.method_14251(world,X+.5,y,Z+.5,player.method_36454(),0);return true;
         }
         return false;
+    }
+    static boolean terminal(class_3222 player,class_3218 world,boolean outside){
+        if(server.bays==null || player.method_5854()!=null)return false;
+        Bay center=server.bays[16];
+        double dx=outside?167:76,z0=outside?6:0;
+        double x=center.p.x()+center.c*dx-center.s*z0,z=center.p.z()+center.s*dx+center.c*z0;
+        double y=center.p.y()+(outside?-4.388:1.112);
+        int X=(int)Math.floor(x),Z=(int)Math.floor(z);
+        if(Math.hypot(player.method_23317()-x,player.method_23321()-z)>264)return false;
+        if(!world.method_37116(class_1923.method_8331(X>>4,Z>>4))&&!player.method_7337())return false;
+        for(int j=0;j<3;j++)if(!world.method_8320(new class_2338(X,(int)Math.floor(y)+j,Z)).method_26215())return false;
+        player.field_6017=0;
+        player.method_14251(world,x,y,z,(float)center.p.yaw()+90,0);
+        return true;
     }
     static boolean visit(class_3222 player,class_3218 world,boolean end,int index){
         if(server.bays==null)return false;

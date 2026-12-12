@@ -41,12 +41,24 @@ def main():
     for end in 'ab':
         for i in range(1,9):
             models[f'stop_{end}{i}']=kit['low' if i==8 else 'high' if i==1 else 'bay']
-    labels=panels()
+    from terminal import Terminal
+    from skin import mobile
+    halls=Terminal()
+    # Split the hall into three independently streamed sections.
+    stations=['tc_track','tc_hall','tc_square']
+    origin=[0,54,135]
+    def section(x):return 0 if x<18 else 1 if x<90 else 2
+    for key in stations:models[key]=[]
+    for x,y,z,X,Y,Z,col,solid,dist in halls.boxes:
+        if dist<58 and not solid:continue
+        j=section((x+X)*.5)
+        models[stations[j]].append([x-origin[j],y,z,X-origin[j],Y,Z,col])
+    labels=panels(True)
     palette=sorted({b[-1] for boxes in list(models.values())+list(kit.values()) for b in boxes}|
                    {'26f6a1','f5bb38','e85640','102f4c','172736'})
-    assert len(palette)<256
+    assert len(palette)<384
     from PIL import Image
-    img=Image.new("RGB",(512,256))
+    img=Image.new("RGB",(1024,512))
     for i,col in enumerate(palette):
         x,y=i%16*8,i//16*8
         img.paste('#'+col,(x,y,x+8,y+8))
@@ -54,11 +66,21 @@ def main():
     x,y=132,2
     for key,mask in labels.items():
         w,h=mask.size
-        if x+w>=510:y+=43;x=132
-        assert y+h<256
+        if key.startswith('tc'):
+            if key=='tcroof':x,y=6,257
+            if x+w>=510:x=6;y+=39
+            assert y+h<510
+        else:
+            if x+w>=510:y+=43;x=132
+            assert y+h<256
         bg='114443' if key=='exit' else '125084' if key in ['one'] or key.startswith('n') else '102f4c'
         if key in ['brand'] or key.startswith('type'):bg='e9eff1'
         fg='182636' if bg=='e9eff1' else 'fcffff'
+        if key.startswith('tc'):
+            bg='102f4c'
+            if key=='tcroof':fg='db2233';bg='e0e9ec'
+            if key=='tcwall':fg='38251a';bg='cb8541'
+            if key=='tcins':fg='ffce9d';bg='392827'
         img.paste('#'+bg,(x-1,y-1,x+w+1,y+h+1))
         img.paste('#'+fg,(x,y,x+w,y+h),mask)
         signs[key]={'uv':[x,y],'uv_size':[w,h]}
@@ -70,6 +92,7 @@ def main():
         img.paste(col,(0,y,10,y+10))
         signs[k]={'uv':[2,y+2],'uv_size':[4,4]}
     img.save(RP/'textures/entity/rail.png')
+    mobile_heads={k.lower()+'_head':mobile(k,img,RP) for k in 'ABCD'}
     write('render_controllers/rail.json',{'format_version':'1.8.0','render_controllers':{'controller.render.h380':{
         'geometry':'Geometry.default','materials':[{'*':'Material.default'}],'textures':['Texture.default']}}})
     def cube(box,key=None,faces=()):
@@ -85,9 +108,10 @@ def main():
     animated={}
     ids={}
     for name,boxes in models.items():
+        hall=name in stations
         is_stop=name.startswith('stop_')
         is_train=name.split('_')[-1] in ['coach','head','pantograph']
-        source=json.loads((bp/('deck.json' if is_stop else name+'.json')).read_bytes())
+        source=json.loads((bp/('deck.json' if is_stop or hall else name+'.json')).read_bytes())
         definition=source['minecraft:entity']['description']
         definition['identifier']='h380:'+name
         if is_stop or is_train:
@@ -95,7 +119,23 @@ def main():
         if is_stop:
             source['minecraft:entity']['components']['minecraft:type_family']['family']=['h380','h380_stop','inanimate']
         (bp/(name+'.json')).write_text(json.dumps(source,indent=2)+'\n')
+        if name in ['stop_a4','stop_a5']:
+            cut=[]
+            for x,y,z,X,Y,Z,c in boxes:
+                if x>7.72 and y<2.32:
+                    if name=='stop_a4':z=max(z,-8.75)
+                    else:Z=min(Z,8.75)
+                if z<Z:cut.append([x,y,z,X,Y,Z,c])
+            boxes=cut
         cubes=[cube(b) for b in boxes]
+        if name in mobile_heads:cubes.extend(mobile_heads[name])
+        if hall:
+            j=stations.index(name)
+            for key,x,y,z,w,h,c,side,dist in halls.signs:
+                if section(x)!=j:continue
+                x-=origin[j]
+                u,v=(.039,w*.5) if side else (w*.5,.039)
+                cubes.append(cube([x-u,y-h*.5,z-v,x+u,y+h*.5,z+v,'102f4c'],key,['east','west'] if side else ['north','south']))
         bones=[{'name':'body','pivot':[0,0,0],'cubes':cubes}]
         animations={}
         def add(bone,items,pos):
@@ -152,13 +192,14 @@ def main():
         mesh=ids.setdefault(json.dumps(bones),name)
         identifier='geometry.h380.'+mesh
         if mesh==name:
-            desc={'identifier':identifier,'texture_width':512,'texture_height':256,
-                  'visible_bounds_width':32,'visible_bounds_height':68 if name=='pillar' else 20,
+            desc={'identifier':identifier,'texture_width':1024,'texture_height':512,
+                  'visible_bounds_width':236 if hall else 32,'visible_bounds_height':68 if name=='pillar' or hall else 20,
                   'visible_bounds_offset':[0,-26 if name=='pillar' else 0,0]}
             write('models/entity/'+mesh+'.geo.json',{'format_version':'1.12.0','minecraft:geometry':[
                 {'description':desc,'bones':bones}]})
         desc={'identifier':'h380:'+name,'materials':{'default':'entity_alphablend' if is_train or is_stop else 'entity_alphatest'},'textures':{'default':'textures/entity/rail'},
               'geometry':{'default':identifier},'render_controllers':['controller.render.h380']}
+        if name in mobile_heads:desc['textures']['default']='textures/entity/cab_'+name[0]
         if animations:
             anim_id='animation.h380.'+mesh
             animated[anim_id]={'loop':True,'bones':animations}

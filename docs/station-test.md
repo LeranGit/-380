@@ -1,6 +1,6 @@
 # 0.2.0-alpha.2 · 站台与车厢试验
 
-[安装说明](../README.md) · [照片对照](references.md) · [运行和区块加载算法](experiments.md)
+[新版桐城东站与步行实测](tongcheng.md) · [安装说明](../README.md) · [照片对照](references.md) · [运行和区块加载算法](experiments.md)
 
 ## 乘客实际走了哪一段
 

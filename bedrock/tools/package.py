@@ -26,7 +26,7 @@ def main():
     assert a['dependencies'][0]=={k:b['header'][k] for k in ['uuid','version']}
     assert (bp/a['modules'][1]['entry']).is_file()
     family={f'h380:{series}_{part}' for series in 'abcd' for part in ('head','coach','pantograph')}
-    family.update(['h380:deck','h380:pillar'])
+    family.update(['h380:deck','h380:pillar','h380:tc_track','h380:tc_hall','h380:tc_square'])
     family.update(f'h380:stop_{t}{i}' for t in 'ab' for i in range(1,9))
     animations=read(rp/'animations/doors.animation.json')['animations']
     check=set()
@@ -57,7 +57,7 @@ def main():
             entries.append((path.relative_to(d).as_posix(),path.read_bytes()))
         packs.append(('Harmony380-'+d.name+'.mcpack',archive(entries)))
     raw=archive(packs)
-    dest=BASE.parent/'downloads/Harmony380-Bedrock-0.2.0-alpha.2.mcaddon'
+    dest=BASE.parent/'downloads/Harmony380-Bedrock-0.3.0-alpha.3.mcaddon'
     dest.parent.mkdir(exist_ok=True)
     dest.write_bytes(raw)
     print(len(check),'entity pairs validated,',len(raw),'bytes',sha256(raw).hexdigest())

@@ -143,7 +143,7 @@ def leaf(gate,sign):
             strip(1.581,1.725,.397,1.615,2.011,.433,STEEL)
     return m
 
-def panels():
+def panels(terminal=False):
     path=os.environ.get('H380_FONT','/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc')
     font=lambda size:ImageFont.truetype(path,size,index=2)
     images={}
@@ -168,6 +168,9 @@ def panels():
         label('car'+str(i),[('%02d  车厢'%i,8,13)],64,17)
     label('one',[('1',13,25)],20,27)
     for j in range(10):label('n'+str(j),[(str(j),8,15)],12,17)
+    if terminal:
+        from terminal import art_labels
+        art_labels(label)
     return images
 
 def main():
@@ -178,7 +181,7 @@ def main():
         kit['door'+name]=leaf(False,s)
     (OUT/'fittings.json').write_text(json.dumps({'kit':kit},separators=(',',':'))+'\n')
     with (OUT/'letters.txt').open('w') as out:
-        for key,im in panels().items():
+        for key,im in panels(True).items():
             runs=[]
             for y in range(im.height):
                 start=-1

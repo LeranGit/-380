@@ -13,6 +13,7 @@ public final class RailSceneTest {
             visibleCalls++;
             return show;
         }
+        public boolean sector(double x,double y,double z,double r) {return show;}
         public void vertex(float x,float y,float z,int c) {
             if ((c >>> 24) == 0 || !Float.isFinite(x+y+z)
                     || Math.max(Math.abs(x),Math.abs(z))>350 || Math.abs(y)>400)
