@@ -185,7 +185,7 @@ public final class Harmony implements ModInitializer {
             switch(op){
                 case "hall","plaza"->{
                     check(Platform.terminal(player,world,op.equals("plaza")),"请靠近桐城东站，检查目标区域已加载且有足够净空");
-                    say(src,op.equals("plaza")?"桐城东站广场 · 从架空层进站，向左或向右乘扶梯，再沿站房回到二层正门":"桐城东站二层主厅 · 1 号检票口平进 1 站台，去 2 站台从厅内两侧横向上楼过天桥");
+                    say(src,op.equals("plaza")?"桐城东站广场 · 从架空层进站，向左或向右乘扶梯，再沿站房回到二层正门。出站口在面向站房时的一层左侧":"桐城东站二层主厅 · 1 号检票口平进 1 站台，去 2 站台从厅内两侧横向上楼过天桥");
                 }
                 case "exit"->{
                     check(Platform.exit(player,world),"请先在站台上站好，换到下方有实心地面的位置");
@@ -198,7 +198,7 @@ public final class Harmony implements ModInitializer {
                         if(Platform.visit(player,world,false,i)||Platform.visit(player,world,true,i)){placed=true;break;}
                     }
                     check(placed,"请靠近已加载的平直站台并检查上方是否有障碍");
-                    say(src,"已到站台 · 在绿灯亮起时走向车门自动入座，或输入 /h380 coach 2");
+                    say(src,"已到站台 · 绿灯时走向车门上车，或输入 /h380 coach 2。出站请沿绿色标牌下到一层");
                 }
                 case "board","coach"->{
                     check(prep==null || !prep.active(),"正在准备线路，完成后上车或用 cancel 结束");

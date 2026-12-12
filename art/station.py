@@ -163,7 +163,7 @@ def panels(terminal=False):
         images[key]=im.point(lambda v:255 if v>=104 else 0)
     for k,a,b in [('A','桐 城 东','Tongchengdong'),('B','安 庆 西','Anqingxi')]:
         label(k,[(a+' 站',12,22),(b+' Railway Station',31,10)],163,40)
-    label('exit',[('↑  出站口    Exit',11,16)],130,22)
+    label('exit',[('↓ 出站  1F   Exit',11,16)],130,22)
     label('brand',[('和 谐 号',11,20)],99,23)
     for series in 'ABCD':label('type'+series,[('CRH380'+series,8,14)],82,17)
     label('nextA',[('终到  桐城东',9,15)],100,19)

@@ -57,7 +57,7 @@ def main():
             entries.append((path.relative_to(d).as_posix(),path.read_bytes()))
         packs.append(('Harmony380-'+d.name+'.mcpack',archive(entries)))
     raw=archive(packs)
-    dest=BASE.parent/'downloads/Harmony380-Bedrock-0.6.0-alpha.6.mcaddon'
+    dest=BASE.parent/'downloads/Harmony380-Bedrock-0.6.1-alpha.7.mcaddon'
     dest.parent.mkdir(exist_ok=True)
     dest.write_bytes(raw)
     print(len(check),'entity pairs validated,',len(raw),'bytes',sha256(raw).hexdigest())

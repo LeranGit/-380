@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>桐城东站 · 0.6 ｜ 和谐号 CRH380A</title>
+<title>桐城东站 · 0.6.1 ｜ 和谐号 CRH380A</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#112e40;--muted:#4e6876;--paper:#f8faf9;--red:#b33623;font:15px Arial,"Noto Sans CJK SC","Microsoft Yahei",sans-serif;color:var(--ink)}
@@ -87,7 +87,7 @@ body.touring #tools,body.touring #tour,body.touring .knobs,body.touring footer{d
 </style>
 <header>
  <div class="brand"><svg class="logo" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 36 36"><path d="M2 8h32m-29 4h26M9 13v13m18-13v13M5 28h26M13 28l-5 5m15-5 5 5M14 17h8v7h-8z"/></svg>
- <div><h1>桐城东站</h1><small>HARMONY 380　/　0.6</small></div></div>
+ <div><h1>桐城东站</h1><small>HARMONY 380　/　0.6.1</small></div></div>
  <div id="tools" class="tools"><button id="roof">隐藏屋顶</button><button id="cut">水平剖切</button><button id="slice">纵剖</button></div>
 </header>
 <main>
@@ -112,10 +112,12 @@ const data=/*SCENE_DATA*/null;
 const $=q=>document.querySelector(q);
 // Each camera stores eye, focus, horizontal field of view and its supporting evidence.
 const views=[
-['站前全景',[238,43,0,80,-1.6,0],64,'front','广场在一层。进站可从两侧扶梯登上二层，落客路与候车主厅平齐。选择“扶梯平面”看两组梯道的走向。',['站房航拍与落客层','建成正立面','广场正面']],
+['一层左侧出站口',[125.4,-2.62,8.45,107,-1.06,8.45],90,'exit-front','站在一层广场面向站房，出站口在左侧，进站主入口居中。上方是二层落客路。选择“一层出站路线”查看两座站台到广场的走法。',['广场正面','站房航拍与落客层']],
+['一层出站路线',[132,128,0,59,-4,0],92,'exit-plan','绿线从两座站台的下行楼梯汇入一层地道，经闸机到达站房左侧的出站口。出口方位和楼层依据现场反馈，地道两处转弯为游戏内推定。',['广场正面','站场反向看站房','扶梯']],
+['站前全景',[238,43,0,80,-1.6,0],64,'front','面向站房，出站口在一层左侧。进站可从两侧扶梯登上二层，落客路与候车主厅平齐。选择“扶梯平面”看两组梯道的走向。',['站房航拍与落客层','建成正立面','广场正面']],
 ['扶梯平面',[72.1,71,0,72,1,0],81,'stairs-plan','面向进站方向，两组扶梯都沿站房左右展开。橙色从一层上到二层，蓝色从二层通往上层候车廊。箭头标出上行方向。',['站房航拍与落客层','侧楼梯和圆柱','扶梯']],
-['一层入口',[129,-1.93,.2,106,-2.45,0],89,'arrival','从广场进入高架落客路下方，往两侧找通向二层的扶梯。底层门洞与内部转角的尺寸按通行需要估算。',['广场正面','站房航拍与落客层']],
-['一层扶梯',[89.4,-2.78,26.8,89.4,2.5,39],80,'lower','进入左侧梯道，沿站房横向上到落客层。两侧通路左右对称。扶梯在模型中为固定台阶。',['站房航拍与落客层','建成正立面']],
+['一层入口',[129,-1.93,.2,106,-2.45,0],89,'arrival','一层主入口位于站房中部，进门后沿两侧扶梯到二层候车厅。左侧出站口单独通往广场。',['广场正面','站房航拍与落客层']],
+['一层扶梯',[89.4,-2.78,26.8,89.4,2.5,39],80,'lower','进入左侧梯道，沿站房横向上到落客层。左右两组进站扶梯对称。扶梯在模型中为固定台阶。',['站房航拍与落客层','建成正立面']],
 ['玻璃梯廊',[115,5.1,35,89,2.25,35],58,'shelter','从落客路外侧看白框玻璃梯廊。靠近站房中轴的一端低，往两翼逐渐升高。',['站房航拍与落客层','建成正立面']],
 ['进站大厅',[65.03,3.17,-.51,46,6.26,0],94,'lobby','从安检区望向挑空大厅。上层栏板下是电子屏，两侧按龙眠山、龙眠河主题绘制方块山水。',['挑空与二层栏杆','天花藻井','大厅施工','车站图集和公开尺度']],
 ['厅内扶梯',[58,3.2,7,51.7,4.8,22],72,'steps','过安检后向左看，宽步梯外侧有一部窄扶梯。上行后转向候车廊，通往 2 号检票口。',['扶梯','侧楼梯和圆柱','挑空与二层栏杆']],
@@ -129,8 +131,8 @@ const views=[
 ['站台黄线',[-18.98,2.8,-40.4,-17.91,1.8,-47],80,'tactile','2 站台沿轨道一侧保持开放。近看连续的黄色警示带、浅色边缘和地面标记。',['2 站台与天桥','站台与背立面局部']],
 ['黄线提示',[-19.04,2.82,-38.25,-17.42,1.13,-38.25],88,'mind-line','从候车一侧看 2 站台的地面提示。警示语与地标按游戏内的位置排布。',['2 站台与天桥']],
 ['广场题石',[177,-1.13,0,84,6.4,0],73,'plaza','题石从右向左读作“文都桐城”。前方是高架落客路，路下通向一层出入口。',['广场正面','站房航拍与落客层']],
-['二层平面',[43,96,0.02,43,1,0],89,'level','进二层主厅后，沿虚线可平层走到 1 站台。调低剖切高度可以看到轨道下方的出站通道。',['站房航拍与落客层','检票口 1','站场反向看站房']],
-['楼层纵剖',[52,28,126,48,4,0],68,'section','以站前广场为一层。二层主厅直通 1 站台，轨顶低于站台面。上层连廊跨过四股道。',['站房航拍与落客层','检票口 1','检票口 2','运营期天桥']],
+['二层平面',[43,96,0.02,43,1,0],89,'level','进二层主厅后，沿虚线可平层走到 1 站台。出站需下到一层，选择“一层出站路线”可查看地道走向。',['站房航拍与落客层','检票口 1','站场反向看站房']],
+['楼层纵剖',[52,28,126,48,4,0],68,'section','一层出站通道与广场平齐，出口位于站房左侧。二层主厅直通 1 站台，上层连廊跨过四股道。',['站房航拍与落客层','检票口 1','检票口 2','运营期天桥']],
 ['落客平台',[111,4.3,17,84,10,1],100,'porch','十根红柱围出九开间，中间七跨是玻璃幕墙。平雨棚覆盖主入口。',['建成正立面','外立面施工']],
 ['二层候车',[36.31,2.92,4.4,27.4,2.56,16.37],82,'seats','沿中轴两侧布置木色座椅和浅色扶手，中央留出通往 1 号检票口的通道。',['候车椅与墙面','检票口 1']],
 ['1 号检票口',[37,3.03,0,21,3.48,0],78,'gate1','主厅内平层检票。穿过银色闸机与站房后墙的门洞即可抵达 1 站台，门洞宽度按游戏通行估算。',['检票口 1','站台与背立面局部']],
@@ -141,7 +143,7 @@ const views=[
 ['天桥内侧',[14.46,10.35,1.5,-16,10.23,0],85,'inbridge','透过斜撑和玻璃可以看到下方股道。沿桥前行可到达 2 站台的下行楼梯。',['开通日的天桥','2 站台与天桥']],
 ['2 站台',[-18.64,2.76,-55,-19.65,3.23,-39],83,'platform2','站台雨棚下设分叉柱、悬挂时钟与站牌。靠线路一侧保留开放边缘。',['2 站台与天桥','站台与背立面局部']],
 ['1 站台',[4.78,2.86,-43,3.3,3.05,-30],81,'platform1','门位与八节车厢相对，地面有盲道和分色排队标识。游戏列车在 1 站台旁的 4 道运行。',['运营期天桥','站台与背立面局部','站场反向看站房']],
-['出站通道',[64,-2.75,-20,98,-2.5,-20],74,'exit','从两座站台下至一层，经闸机出站。出站通道长度、装饰和出口方位尚未核实。',['扶梯','电梯','广场正面']],
+['一层出站闸机',[64.3,-2.75,20,79,-2.85,20],70,'exit','两座站台的旅客下到一层，在这里通过出站闸机。沿通道直行即可到达站房左侧的广场出口。闸机数量和通道尺寸按游戏比例估算。',['扶梯','电梯','广场正面']],
 ['票务中心',[57,3.22,68.9,43.65,3.58,63.5],87,'ticket','三个人工窗口和三台自助售票机。票务中心暂置于面向大门的左翼。',['售票厅','自动售票机','人工窗口']],
 ['站场全貌',[-109,81,80,13,4.2,0],80,'yard','从远侧依次是 2 站台、3 道、Ⅰ 道、Ⅱ 道、4 道、1 站台和站房。站台缩至八节编组长度。',['站场反向看站房','站房航拍与落客层','运营期天桥']],
 ['无砟轨道',[-5.14,1.17,97.73,-4.45,-.21,92.91],91,'through','沿轨道看两排承轨台与连续钢轨。亮色为车轮走行带，轨腰保留棕褐色。',['合安高铁铺轨现场','承轨台近景','桥面板式结构']],
@@ -167,6 +169,9 @@ function controls(){
  shadowDirty=true;
  redraw();
 }
+function cutHeight(key){
+ return key==='exit-plan'?1.9:key==='stairs-plan'?14.4:8.7;
+}
 function choose(i){
  finish();
  id=(i+views.length)%views.length;
@@ -184,8 +189,8 @@ function choose(i){
    fallbackImage.src='data:image/jpeg;base64,'+data.posters[poster];
    fallbackImage.hidden=false;
  }
- cut=poster==='level'||poster==='stairs-plan';slice=poster==='section';roof=!cut;
- setRange(slice?.3:poster==='stairs-plan'?14.4:8.7);
+ cut=poster==='level'||poster==='stairs-plan'||poster==='exit-plan';slice=poster==='section';roof=!cut;
+ setRange(slice?.3:cutHeight(poster));
  controls();
 }
 views.forEach(([name])=>{
@@ -217,7 +222,7 @@ function setRange(v){
  const input=$('#level');
  input.min=slice?-101:-1;input.max=slice?101:33;input.value=v;
 }
-$('#cut').onclick=()=>{cut=!cut;slice=false;setRange(8.7);controls()};
+$('#cut').onclick=()=>{cut=!cut;slice=false;setRange(cutHeight(views[id][3]));controls()};
 $('#slice').onclick=()=>{slice=!slice;cut=false;setRange(.3);controls()};
 $('#level').oninput=controls;
 $('#prev').onclick=()=>choose(id-1);
@@ -239,7 +244,8 @@ function spread(){
  const ratio=canvas.clientWidth/canvas.clientHeight;
  const plan=!run&&views[id][3]==='stairs-plan';
  if(plan&&canvas.clientHeight<330&&ratio>1.55)return cam.spread*Math.max(1,ratio/1.64);
- if(!run&&ratio<1&&id===0)return cam.spread*.873;
+ if(!run&&views[id][3]==='exit-plan')return cam.spread*Math.max(.56,ratio/1.85);
+ if(!run&&ratio<1&&views[id][3]==='front')return cam.spread*.873;
  return cam.spread*Math.max(1,ratio/1.95);
 }
 function pan(dx,dy){
@@ -273,8 +279,9 @@ function overlay(eye,right,up,back,f){
  const svg=$('#annotations'),W=svg.clientWidth,H=svg.clientHeight;
  svg.replaceChildren();
  const key=views[id][3],plan=key==='stairs-plan';
- if(run||mode<0||!(key==='section'&&slice || (key==='level'||plan)&&cut))return;
- if(Math.abs(+$('#level').value-(slice?.3:plan?14.4:8.7))>1.8)return;
+ const exitPlan=key==='exit-plan'&&cut&&!slice,facade=key==='exit-front'&&!cut&&!slice;
+ if(run||mode<0||!(facade||exitPlan||key==='section'&&slice||(key==='level'||plan)&&cut))return;
+ if(!facade&&Math.abs(+$('#level').value-(slice?.3:cutHeight(key)))>(exitPlan?1:1.8))return;
  const compact=W<760||H<360,ht=compact?22:28;
  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
  function point(p){
@@ -285,7 +292,53 @@ function overlay(eye,right,up,back,f){
    return '<path d="'+d+'" stroke="'+c+'" fill="none" stroke-width="'+thick+'" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="'+dash+'"/>';
  }
  let art='';
- if(plan){
+ if(facade||exitPlan){
+   if(Math.abs(cam.az-Math.PI/2)>.42||Math.abs(cam.el-(facade?0:1.07))>.4)return;
+   const green='#006854',blue='#184f85';
+   function label(p,t,offsetX,offsetY,c=green){
+     const [x,y,depth]=point(p);
+     const r=t.length*(compact?5.7:6.6)+(compact?8:12);
+     if(depth<1||x<0||x>W||y<0||y>H)return;
+     const a=bound(x+offsetX,r+5,W-r-5),b=bound(y+offsetY,ht*.5+6,H-ht*.5-6);
+     const d='M'+x+' '+y+' L'+a+' '+b;
+     art+=line(d,'white',4)+line(d,c,1.8);
+     art+='<circle cx="'+x+'" cy="'+y+'" r="4" stroke="white" stroke-width="2" fill="'+c+'"/>';
+     art+='<rect x="'+(a-r)+'" y="'+(b-ht/2)+'" width="'+(2*r)+'" height="'+ht+'" rx="5" fill="'+c+'"/><text x="'+a+'" y="'+(b+ht*.17)+'">'+t+'</text>';
+   }
+   if(facade){
+     if(point([107,L,0])[0]-point([107,L,20])[0]<(compact?90:130))return;
+     const dy=bound(H*.16,36,88);
+     label([107,L+.32,20],'一层 · 出站口',0,dy);
+     label([107,L+.32,0],'一层 · 主入口',0,dy,blue);
+   }else{
+     // Coordinates follow the floor of the passage. The two bends are inferred.
+     const floor=(x,z)=>[x,L+.32,z];
+     const row=(...xz)=>xz.map(([x,z])=>point(floor(x,z)));
+     function trace(points){
+       if(points.some(p=>p[2]<1))return;
+       const path=points.map(([x,y],i)=>(i?'L':'M')+x+' '+y).join(' ');
+       art+=line(path,'white',compact?6:9)+line(path,green,compact?3:5);
+     }
+     function arrowhead(a,b){
+       const [[x,y,d],[X,Y,D]]=row(a,b);
+       if(Math.min(d,D)<1)return;
+       const angle=Math.atan2(Y-y,X-x),h=compact?8:13;
+       const wing=t=>[X-h*Math.cos(angle+t),Y-h*Math.sin(angle+t),D];
+       trace([wing(-.6),[X,Y,D],wing(.6)]);
+     }
+     trace(row([-21,-14],[-21,-20],[50,-20],[50,20],[112,20]));
+     trace(row([12.5,-14],[12.5,-20]));
+     arrowhead([12.5,-20],[36,-20]);
+     arrowhead([50,-20],[50,3]);
+     arrowhead([76,20],[112,20]);
+     const dx=compact?67:100;
+     label(floor(-21,-14),'2 站台下行',dx,-5);
+     label(floor(12.5,-14),'1 站台下行',dx,5);
+     label(floor(76,20),'出站闸机',-dx,0);
+     label(floor(107,20),'一层出站口',-dx,0);
+     label(floor(107,0),'一层主入口',dx,0,blue);
+   }
+ }else if(plan){
    function arrow(start,end,color){
      const [x,y,d]=point(start),[X,Y,D]=point(end);
      if(Math.min(d,D)<1)return;
@@ -383,13 +436,22 @@ function toTwo(s){
   [39.35,-21,U,4,90,-20],[43.45,-21,F,19.35,83,-7,'2 站台'],[44.55,-21,F,21.5,34,0],
   [45.45,-18.65,F,21.5,21,2],[47.2,-18.65,F,21.5,-75,0]];
 }
+function leavePlatform(i){
+ const x=i===1?12.5:-21;
+ const t=i===1?13.3:19.6;
+ return [
+  [0,x,F,0,-90,-6,i+' 站台'],[1.5,x,F,-5,-90,-23,'下行出站'],
+  [5.5,x,L,-16.35,-90,-7,'一层 · 出站通道'],[6.6,x,L,-20,-43,-1],[7.45,x+1.5,L,-20,0,0],
+  [t,46,L,-20,2,0],[t+1,50,L,-20,46,0,'一层 · 右转'],[t+2,50,L,-17,90,0],
+  [t+8.4,50,L,17,88,0,'一层 · 左转'],[t+9.4,50,L,20,44,0],[t+10.4,53,L,20,0,0],
+  [t+13.6,70,L,20,0,-1,'一层 · 出站闸机'],[t+16,81,L,20,0,0],[t+19.8,101,L,20,0,1,'一层 · 出站口'],
+  [t+21,107,L,20,0,1],[t+23,117,L,20,0,2,'一层 · 广场'],
+  [t+25.7,117,L,20,180,9,'回望一层出站口'],[t+27,117,L,20,180,9]];
+}
 const paths=[
- toOne(1),toOne(-1),toTwo(1),toTwo(-1),
- [[0,10,F,.1,0,2,'1 站台'],[1.4,12.5,F,0,-69,-3,'下行出站'],[2.7,12.5,F,-5,-90,-23],
-  [6.7,12.5,L,-16.35,-90,-7,'一层 · 出站通道'],[7.8,12.5,L,-20,-34,-1],[8.55,13.4,L,-20,0,0],
-  [18.9,71,L,-20,0,-1,'出站闸机'],[23.2,93,L,-20,0,1],[26.2,108,L,-20,1,0,'一层 · 广场'],[28,117,L,-20,40,1]]
+ toOne(1),toOne(-1),toTwo(1),toTwo(-1),leavePlatform(1),leavePlatform(2)
 ];
-const routeTitles=['广场经左梯到 1 站台','广场经右梯到 1 站台','主厅经左梯到 2 站台','主厅经右梯到 2 站台','从 1 站台下行出站'];
+const routeTitles=['广场经左梯到 1 站台','广场经右梯到 1 站台','主厅经左梯到 2 站台','主厅经右梯到 2 站台','从 1 站台下行出站','从 2 站台下行出站'];
 const walk=$('#walk'),seek=$('#seek'),pause=$('#pause'),menu=$('#routes');
 let run=null,ticket=0,speed=1;
 $('#pace').onclick=()=>{

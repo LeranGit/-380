@@ -2,12 +2,13 @@
 from terminal import F,L,U,AL,TEAL,WHITE,STONE,INK
 def base_and_platform(t):
     b=t.b
-    # Ground beside and below the station. Split across the through passage.
+    # Continuous L1 slab carries the two turns and the gate bank.
+    b(-26.65,L-.63,-102,83.7,L,102,'b5c6ce',True,255)
     for a,c in [(-102,-24),(-16,102)]:
-        b(-26.65,L-.63,a,83.7,L,c,'929d9e',True,255)
         for x,X,h in [(-26.48,-16.88,.52),(-16.85,1.8,-.91),(1.86,7.95,-.84),(7.95,18,.52),(18,83.7,.31)]:
             for z in range(-96,98,12):
                 if z<a or z>c or (x>=18 and abs(z)>78):continue
+                if x>=18 and 16<=z<=24:continue
                 if -17<=z<=-5 and (x==7.95 or x< -20):continue
                 for u in [x+2.21] if X-x<9 else [x+2.12,X-2.12]:
                     b(u-.53,L,z-.67,u+.53,h-.24,z+.67,'859099',True,213)
@@ -15,8 +16,8 @@ def base_and_platform(t):
                 b(x,h-.26,z-.83,X,h,z+.83,'a2acb3',False,183)
     # Elevated hall's retaining perimeter and abutments, open only at the lower passage.
     for z in (-79.26,79.26):b(18,L,z-.19,83.67,.31,z+.19,'8696a1',True,251)
-    for x in (18,83.46):
-        for a,c in [(-79.45,-24),(-16,79.45)]:
+    for x,centre in ((18,-20),(83.46,20)):
+        for a,c in [(-79.45,centre-4),(centre+4,79.45)]:
             b(x,L,a,x+.24,.31,c,'89959a',True,234)
             for y in (-3.91,-1.06,-.39):b(x-.06,y,a,x+.325,y+.091,c,STONE,False,135)
     for i in range(-96,101,4):
@@ -45,16 +46,5 @@ def base_and_platform(t):
         for a,c in ([(-26.5,18)] if side<0 else [(-26.5,-23.5),(-18.5,10),(15,18)]):
             b(a,U+.96,z-.142,c,U+1.05,z+.142,'637380',False,127)
             b(a,12.73,z-.142,c,12.79,z+.142,'dbe4e6',False,152)
-    # Framed exit vestibule, visible beneath the drop-off road.
-    for s in (-1,1):
-        z=-20+s*3.69
-        b(104.44,L,z-.14,107.32,.22,z+.14,'455563',True,168)
-        b(105.52,L,-20+2.96*s,105.89,-.74,-20+s*3.58,'5e7e8e',True,130)
-    b(106.91,-.96,-24.16,107.39,.19,-15.84,'184b4a',False,167)
-    t.label('return',107.415,-.393,-20,6.26,1.73,'f8fffe',1,116)
-    for x in (73,91):
-        for i in range(6):
-            z=-20+(i-2.5)*1.38
-            b(x-.78,L,z-.128,x+.78,L+.96,z+.128,AL,True,82)
-            b(x-.79,L+.96,z-.128,x+.79,L+1.02,z+.128,INK,False,82)
-            b(x-.791,L+1.022,z-.07,x-.52,L+1.033,z+.07,'4dee91',False,82)
+    from egress import portal
+    portal(t)

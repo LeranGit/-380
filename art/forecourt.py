@@ -106,7 +106,7 @@ def arcade(t):
             b(105.7,L,p-.32,106.65,.35,p+.32,'9dadb2',True,210)
             b(106.65,L,p-.27,106.73,.32,p+.27,'884731',False,189)
             b(105.34,-.46,p-.63,106.91,.25,p+.63,WHITE,False,168)
-        # Ceiling strips trace each turn. The exit to the square at -20
+        # Ceiling strips trace each turn. The exit to the square at +20
         # crosses this path and retains its own green sign and clear headroom.
         for k in (3,9,15,24,27):
             b(101.33,.09,s*(k-.15),103.81,.22,s*(k+.15),'fff9dd',False,92)
@@ -125,11 +125,9 @@ def arcade(t):
 
 def plaza(self):
     b=self.b
-    # Lower square. Keep the protected exit floor at z=-20 free of duplicate
-    # faces. The upper apron abuts the entrance without a step at x=83.7.
+    # From the arcade to the plaza there is no intermediate stair or kerb.
     b(107,L-.69,-112,177,L,112,'cdd4d3',True,255)
-    for a,c in [(-112,-24),(-16,112)]:
-        b(83.7,L-.69,a,107,L,c,'b5c6ce',True,255)
+    b(83.7,L-.69,-112,107,L,112,'b5c6ce',True,255)
     upper_apron(self)
     arcade(self)
     b(94,F,-79.5,105,F+.024,79.5,'485465',False,245)
@@ -173,7 +171,7 @@ def plaza(self):
             b(105.86,L,z-.29,106.63,.35,z+.29,'aeb2b2',True,197)
             b(105.71,-.83,z-.44,106.85,-.46,z+.44,STONE)
     self.rail(106.84,F,-79.42,106.84,79.42)
-    for a,c in ((-79.45,-24.1),(-15.95,79.45)):
+    for a,c in ((-79.45,15.95),(24.1,79.45)):
         b(106.46,-.58,a,106.98,.36,c,'687b88',False,214)
         for j in range(4):
             b(106.98,-.48+.218*j,a,107.07,-.389+.218*j,c,'e3e9eb',False,188)

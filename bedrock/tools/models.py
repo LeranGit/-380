@@ -103,6 +103,9 @@ def main():
     from wayfinding import panel_colors, STATES
     from hall import display_colors
     colors={**panel_colors(),**display_colors()}
+    # Put the new exit signs in the full-width strip with the hall labels.
+    egress={k: colors.pop(k) for k in list(colors) if k.startswith('tcout')}
+    egress['tcdown']=('ffffff','185645')
     signs={}
     skyline=[2]*506
     def pack(key,mask,fg,bg):
@@ -146,6 +149,7 @@ def main():
         fg='182636' if bg=='e9eff1' else 'fcffff'
         if key.startswith('tc'):
             bg='102f4c'
+            if key in egress:fg,bg=egress[key]
             if key=='tcroof':fg='db2233';bg='e0e9ec'
             if key=='tcwall':fg='b12722';bg='cb8541'
             if key=='tcins' or key.startswith('tcverse'):fg='ffce9d';bg='392827'

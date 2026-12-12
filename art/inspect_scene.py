@@ -34,7 +34,7 @@ def build(source, output, *, preview=False):
     cameras = page.split('const views=[', 1)[1].split('\n]', 1)[0]
     names = [line.split("'")[3] for line in cameras.splitlines() if line.startswith("['")]
     assert len(names) == len(set(names)) > 0, 'Duplicate or missing camera IDs'
-    posters = {} if preview else {name: encode((docs / 'east06' / (name+'.jpg')).read_bytes())
+    posters = {} if preview else {name: encode((docs / 'east061' / (name+'.jpg')).read_bytes())
                                    for name in names}
     payload = dict(refs=selected, model=encode(gzip.compress(model, 6, mtime=0)), posters=posters)
     output.write_text(page.replace('/*SCENE_DATA*/null', json.dumps(payload, ensure_ascii=False)), 'utf-8')

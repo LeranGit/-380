@@ -6,7 +6,7 @@
 
 ```sh
 python3 bedrock/tools/models.py
-java -cp build/verified/harmony380-0.6.0-alpha.6.jar bedrock/tools/Export.java bedrock/BP/scripts/timetable.js
+java -cp build/verified/harmony380-0.6.1-alpha.7.jar bedrock/tools/Export.java bedrock/BP/scripts/timetable.js
 npm --prefix bedrock install --ignore-scripts
 npm --prefix bedrock run typecheck
 node bedrock/tools/check.mjs

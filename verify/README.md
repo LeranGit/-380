@@ -6,7 +6,7 @@
 python3 verify/build.py
 ```
 
-Windows 安装了 Python 启动器时可用 `py -3 verify/build.py`。成功后打印 SHA-256 和文件位置，当前版本为 `build/verified/harmony380-0.6.0-alpha.6.jar`。每次构建以退出码为准，依赖下载失败不会覆盖此前的产物。
+Windows 安装了 Python 启动器时可用 `py -3 verify/build.py`。成功后打印 SHA-256 和文件位置，当前版本为 `build/verified/harmony380-0.6.1-alpha.7.jar`。每次构建以退出码为准，依赖下载失败不会覆盖此前的产物。
 
 ## 依赖和边界
 
@@ -44,7 +44,7 @@ python3 -B verify/compat.py --smoke
 
 ## 站内引导与碰撞
 
-构建完成后，在仓库根目录运行。前两条用对应游戏版本的碰撞计算检查四个方向的所有路径。第三条需要 Node.js、Pillow 和 downloads 中的两个安装包，核对查看器内的路点、站台信息、门位编号和基岩贴图边界。
+构建完成后，在仓库根目录运行。前两条用对应游戏版本的碰撞计算检查四个方向的所有路径。第三条需要 Node.js、Pillow 和 downloads 中的两个安装包，核对六条跟走路线、站台信息、门位编号和基岩贴图边界。另检查一层左侧出站口的高度和朝向、五条闸机通道的双向通行，以及旧门洞是否封闭。
 
 ```sh
 python3 -B verify/voxel_walk.py

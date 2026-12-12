@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "harmony380",
-  "version": "0.6.0-alpha.6",
+  "version": "0.6.1-alpha.7",
   "name": "Harmony 380 · 和谐号",
   "description": "A single-line CRH380 shuttle with arc-length tracking and predictive playback. Minecraft 1.21 and 1.21.1.",
   "environment": "*",

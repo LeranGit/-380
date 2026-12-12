@@ -55,12 +55,12 @@ def main():
     parser.add_argument('model', type=Path)
     parser.add_argument('html', nargs='?', type=Path)
     parser.add_argument('--only', nargs='+')
-    default = Path(__file__).resolve().parents[1] / 'docs' / 'east06'
+    default = Path(__file__).resolve().parents[1] / 'docs' / 'east061'
     parser.add_argument('--directory', type=Path, default=default)
     parser.add_argument('--width', type=int, default=1280)
     args = parser.parse_args()
     if args.html and args.directory != default:
-        parser.error('A full viewer uses posters in docs/east06. Omit --directory.')
+        parser.error('A full viewer uses posters in docs/east061. Omit --directory.')
     capture(args.model, args.directory, args.only, args.width)
     if args.html:
         build(args.model, args.html)

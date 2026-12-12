@@ -17,7 +17,7 @@ def art_labels(label):
        ('priority','重点旅客候车室',16,141),('baby','母婴候车室',16,108),('shop','便利店',16,80),
        ('info','综合服务台',15,104),('first','1 站台   请直行',16,140),('upper','2 站台   请走天桥',16,149),
        ('desk0','1  综合服务',16,103),('desk1','2  售票',16,103),('desk2','3  改签',16,103),
-       ('town','桐 城 东',17,95),('down','出站  ↓',17,89),('gateA','1 站台  ↓',16,96),('gateB','2 站台  ↓',16,96)]:
+       ('town','桐 城 东',17,95),('down','↓  出站  1F',17,109),('gateA','1 站台  ↓',16,96),('gateB','2 站台  ↓',16,96)]:
         label('tc'+key,[(txt,18,size)],w,36)
 
     from wayfinding import panel_labels
@@ -60,19 +60,8 @@ class Terminal:
                 b(p-.087*abs(dz),h-.19,q-.087*abs(dx),p+dx*.5+.087*abs(dz),h+.96,q+dz*.5+.087*abs(dx),'7795a4',True,92)
                 b(p-.11*abs(dz),h+.96,q-.11*abs(dx),p+dx*.5+.11*abs(dz),h+1.05,q+dz*.5+.11*abs(dx),INK,False,72)
     def subway(self):
-        b=self.b
-        # Lower concourse. The floor spans the full exit route under both tracks.
-        b(-26,L-.6,-24,107,L,-16,'b5c6ce',True,225)
-        for z in (-24,-16):
-            for x,X in ([(-26,101),(104.35,107)] if z==-24 else [(-26,-23.5),(-18.5,10),(15,101),(104.35,107)]):
-                b(x,L,z-.2,X,-.72,z+.2,'9dadb2',True,172)
-                b(x,-2.81,z-.23,X,-2.67,z+.23,TEAL,False,76)
-        self.wall(-25.9,-24,-16,L,-.72)
-        for x in range(19,107,7):b(x,-.98,-22,x+.24,-.84,-18,'fff9dd',False,75)
-        for x,X in [(-26,-23),(-19,10),(15,107)]:b(x,-.84,-24,X,-.72,-16,WHITE,True,180)
-        for x in (23,65,101):
-            b(x-.06,-1.92,-22,x+.06,-1.03,-18,'105143')
-            self.label('return',x-.07,-1.48,-20,3.77,.995,'ffffff',-1,48)
+        from egress import passage
+        passage(self)
     def back(self):
         b=self.b
         # Track side: white grid facade with rectangular windows below a terracotta clerestory.
@@ -127,7 +116,7 @@ class Terminal:
             self.label('lift',x+1.85,4.65,z,3.1,1.11)
         # Top and bottom of the square. Vertical supports under the elevated road.
         for z in range(-78,79,6):
-            if -26<z<-15:continue
+            if 15<z<26:continue
             b(99.3,L,z-.22,100.1,.51,z+.22,AL,True,146)
             b(99.14,.12,z-.49,100.22,.47,z+.49,WHITE,False,137)
         # Keep the bridge over the truss clear. Ribbed soffit and station platform clock.

@@ -11,9 +11,10 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'art'))
-from terminal import Terminal, F
+from terminal import Terminal, F, L
+from egress import EXIT_Z, GATES_X
 from station import panels
-from walk05 import read_solids, platform_one, walk
+from walk05 import read_solids, platform_one, walk, Blocked
 
 def check():
     assets = ROOT / 'src/main/resources/assets/harmony380'
@@ -41,7 +42,29 @@ def check():
     paths = json.loads(subprocess.check_output(['node','-e',code+'\nconsole.log(JSON.stringify(paths))']))
     solids = read_solids(t.encode())+list(platform_one())
     count=0
-    assert len(paths)==5
+    assert len(paths)==6
+    # Look into the station from the square (-X). Camera-left is +Z.
+    assert signs['tcoutMain']==1 and signs['tcdown']==2
+    _,x,y,z,w,h,_,side,_=next(v for v in t.signs if v[0]=='tcoutMain')
+    assert x>=107 and side==1 and z==EXIT_Z and z-w/2>0
+    assert L+1.8<y-h/2<y+h/2<F
+    for start,path in zip((12.5,-21),paths[-2:]):
+        assert path[0][1:4]==[start,F,0]
+        assert all(p[2]==L for p in path[3:])
+        assert path[-1][1]>107 and path[-1][3]==z
+    for i in range(-2,3):
+        lane=[(x,L,z+i*1.38) for x in (70,80)]
+        for coords in (lane,lane[::-1]):
+            _,step=walk(solids,coords)
+            assert step<.00001
+    for offset in (-3,0,3):
+        try:
+            walk(solids,[(109,L,-z+offset),(105,L,-z+offset)])
+        except Blocked as exc:
+            assert 'Collision' in str(exc)
+        else:
+            raise AssertionError('The former right-hand exit still opens')
+    print('Left 1F portal, five level lanes in both directions and sealed old opening PASS')
     for path in paths:
         assert all(b[0]>a[0] for a,b in zip(path,path[1:]))
         n,rise=walk(solids,[tuple(v[1:4]) for v in path])

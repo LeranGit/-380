@@ -125,7 +125,7 @@ def routes():
                 (93,F,side*46),(93,F,0),(84,F,0),hall]
         yield f'Plaza to main hall, side {side}',points
         yield f'Forecourt return, side {side}',points[::-1]
-    yield 'Lower exit to spawn',[(111,L,-20),(167,L,-20),(167,L,6)]
+    yield 'Lower exit to spawn',[(111,L,20),(167,L,20),(167,L,6)]
     yield 'Level gate 1 to P1',[hall,(24,F,0),(18,F,0),(12.5,F,0),(4.5,F,0)]
     for sign in (-1,1):
         a=47*sign
@@ -140,7 +140,7 @@ def routes():
             yield f'Gallery return via x={x} side={sign}',pts[::-1]
     for i,(x,bypass) in enumerate([(12.5,8.96),(-21,-25)],1):
         yield f'Bridge to P{i}',[(17,U,0),(x,U,0),(x,F,21),(bypass,F,21),(bypass,F,0),(x,F,0)]
-        yield f'P{i} to plaza',[(x,F,0),(x,L,-20),(107,L,-20),(111,L,-20)]
+        yield f'P{i} to plaza',[(x,F,0),(x,L,-20),(50,L,-20),(50,L,20),(107,L,20),(117,L,20)]
 
 
 def check(t=None,payload=None):

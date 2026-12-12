@@ -13,6 +13,10 @@ FLOOR='1662ad'
 # Name -> lines, pixel width/height, lettering, substrate. Retain the same
 # typography and colours on a flat Bedrock texture or a geometric mesh.
 PANELS={
+    'outMain':([('1F   出站口   Exit',17,26)],218,35,WHITE,'105143'),
+    'outAhead':([('↑  出站  Exit',11,19)],114,24,WHITE,'105143'),
+    'outRight':([('出站  Exit  →',11,19)],114,24,WHITE,'105143'),
+    'outLeft':([('←  出站  Exit',11,19)],114,24,WHITE,'105143'),
     'Name':([('桐 城 东 站',15,27),('Tongchengdong Railway Station',37,10)],164,46,WHITE,DARK),
     'P1':([('1',22,42)],36,46,WHITE,BLUE),
     'P2':([('2',22,42)],36,46,WHITE,BLUE),
