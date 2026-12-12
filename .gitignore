@@ -1,0 +1,9 @@
+**/build/
+**/__pycache__/
+node_modules/
+*.pyc
+*.class
+*.log
+*.mp4
+.DS_Store
+.idea/

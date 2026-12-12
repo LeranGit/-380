@@ -1,0 +1,5 @@
+zones,trains,build_one_us,shared_ns_per_fleet_tick,shared_p10_ns,shared_p90_ns,eight_clocks_ns_per_fleet_tick,ratio
+1,1,45.72,39,38,44,230,5.90
+1,64,59.37,3212,3005,3517,21947,6.83
+64,64,37.26,2786,2511,4096,16167,5.80
+512,256,238.51,14558,14191,17152,66428,4.56

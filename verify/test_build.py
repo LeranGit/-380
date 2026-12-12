@@ -1,0 +1,69 @@
+"""Offline tests of the packaging logic. No Minecraft or Fabric runtime is simulated."""
+import hashlib
+from pathlib import Path
+import json
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
+
+import build
+
+
+class TestBuild(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory(prefix="test harmony ")
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.work = self.root / "fixture"
+        self.work.mkdir()
+
+    def write(self, path, content):
+        target = self.root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+
+    def test_cache(self):
+        digest = hashlib.sha256(b"verified").hexdigest()
+        with patch.object(build, "CACHE", self.work), patch.object(build, "get") as get:
+            get.return_value = b"wrong"
+            with self.assertRaises(ValueError):
+                build.artifact("https://example.com/dummy", digest)
+            get.return_value = b"verified"
+            item = build.artifact("https://example.com/dummy", digest)
+            item.write_bytes(b"corrupt")
+            self.assertEqual(build.artifact("https://example.com/dummy", digest).read_bytes(), b"verified")
+            get.reset_mock()
+            build.artifact("https://example.com/dummy", digest)
+            get.assert_not_called()
+
+    def test_sources_and_package(self):
+        # Only the five production roots may be visible. Bad stub/test files trip javac if included.
+        for i, module in enumerate(build.MODULES):
+            self.write(f"{module}/src/main/java/rail380/M{i}.java", f"package rail380; public class M{i} {{}}")
+            self.write(f"{module}/stubs/net/Bad.java", "not valid Java")
+            self.write(f"{module}/src/test/java/Bad.java", "not valid Java")
+        self.write("art/models.json", "{}")
+        self.write("src/main/resources/fabric.mod.json", json.dumps(dict(
+            id="harmony380", version="0.0-fixture",
+            entrypoints={"main": ["rail380.M0"], "client": ["rail380.M1"]})))
+        dep = self.work / "lib.jar"
+        with ZipFile(dep, "w") as jar:
+            jar.writestr("META-INF/jars/dummy.jar", b"embedded")
+            jar.writestr("ignored", b"")
+        modules = build.embedded(dep, self.work)
+        self.assertEqual([p.read_bytes() for p in modules], [b"embedded"])
+        classes = build.compile_mod(self.root, self.work, [dep])
+        jar = build.package_mod(self.root, classes)
+        first = jar.read_bytes()
+        with ZipFile(jar) as output:
+            self.assertEqual(set(output.namelist()), {
+                "fabric.mod.json", "assets/harmony380/models.json", *(f"rail380/M{i}.class" for i in range(5))})
+        self.assertEqual(build.package_mod(self.root, classes).read_bytes(), first)
+        self.write("fixture/classes/net/minecraft/stub.class", "stub")
+        with self.assertRaises(ValueError):
+            build.package_mod(self.root, classes)
+
+
+if __name__ == "__main__":
+    unittest.main()

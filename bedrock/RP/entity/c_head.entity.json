@@ -1,0 +1,1 @@
+{"format_version":"1.10.0","minecraft:client_entity":{"description":{"identifier":"h380:c_head","materials":{"default":"entity_alphatest"},"textures":{"default":"textures/entity/rail"},"geometry":{"default":"geometry.h380.c_head"},"render_controllers":["controller.render.h380"]}}}

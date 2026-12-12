@@ -1,0 +1,54 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "和谐号 CRH380 · 行为包",
+    "description": "八辆编组、自动运行与沿线高架。配合 Harmony380 资源包使用。",
+    "uuid": "b2b6f6a7-12d8-4555-9001-f0a9dec1f513",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      90
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "14bcfeca-8bea-4902-82a7-24dce9d22647",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "784334fd-1157-4ad1-9108-cd272e18d647",
+      "version": [
+        0,
+        1,
+        0
+      ],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "6e6af24b-67eb-41b0-b093-a3ac45c7b12f",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.0.0"
+    }
+  ]
+}

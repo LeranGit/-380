@@ -1,0 +1,50 @@
+package rail380.client;
+
+import java.util.function.Supplier;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.class_1921;
+import net.minecraft.class_238;
+import rail380.geometry.Route;
+
+/** Fabric 1.21.1 production (intermediary) entry point. The CPU geometry has no Minecraft dependencies. */
+public final class RailRenderer {
+    private RailRenderer() {}
+
+    /** nose is measured in the original route coordinates even during the return trip. */
+    public record Frame(Route route, double nose, boolean reverse, String variant, boolean inCab, boolean rearSeat) {
+        public Frame(Route route, double nose, boolean reverse, String variant) {
+            this(route, nose, reverse, variant, false, false);
+        }
+        public Frame(Route route, double nose, boolean reverse, String variant, boolean inCab) {
+            this(route, nose, reverse, variant, inCab, false);
+        }
+    }
+
+    public static void install(Supplier<Frame> supplier) {
+        RailScene scene = new RailScene();
+        WorldRenderEvents.AFTER_ENTITIES.register(context -> {
+            Frame frame = supplier.get();
+            if (frame == null) {
+                scene.clear();
+                return;
+            }
+            var stack = context.matrixStack();
+            var consumers = context.consumers();
+            if (stack == null || consumers == null) return;
+            var camera = context.camera();
+            var pos = camera.method_19326(); // Camera.getPos
+            var frustum = context.frustum();
+            var entry = stack.method_23760(); // MatrixStack.peek: same view transform as block entities
+            var buffer = consumers.getBuffer(class_1921.method_49042()); // RenderLayer.getDebugQuads, POSITION_COLOR
+            scene.draw(frame, pos.field_1352, pos.field_1351, pos.field_1350, !camera.method_19333(),
+                new RailScene.Output() {
+                    @Override public boolean visible(double x, double y, double z, double r, double below) {
+                        return frustum == null || frustum.method_23093(new class_238(x-r, y-below, z-r, x+r, y+r, z+r));
+                    }
+                    @Override public void vertex(float x, float y, float z, int argb) {
+                        buffer.method_56824(entry, x, y, z).method_39415(argb);
+                    }
+                });
+        });
+    }
+}

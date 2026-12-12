@@ -1,0 +1,1 @@
+{"format_version":"1.10.0","minecraft:client_entity":{"description":{"identifier":"h380:d_coach","materials":{"default":"entity_alphatest"},"textures":{"default":"textures/entity/rail"},"geometry":{"default":"geometry.h380.d_coach"},"render_controllers":["controller.render.h380"]}}}

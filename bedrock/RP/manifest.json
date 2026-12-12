@@ -1,0 +1,11 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "和谐号 CRH380 · 资源包",
+    "description": "Harmony 380 · 四款动车组、高架轨道及接触网",
+    "uuid": "6e6af24b-67eb-41b0-b093-a3ac45c7b12f",
+    "version": [0,1,0],
+    "min_engine_version": [1,21,90]
+  },
+  "modules": [{"type":"resources","uuid":"c18bf037-6d44-4497-ab4e-33c40f880f6e","version":[0,1,0]}]
+}

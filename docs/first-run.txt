@@ -1,0 +1,53 @@
+[06:56:02] [main/INFO]: Loading Minecraft 1.21.1 with Fabric Loader 0.16.14
+- fabric-api 0.116.4+1.21.1
+- harmony380 0.1.0-alpha.1
+[06:56:22] [Render thread/INFO]: [System] [CHAT] 已入座。潜行或 /h380 leave 下车，非创造乘客途中离座将送回上车点。
+[06:56:23] [Render thread/INFO]: [System] [CHAT] CRH380A  B→A  停站 12s  0.0 km/h  余 0 m  ×16  ·  活跃预取票 5
+WORLD 100 null XYZ -29.50 116.93 42.35 yaw -180.0 pitch 0.0
+[06:56:29] [Render thread/INFO]: [System] [CHAT] CRH380A  B→A  停站 6s  0.0 km/h  余 0 m  ×16  ·  活跃预取票 5
+WORLD 200 null XYZ -29.50 116.93 42.35 yaw -180.0 pitch 0.0
+[06:56:32] [Render thread/INFO]: [System] [CHAT] CRH380A  B→A  停站 3s  0.0 km/h  余 0 m  ×16  ·  活跃预取票 5
+WORLD 300 null XYZ -29.50 116.93 37.24 yaw -180.0 pitch 0.0
+[06:56:37] [Render thread/INFO]: [System] [CHAT] CRH380A  A→B  运行  56.0 km/h  余 7983 m  ×16  ·  活跃预取票 6
+WORLD 400 null XYZ -29.50 116.93 -90.43 yaw -180.0 pitch 0.0
+[06:56:45] [Render thread/INFO]: [System] [CHAT] CRH380A  A→B  运行  224.2 km/h  余 7656 m  ×16  ·  活跃预取票 10
+WORLD 500 null XYZ -29.50 116.93 -367.70 yaw -180.0 pitch 0.0
+[06:56:46] [Render thread/INFO]: [System] [CHAT] CRH380A  A→B  运行  238.0 km/h  余 7588 m  ×16  ·  活跃预取票 11
+WORLD 600 null XYZ -29.50 116.93 -735.11 yaw -180.0 pitch 0.0
+[06:56:53] [Render thread/INFO]: [System] [CHAT] CRH380A  A→B  运行  301.2 km/h  余 7057 m  ×16  ·  活跃预取票 11
+WORLD 700 null XYZ -29.50 116.93 -1157.24 yaw -180.0 pitch 0.0
+WORLD 800 null XYZ -29.50 116.93 -1345.84 yaw -180.0 pitch 0.0
+[06:57:01] [Render thread/INFO]: [System] [CHAT] CRH380A  A→B  运行  328.0 km/h  余 6610 m  ×16  ·  活跃预取票 24
+WORLD 900 null XYZ -29.50 116.93 -1710.58 yaw -180.0 pitch 0.0
+[06:57:09] [Render thread/INFO]: [System] [CHAT] CRH380A  A→B  运行  349.0 km/h  余 6002 m  ×16  ·  活跃预取票 24
+WORLD 1000 null XYZ -29.50 116.93 -2148.82 yaw -180.0 pitch 0.0
+WORLD 1100 null XYZ -29.50 116.93 -2557.75 yaw -180.0 pitch 0.0
+[06:57:17] [Render thread/INFO]: [System] [CHAT] CRH380A  A→B  等待前方区块  0.0 km/h  余 5320 m  ×16  ·  活跃预取票 24
+WORLD 1200 null XYZ -29.50 116.93 -2961.96 yaw -180.0 pitch 0.0
+[06:57:25] [Render thread/INFO]: [System] [CHAT] CRH380A  A→B  运行  368.3 km/h  余 4771 m  ×16  ·  活跃预取票 24
+WORLD 1300 null XYZ -29.50 116.93 -3287.10 yaw -180.0 pitch 0.0
+WORLD 1400 null XYZ -29.50 116.93 -3558.15 yaw -180.0 pitch 0.0
+[06:57:33] [Render thread/INFO]: [System] [CHAT] CRH380A  A→B  等待前方区块  0.0 km/h  余 4262 m  ×16  ·  活跃预取票 24
+WORLD 1500 null XYZ -29.50 116.93 -3918.24 yaw -180.0 pitch 0.0
+WORLD 1600 null XYZ -29.50 116.93 -4290.67 yaw -180.0 pitch 0.0
+[06:57:41] [Render thread/INFO]: [System] [CHAT] CRH380A  A→B  运行  374.8 km/h  余 3666 m  ×16  ·  活跃预取票 24
+WORLD 1700 null XYZ -29.50 116.93 -4632.09 yaw -180.0 pitch 0.0
+[06:57:49] [Render thread/INFO]: [System] [CHAT] CRH380A  A→B  运行  377.0 km/h  余 3091 m  ×16  ·  活跃预取票 24
+WORLD 1800 null XYZ -29.50 116.93 -4955.22 yaw -180.0 pitch 0.0
+WORLD 1900 null XYZ -29.50 116.93 -5351.24 yaw -180.0 pitch 0.0
+[06:57:57] [Render thread/INFO]: [System] [CHAT] CRH380A  A→B  运行  379.1 km/h  余 2509 m  ×16  ·  活跃预取票 24
+WORLD 2000 null XYZ -29.50 116.93 -5769.02 yaw -180.0 pitch 0.0
+[06:58:05] [Render thread/INFO]: [System] [CHAT] CRH380A  A→B  运行  380.0 km/h  余 1860 m  ×16  ·  活跃预取票 24
+WORLD 2100 null XYZ -29.50 116.93 -6155.97 yaw -180.0 pitch 0.0
+WORLD 2200 null XYZ -29.50 116.93 -6517.06 yaw -180.0 pitch 0.0
+[06:58:13] [Render thread/INFO]: [System] [CHAT] CRH380A  A→B  等待前方区块  0.0 km/h  余 1369 m  ×16  ·  活跃预取票 24
+WORLD 2300 null XYZ -29.50 116.93 -6877.57 yaw -180.0 pitch 0.0
+WORLD 2400 null XYZ -29.50 116.93 -7241.72 yaw -180.0 pitch 0.0
+[06:58:21] [Render thread/INFO]: [System] [CHAT] CRH380A  A→B  运行  380.0 km/h  余 714 m  ×16  ·  活跃预取票 24
+WORLD 2500 null XYZ -29.50 116.93 -7660.78 yaw -180.0 pitch 0.0
+[06:58:30] [Render thread/INFO]: [System] [CHAT] CRH380A  A→B  运行  260.2 km/h  余 244 m  ×16  ·  活跃预取票 17
+[06:58:30] [Server thread/WARN]: Can't keep up! Is the server overloaded? Running 3616ms or 72 ticks behind
+WORLD 2600 null XYZ -29.50 116.93 -7757.44 yaw -180.0 pitch 0.0
+WORLD 2700 null XYZ -29.50 116.93 -7951.79 yaw -180.0 pitch 0.0
+[06:58:37] [Render thread/INFO]: [System] [CHAT] CRH380A  A→B  运行  2.1 km/h  余 0 m  ×16  ·  活跃预取票 1
+[06:58:37] [Render thread/INFO]: [System] [CHAT] 已下车
