@@ -165,6 +165,7 @@ final class RailScene {
             if(end==0 && (i==3||i==4)){
                 var kit=stock.kit.get("bay");
                 for(var p:d>91*91?kit.far():kit.near()){
+                    if(i==3 && p.y1()<0 && p.z0()<0)continue; // No support column inside the lower exit.
                     if(p.x0()>7.72 && p.y0()<2.32){
                         double a=i==4?Math.max(-8.75,p.z0()):p.z0();
                         double u=i==3?Math.min(8.75,p.z1()):p.z1();
@@ -292,7 +293,28 @@ final class RailScene {
         if(cameraX<x){double t=z;z=Z;Z=t;}
         point(x,y,Z,c);point(x,y,z,c);point(x,Y,z,c);point(x,Y,Z,c);
     }
+    private double distanceToTerminal(){
+        double x=eyeX-terminal.x,z=eyeZ-terminal.z;
+        return x*x+z*z;
+    }
     private void glazing(Frame frame){
+        if(terminal!=null && distanceToTerminal()<330*330){
+            local(terminal);
+            for(var p:Terminal.EAST.glazing){
+                double x=cameraX-Math.clamp(cameraX,p.x(),p.X()),y=cameraY-Math.clamp(cameraY,p.y(),p.Y());
+                double z=cameraZ-Math.clamp(cameraZ,p.z(),p.Z());
+                if(x*x+y*y+z*z>p.range()*p.range())continue;
+                int color=0x66000000 | (p.rgb()&0xffffff);
+                if(p.X()-p.x()<p.Z()-p.z()){
+                    pane((p.x()+p.X())*.5,p.y(),p.z(),p.Y(),p.Z(),color);
+                }else{
+                    double mid=(p.z()+p.Z())*.5;
+                    double a=cameraZ>mid?p.x():p.X(),b=cameraZ>mid?p.X():p.x();
+                    point(a,p.y(),mid,color);point(b,p.y(),mid,color);
+                    point(b,p.Y(),mid,color);point(a,p.Y(),mid,color);
+                }
+            }
+        }
         if(platforms)for(int e=0;e<2;e++)for(int i=0;i<8;i++){
             var b=bays[e][i];
             if(!windowBays[e][i])continue;
@@ -434,8 +456,11 @@ final class RailScene {
             }
             // Pier, catenary mast, insulator and cantilever. Fixed to the world, not the train.
             local(new Basis(mid, false, true));
-            box(-1.88,-2.08,-1.43, 1.88,-1.22,1.43,0x8996a0);
-            box(-1.19,-80,-1.1,1.19,-2.08,1.1,0xa4aeb6);
+            // The first station has its own spans over the pedestrian passage (s = 78..86).
+            if(!platforms || (start+end)*.5<76 || (start+end)*.5>88){
+                box(-1.88,-2.08,-1.43, 1.88,-1.22,1.43,0x8996a0);
+                box(-1.19,-80,-1.1,1.19,-2.08,1.1,0xa4aeb6);
+            }
             box(-2.43,-.70,-.13,-2.17,6.82,.13,0x657786);
             box(-2.31,6.18,-.09,.39,6.34,.09,0x53636c);
             box(-.07,5.61,-.08,.07,6.19,.08,0x475868);

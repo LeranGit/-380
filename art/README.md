@@ -12,7 +12,9 @@ python3 art/track.py
 python3 art/nose.py
 python3 art/check.py
 python3 art/preview.py
+mkdir -p build
 python3 art/export.py build/TongchengEast-380.glb
+python3 art/inspect_scene.py build/TongchengEast-380.glb build/TongchengEast-3D.html
 bash client/tools/tour.sh
 bash client/tools/track-film.sh
 ```
@@ -27,4 +29,4 @@ nose.py 按系列指定纵剖面控制点。对宽度、顶部、肩线、底端
 
 ## 桐城东
 
-terminal.py 与 station.py 分别负责站房、站场和活动门。Java 从压缩资源读取可见范围、颜色、标识和碰撞标记，按 20 格网格分组做视锥剔除。所有标识均由离线字形烘焙生成。近似尺寸、资料出处和验证过程见[桐城东站记录](../docs/tongcheng.md)。
+terminal.py 调用 forecourt.py、facade.py、hall.py 和 levels.py 组织站前广场、外立面、室内与高架底部。station.py 负责站台组件、屏蔽门与标识。Java 从压缩资源读取可见范围、颜色、标识和碰撞标记，按 20 格网格分组做视锥剔除。所有标识均由离线字形烘焙生成。近似尺寸、资料出处和验证过程见[桐城东站记录](../docs/tongcheng-05.md)。

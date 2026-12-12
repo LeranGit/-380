@@ -22,7 +22,7 @@ def build(source, output):
     assert len(scene['nodes']) == 16
     docs = root / 'docs'
     links = {}
-    for name in ['tongcheng.md', 'track.md', 'references.md']:
+    for name in ['tongcheng.md', 'tongcheng-05.md', 'track.md', 'references.md']:
         s = (docs / name).read_text('utf-8')
         links.update(re.findall(r'\[([^\]]+)\]\((https?://[^)]+)\)', s))
     links['客室座席'] = re.search(r'三联座、靠背和扶手.*?\[照片\]\((.*?)\)', s)[1]
@@ -30,11 +30,9 @@ def build(source, output):
     selected = {k: v for k, v in links.items() if repr(k) in page}
     for values in re.findall(r",(\['[^\[\]]+?'\])\]", page):
         assert all(k in selected for k in re.findall(r"'([^']+)'", values))
-    posters = {p.stem: encode(p.read_bytes()) for p in
-               [*(docs / 'east').glob('v*.png'), docs/'views/view1.png',
-                docs/'views/view3.png', docs/'east/nose-game.png']}
-    posters.update({f.stem:encode(f.read_bytes()) for f in (docs/'track').glob('*.jpg')
-                    if f.stem in ('through','close','low')})
+    posters = {p.stem: encode(p.read_bytes()) for p in (docs / 'east05').glob('*.jpg')}
+    cameras = page.split('const views=[', 1)[1].split('\n]', 1)[0]
+    assert set(posters) == {line.split("'")[3] for line in cameras.splitlines() if line.startswith("['")}
     payload = dict(refs=selected, model=encode(gzip.compress(model, 6, mtime=0)), posters=posters)
     output.write_text(page.replace('/*SCENE_DATA*/null', json.dumps(payload, ensure_ascii=False)), 'utf-8')
     print(output, output.stat().st_size, 'bytes')

@@ -75,7 +75,7 @@ def main():
     for end in 'ab':
         for i in range(1,9):
             models[f'stop_{end}{i}']=kit['low' if i==8 else 'high' if i==1 else 'bay']
-    from terminal import Terminal
+    from terminal import Terminal, GLAZING
     from skin import mobile
     halls=Terminal()
     # Split the hall into three independently streamed sections.
@@ -104,7 +104,9 @@ def main():
         w,h=mask.size
         if key.startswith('tc'):
             if key=='tcroof':x,y=6,257
-            if x+w>=510:x=6;y+=39
+            if key.startswith('tcverse'):
+                x,y=(956 if key.endswith('L') else 986),260
+            elif x+w>=949:x=6;y+=39
             assert y+h<510
         else:
             if x+w>=510:y+=43;x=132
@@ -115,8 +117,9 @@ def main():
         if key.startswith('tc'):
             bg='102f4c'
             if key=='tcroof':fg='db2233';bg='e0e9ec'
-            if key=='tcwall':fg='38251a';bg='cb8541'
-            if key=='tcins':fg='ffce9d';bg='392827'
+            if key=='tcwall':fg='b12722';bg='cb8541'
+            if key=='tcins' or key.startswith('tcverse'):fg='ffce9d';bg='392827'
+            if key=='tcscreen':fg='55ef83';bg='131e29'
         img.paste('#'+bg,(x-1,y-1,x+w+1,y+h+1))
         img.paste('#'+fg,(x,y,x+w,y+h),mask)
         signs[key]={'uv':[x,y],'uv_size':[w,h]}
@@ -167,12 +170,14 @@ def main():
         if name in ['stop_a4','stop_a5']:
             cut=[]
             for x,y,z,X,Y,Z,c in boxes:
+                if name=='stop_a5' and Y<0 and z<0:continue
                 if x>7.72 and y<2.32:
                     if name=='stop_a4':z=max(z,-8.75)
                     else:Z=min(Z,8.75)
                 if z<Z:cut.append([x,y,z,X,Y,Z,c])
             boxes=cut
-        cubes=[cube(b) for b in boxes]
+        cubes=[cube(b,'glass',['north','south','east','west','up','down'])
+               if hall and b[-1] in GLAZING else cube(b) for b in boxes]
         road=name in ('deck','pillar','tc_track')
         if name in ('deck','pillar'):
             way(cubes,cube,0,-4,8,True)
@@ -247,7 +252,7 @@ def main():
                   'visible_bounds_offset':[0,-26 if name=='pillar' else 0,0]}
             write('models/entity/'+mesh+'.geo.json',{'format_version':'1.12.0','minecraft:geometry':[
                 {'description':desc,'bones':bones}]})
-        desc={'identifier':'h380:'+name,'materials':{'default':'entity_alphablend' if is_train or is_stop else 'entity_alphatest'},'textures':{'default':'textures/entity/rail'},
+        desc={'identifier':'h380:'+name,'materials':{'default':'entity_alphablend' if is_train or is_stop or hall else 'entity_alphatest'},'textures':{'default':'textures/entity/rail'},
               'geometry':{'default':identifier},'render_controllers':['controller.render.h380']}
         if road:desc['textures']['default']='textures/entity/track'
         if name in mobile_heads:desc['textures']['default']='textures/entity/cab_'+name[0]

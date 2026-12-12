@@ -68,30 +68,9 @@ if __name__=='__main__':
     t=Terminal()
     assert (ASSETS/'terminal.bin').read_bytes()==t.encode()
     solids=[b[:6] for b in t.boxes if b[7]]
-    assert len(t.boxes)<6800 and len(solids)<1350
+    assert len(t.boxes)<=16000 and len(t.signs)<=300
     assert all(.001<min(X-x,Y-y,Z-z) for x,y,z,X,Y,Z in solids)
     names={s.split()[0] for s in (ASSETS/'letters.txt').read_text().splitlines()}
     assert all(sign[0] in names for sign in t.signs)
-    # Sweep a standing player's width and head clearance over the stairs and landings.
-    def walk(points):
-        floor=points[0][1]
-        steps=0
-        for a,b in zip(points,points[1:]):
-            count=max(1,round(10*max(abs(a[0]-b[0]),abs(a[2]-b[2]))))
-            for i in range(count+1):
-                x,z=[a[j]+(b[j]-a[j])*i/count for j in (0,2)]
-                blocks=[(lo,hi) for u,lo,v,U,hi,V in solids if u<x+.299 and U>x-.299 and v<z+.299 and V>z-.299]
-                candidates=[hi for lo,hi in blocks if floor-.55<=hi<=floor+.55]
-                assert candidates,(x,floor,z,'no support')
-                floor=max(candidates)
-                assert not any(lo<floor+1.8 and hi>floor+.001 for lo,hi in blocks),(x,floor,z,'obstruction')
-                steps+=1
-            assert abs(floor-b[1])<.3,(b,floor)
-        return steps
-    def path(seq):return [(x,h,z) for x,z,h in seq]
-    f,u,l=1.11,8.61,-4.39
-    n=walk(path([(167,6,l),(166,30,l),(119,30,l),(94,30,f),(93,0,f),(64,0,f),(64,22,f),
-        (46,22,u),(46,1,u),(26,1,u),(17,.845,u),(12.5,.845,u),(12.5,21,f),(8.96,21,f),
-        (8.96,0,f),(12.5,0,f),(12.5,-20,l),(111,-20,l)]))
-    n+=walk(path([(12.5,0,u),(-21,0,u),(-21,21,f),(-25,21,f),(-25,0,f),(-21,0,f),(-21,-20,l),(107,-20,l)]))
-    print('Terminal:',len(t.boxes),'pieces,',len(solids),'solids,',n,'walking samples PASS')
+    from walk05 import check
+    check(t)

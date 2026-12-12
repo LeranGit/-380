@@ -3,7 +3,7 @@ import struct,json,sys,math
 from pathlib import Path
 from functools import lru_cache
 from nose import Skin,ASSETS,shade
-from terminal import Terminal
+from terminal import Terminal, GLAZING
 from array import array
 
 doc={'asset':{'version':'2.0','generator':'Harmony380 model exporter'},
@@ -98,20 +98,31 @@ def tracks():
 
 
 def main(path):
-    term=Terminal();groups=[Model() for _ in range(5)]
+    term=Terminal();groups=[Model() for _ in range(5)];glass=Model()
     for x,y,z,X,Y,Z,c,*_ in term.boxes:
+        if c in GLAZING:
+            if X-x<Z-z:
+                u=(x+X)*.5
+                points=[(u,y,z),(u,y,Z),(u,Y,Z),(u,Y,z)]
+            else:
+                v=(z+Z)*.5
+                points=[(x,y,v),(X,y,v),(X,Y,v),(x,Y,v)]
+            glass.face(points,int(c,16))
+            continue
         i=0 if (x+X)*.5<18 else 1 if (x+X)*.5<86 else 2
-        if Y<0:i=3
-        if y>=14.6 and 18<=(x+X)*.5<=89:i=4
+        if Y<=.52:i=3
+        if y>=14.6 and 13<=(x+X)*.5<=91:i=4
         groups[i].box(x,y,z,X,Y,Z,c)
     for key,x,y,z,w,h,c,side,r in term.signs:
         groups[4 if y>20 else 0 if x<18 else 1 if x<89 else 2].text(key,x,y,z,w,h,c,side)
-    for group,name in zip(groups,['站场与天桥','站房及室内','站前广场','地下层及下部结构','屋顶与天花']):group.finish(name)
+    for group,name in zip(groups,['站场与天桥','站房及室内','站前广场','一层出站与下部结构','屋顶与天花']):group.finish(name)
     kit=json.loads((ASSETS/'fittings.json').read_bytes())['kit']
-    m=Model();glass=Model()
+    m=Model()
     for j in range(8):
         s=(j-3.5)*25.5
         for x,y,z,X,Y,Z,c in kit['low' if j==0 else 'high' if j==7 else 'bay']:
+            if j==3 and Y<0 and z<0:continue
+            if Y<0:y=max(-4.39,y)
             if x>7.72 and y<2.32 and j in [3,4]:
                 if j==3:Z=min(Z,8.75)
                 else:z=max(z,-8.75)

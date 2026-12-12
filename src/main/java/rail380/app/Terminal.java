@@ -9,6 +9,8 @@ public final class Terminal {
     public record Sign(String key,float x,float y,float z,float w,float h,int rgb,int side,int range){}
     public static final Terminal EAST=new Terminal();
     public final Part[] pieces;
+    // Bit 24 selects the transparent railing/bridge layer. Keep collision geometry intact.
+    public final Part[] glazing;
     public record Sector(double x,double y,double z,double radius,Part[] pieces){}
     public final Sector[] sectors;
     private static Sector[] partition(Part[] parts){
@@ -38,7 +40,8 @@ public final class Terminal {
             pieces=new Part[n];signs=new Sign[m];
             for(int j=0;j<n;j++)pieces[j]=new Part(in.readFloat(),in.readFloat(),in.readFloat(),in.readFloat(),
                 in.readFloat(),in.readFloat(),in.readInt(),in.readBoolean(),in.readUnsignedByte());
-            sectors=partition(pieces);
+            glazing=java.util.Arrays.stream(pieces).filter(p->(p.rgb&0x1000000)!=0).toArray(Part[]::new);
+            sectors=partition(java.util.Arrays.stream(pieces).filter(p->(p.rgb&0x1000000)==0).toArray(Part[]::new));
             for(int j=0;j<m;j++)signs[j]=new Sign(in.readUTF(),in.readFloat(),in.readFloat(),in.readFloat(),
                 in.readFloat(),in.readFloat(),in.readInt(),in.readByte(),in.readUnsignedByte());
             if(in.read()!=-1)throw new IOException("Trailing terminal data");
