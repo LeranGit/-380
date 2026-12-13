@@ -2,12 +2,12 @@
   "format_version": 2,
   "header": {
     "name": "和谐号 CRH380 · 行为包",
-    "description": "三站双线 · 可折叠小桌板 · 双语报站 · 出站灯箱",
+    "description": "三站双线 · 可步行桥轨 · 自动隧道 · 双语报站",
     "uuid": "b2b6f6a7-12d8-4555-9001-f0a9dec1f513",
     "version": [
       0,
       8,
-      6
+      7
     ],
     "min_engine_version": [
       1,
@@ -22,7 +22,7 @@
       "version": [
         0,
         8,
-        6
+        7
       ]
     },
     {
@@ -32,7 +32,7 @@
       "version": [
         0,
         8,
-        6
+        7
       ],
       "entry": "scripts/main.js"
     }
@@ -43,7 +43,7 @@
       "version": [
         0,
         8,
-        6
+        7
       ]
     },
     {

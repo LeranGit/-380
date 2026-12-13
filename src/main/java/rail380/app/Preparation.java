@@ -22,7 +22,8 @@ public final class Preparation {
         for(long key:pending.keySet())chunks.release(x(key),z(key));
         pending.clear();active=false;
     }
-    public void step(){
+    public void step(){step(null);}
+    public void step(Earthworks works){
         if(!active)return;
         ticks++;
         for(var it=pending.entrySet().iterator();it.hasNext();){
@@ -30,6 +31,7 @@ public final class Preparation {
             long key=entry.getKey();int age=ticks-entry.getValue();
             if(age>1200){failed=true;cancel();return;}
             if(age>=15 && chunks.ready(x(key),z(key))){
+                if(works!=null && !works.prepare(x(key),z(key)))continue;
                 chunks.release(x(key),z(key));it.remove();
             }
         }

@@ -188,7 +188,7 @@ def main():
             assert resource.read(refs[0]+'.ogg').startswith(b'OggS')
         print(len(required),'motor, rolling, PA and door audio files verified inside resource pack')
     raw=archive(packs)
-    dest=BASE.parent/'downloads/Harmony380-Bedrock-0.8.6-alpha.15.mcaddon'
+    dest=BASE.parent/'downloads/Harmony380-Bedrock-0.8.7-alpha.16.mcaddon'
     dest.parent.mkdir(exist_ok=True)
     dest.write_bytes(raw)
     print(len(check),'entity pairs validated,',len(raw),'bytes',sha256(raw).hexdigest())

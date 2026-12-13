@@ -39,6 +39,8 @@ public final class Harmony implements ModInitializer {
     private final Booking booking=new Booking();
     private final Lifts lifts=new Lifts();
     private static final Set<String> PUBLIC=Set.of("hall","plaza","platform","exit","coach","board","sit","water","leave","status","help","12306","buy","ticket","lift");
+    private Construction site;
+    private String terrainStatus(){return site==null?"地形施工未启用":"地形施工已启用 · "+site.works.status();}
     private Preparation prep;
     private void cancelPrep(){if(prep!=null){prep.cancel();prep=null;}}
     private int revision;
@@ -51,15 +53,15 @@ public final class Harmony implements ModInitializer {
         Link.install();
         ServerLifecycleEvents.SERVER_STARTED.register(this::start);
         ServerLifecycleEvents.BEFORE_SAVE.register((server,flush,force)->save());
-        ServerLifecycleEvents.SERVER_STOPPING.register(server->{cancelPrep();lifts.reset(world);for(int i=0;i<2;i++)unseat(i,true);save();booking.map(null);synced.clear();Platform.sync(false,null,false,0);world=null;train=null;});
+        ServerLifecycleEvents.SERVER_STOPPING.register(server->{cancelPrep();lifts.reset(world);for(int i=0;i<2;i++)unseat(i,true);save();booking.map(null);synced.clear();Platform.sync(false,null,false,0);world=null;train=null;site=null;});
         ServerTickEvents.END_SERVER_TICK.register(this::tick);
         CommandRegistrationCallback.EVENT.register((dispatcher,access,environment)->{
             var base=LiteralArgumentBuilder.<class_2168>literal("h380")
                 .executes(ctx->command(ctx.getSource(),"help"));
-            for(String verb:List.of("demo","curve","real","point","undo","reset","build","hall","plaza","platform","exit","coach","board","sit","water","leave","go","pause","status","clear","prepare","cancel","help","12306","buy","ticket","lift")){
+            for(String verb:List.of("terrain","demo","curve","real","point","undo","reset","build","hall","plaza","platform","exit","coach","board","sit","water","leave","go","pause","status","clear","prepare","cancel","help","12306","buy","ticket","lift")){
                 var sub=LiteralArgumentBuilder.<class_2168>literal(verb).executes(ctx->command(ctx.getSource(),verb));
                 if(!PUBLIC.contains(verb))sub.requires(source->source.method_9259(2));
-                if(List.of("demo","curve","real","build","point","coach","buy","platform").contains(verb)){
+                if(List.of("terrain","demo","curve","real","build","point","coach","buy","platform").contains(verb)){
                     sub.then(RequiredArgumentBuilder.<class_2168,String>argument("options",StringArgumentType.greedyString())
                         .executes(ctx->command(ctx.getSource(),verb+" "+ctx.getArgument("options",String.class))));
                 }
@@ -69,7 +71,7 @@ public final class Harmony implements ModInitializer {
         });
     }
     private void start(MinecraftServer server){
-        synced.clear();draft.clear();dirty=false;train=mate=null;Arrays.fill(seats,null);sequence=0;
+        site=null;synced.clear();draft.clear();dirty=false;train=mate=null;Arrays.fill(seats,null);sequence=0;
         world=server.method_30002();
         file=server.method_27050(class_5218.field_24188).resolve("data").resolve("harmony380.bin");
         corridors[0]=new Corridor(manager(1,0));corridors[1]=new Corridor(manager(1,2));load();
@@ -84,7 +86,9 @@ public final class Harmony implements ModInitializer {
     private void load(){
         if(Files.isRegularFile(file))try{
             if(Files.size(file)>4096)throw new IOException("Oversized line save");
-            train=Protocol.load(Files.readAllBytes(file));
+            var bytes=Files.readAllBytes(file);
+            train=Protocol.load(bytes);
+            if(train.line.shuttle()&&Protocol.earthworks(bytes))site=new Construction(world,train.line);
             // An older unstarted save may still have closed doors at tick zero.
             if(!train.route.shuttle&&train.state()==Service.State.READY&&train.dwell()==0&&Stations.valid(train.route)){
                 if(train.reverse())train.restore(false,train.line.plan(train.route,false).durationTicks(),65,false);
@@ -101,7 +105,7 @@ public final class Harmony implements ModInitializer {
             else {
                 Files.createDirectories(file.getParent());
                 Path tmp=file.resolveSibling("harmony380.bin.tmp");
-                Files.write(tmp,Protocol.save(train));
+                Files.write(tmp,Protocol.save(train,site!=null));
                 try{Files.move(tmp,file,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}
                 catch(AtomicMoveNotSupportedException noAtomic){Files.move(tmp,file,StandardCopyOption.REPLACE_EXISTING);}
             }
@@ -137,7 +141,8 @@ public final class Harmony implements ModInitializer {
     private void tick(MinecraftServer server){
         if(train==null||world==null)return;
         sequence++;
-        if(prep!=null && prep.active())prep.step();
+        if(site!=null)site.works.beginTick();
+        if(prep!=null && prep.active())prep.step(site==null?null:site.works);
         var players=server.method_3760().method_14571();
         boolean changed=false;
         for(int i=0;i<count();i++){
@@ -164,6 +169,17 @@ public final class Harmony implements ModInitializer {
         // Both reservations advance even if one is currently waiting.
         boolean ready=true;
         for(int i=0;i<count();i++)if(seats[i]!=null)ready&=corridors[i].update(vehicle(i),seats[i].highEnd);
+        if(site!=null){
+            for(int i=0;i<count();i++)if(seats[i]!=null)
+                ready&=site.clearAhead(i,vehicle(i),seats[i].highEnd);
+            for(var p:players)if(p.method_51469()==world){
+                int lane=rider(p);
+                int dir=lane<0?0:(vehicle(lane).reverse()^(lane==1)?-1:1);
+                site.around(p,dir);
+                if(lane>=0 && !ready && sequence%60==1 && !site.works.warning().isEmpty())
+                    p.method_7353(class_2561.method_43470("列车等待净空"+site.works.warning()),false);
+            }
+        }
         train.tick(ready);
         if(mate!=null)mate.tick(ready);
         sync();
@@ -240,7 +256,7 @@ public final class Harmony implements ModInitializer {
             String[] a=text.strip().split("\\s+");
             String op=a[0];
             if(op.equals("help")){
-                say(src,"/h380 demo A 三站双线 140 km · plaza 广场 · hall 安检前 · 12306 选到站 · ticket 查票 · lift 电梯 · platform 1/2 · coach 4 · W/S 沿过道走 · 空格或 sit 就座 · 玻璃瓶右键或 water 接水 · board · leave\n舒城东 — 桐城东 — 安庆西 · 自动对开，站台随班次变更 · 管理员 pause / go / prepare / cancel / clear · 单线 curve / real / point / undo / reset / build");return 1;
+                say(src,"/h380 demo A 三站双线 140 km · plaza 广场 · hall 安检前 · 12306 选到站 · ticket 查票 · lift 电梯 · platform 1/2 · coach 4 · W/S 沿过道走 · 空格或 sit 就座 · 玻璃瓶右键或 water 接水 · board · leave\n舒城东 — 桐城东 — 安庆西 · 自动对开，站台随班次变更 · 管理员 pause / go / prepare / cancel / clear / terrain on|off|status（新三站线自动开挖地形，清线不回填） · 单线 curve / real / point / undo / reset / build");return 1;
             }
             check(world!=null,"主世界尚未就绪");
             class_3222 player=src.method_44023();
@@ -264,7 +280,12 @@ public final class Harmony implements ModInitializer {
                 check(a.length<=(op.equals("build")?4:2),"参数过多，输入 /h380 help");
                 Line line=op.equals("build")?new Line(variant,a.length>2?Integer.parseInt(a[2]):350,a.length>3?Integer.parseInt(a[3]):1,draft)
                     :op.equals("demo")?Line.shuttle(variant,x,y,z,player.method_36454()):Line.demo(variant,x,y,z,player.method_36454(),op.equals("real"),op.equals("curve"));
-                train=new Service(line);train.initialStop();map();dirty=true;save();
+                train=new Service(line);train.initialStop();map();
+                if(line.shuttle()){
+                    site=new Construction(world,line);
+                    say(src,"三站线将按需开挖自然地形，清线不会回填。/h380 terrain off 可停止后续施工。");
+                }
+                dirty=true;save();
                 say(src,status()+"  ·  /h380 hall 到进站口  ·  /h380 12306 购票，通过安检后按票面站台候车");return 1;
             }
             check(train!=null,"请先用 /h380 demo A 建立演示线");
@@ -368,24 +389,36 @@ public final class Harmony implements ModInitializer {
                     say(src,"已回到 "+t.coach()+" 车座位");
                 }
                 case "leave"->{check(train.atStop()&&(train.dwell()==0||Stations.boarding(Stations.doors(train.dwell(),train.route.shuttle))),"请等车门开好，绿灯亮起后再下车");check(onboard,"当前没有乘车");unseat(rider(player));say(src,"已下车");}
+                case "terrain"->{
+                    check(train.line.shuttle(),"地形施工只适用于三站双线");
+                    check(a.length<=2,"/h380 terrain on|off|status");
+                    switch(a.length==1?"status":a[1]){
+                        case "on"->{site=new Construction(world,train.line);dirty=true;save();
+                            say(src,"开始按需开挖地形，清线不会回填。");}
+                        case "off"->{site=null;dirty=true;save();}
+                        case "status"->{}
+                        default->throw new IllegalArgumentException("/h380 terrain on|off|status");
+                    }
+                    say(src,terrainStatus());
+                }
                 case "prepare"->{
                     check(!train.enabled()&&seats[0]==null&&seats[1]==null,"请先暂停列车并离座");
                     check(prep==null||!prep.active(),"线路正在准备，status 可查进度");
-                    prep=new Preparation(train.route,manager(3,1));
-                    say(src,"开始逐段加载沿线地形。会生成新区块并增加存档体积。cancel 停止预生成。");
+                    prep=new Preparation(train.route,manager(site==null?3:4,1));
+                    say(src,"开始逐段加载沿线地形。施工已开启时会同步开挖区间，增加存档体积。cancel 停止预生成。");
                 }
                 case "cancel"->{cancelPrep();say(src,"已释放预生成占用。");}
                 case "go"->{cancelPrep();run(true);say(src,status());}
                 case "pause"->{run(false);say(src,status());}
-                case "status"->say(src,status()+"  ·  活跃预取票 "+(corridors[0].count()+corridors[1].count())+preparation());
+                case "status"->say(src,status()+"  ·  活跃预取票 "+(corridors[0].count()+corridors[1].count())+preparation()+" · "+terrainStatus());
                 case "clear"->{
                     for(var p:world.method_18456())if(!p.method_7337()&&!p.method_7325())
-                        check(!Platform.standing(p)&& rider(p)<0,"有生存乘客，请先离开站台和列车");
+                        check(!Platform.standing(p)&& rider(p)<0,"有生存乘客，请先离开轨道、站台和列车");
                     cancelPrep();lifts.reset(world);unseat();booking.map(null);Platform.sync(false,null,false,0);
                     for(var p:world.method_18456())booking.release(p);
                     for(var p:synced)Link.send(p,new byte[]{Protocol.CLEAR});
-                    synced.clear();train=mate=null;routeData=null;dirty=true;save();
-                    say(src,"已移除演示列车和线路。");
+                    synced.clear();train=mate=null;site=null;routeData=null;dirty=true;save();
+                    say(src,"已移除演示列车和线路，已开挖地形及衬砌保留。");
                 }
                 default->throw new IllegalArgumentException("输入 /h380 help");
             }

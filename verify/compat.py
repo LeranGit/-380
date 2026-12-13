@@ -23,7 +23,8 @@ if __name__=='__main__':
     with TemporaryDirectory() as d:
         root=Path(d)
         classes=build.compile_mod(build.ROOT,root,build.classpath(root))
-        jar=next((build.ROOT/'build/verified').glob('harmony380-*.jar'))
+        version=build.json.loads((build.ROOT/'src/main/resources/fabric.mod.json').read_bytes())['version']
+        jar=build.ROOT/'build/verified'/f'harmony380-{version}.jar'
         with ZipFile(jar) as data:
             changed=[f.name for f in classes.rglob('*.class') if data.read(f.relative_to(classes).as_posix())!=f.read_bytes()]
         print('Different bytecode on 1.21:',changed)

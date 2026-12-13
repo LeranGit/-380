@@ -1,6 +1,7 @@
 import {ActionFormData,FormCancelationReason} from '@minecraft/server-ui';
 import {Tickets} from './ticket-ui.js';
 import {Journey} from './journey.js';
+import {Terrain} from './terrain.js';
 import {world,system,Player,GameMode,EquipmentSlot,ButtonState,InputButton} from '@minecraft/server';
 import {sample,pose,length,duration} from './motion.js';
 import {Gangway,lateral,sitting} from './passage.js';
@@ -13,8 +14,16 @@ const KEY='h380:line', DWELL=300;
 let dim;
 /** @type {Player | undefined} */
 let occupant;
-/** @type {{mode:string, train:string,x:number,y:number,z:number,yaw:number,rev:boolean,run:boolean,second?:boolean,tick:number,dwell:number}|undefined} */
+/** @type {{mode:string, train:string,x:number,y:number,z:number,yaw:number,rev:boolean,run:boolean,works?:boolean,second?:boolean,tick:number,dwell:number}|undefined} */
 let line;
+/** @type {Terrain | undefined} */
+let terrain;
+function startTerrain(){
+    terrain=dual()&&line.works===true?new Terrain(dim,line):undefined;
+}
+function terrainInfo(){
+    return terrain?terrain.status():'自动施工关闭 · 用 terrain on 开启，会永久修改地形';
+}
 let occupied=-1, waiting=false, clock=0, fromB=false;
   /** @type {Map<number,Entity>} */
 const cars=new Map();
@@ -200,7 +209,8 @@ function canMove(i,k){
     const s=seats[i];if(!s)return true;
     const p=position(i,s.index,k);
     const lead=twinPoint(baseline(k)+(s.walker?s.offset:12.75+s.index*25.5)+(line.rev?-10:10),i);
-    return loaded(p)&&loaded(lead)&&(!s.walker||loaded(riderPoint(i,k)));
+    return loaded(p)&&loaded(lead)&&(!s.walker||loaded(riderPoint(i,k)))&&
+        (!terrain||terrain.clear(riderPoint(i),lead));
 }
 function carryTwin(i,k){
     const s=seats[i];if(!s)return true;
@@ -260,7 +270,7 @@ function twinStatus(i){
     const m=sample('shuttle',line.rev,line.tick);
     const dest=goingBack(i)?0:2;
     let text=line.dwell?names[here(i)]+' 停站 '+Math.ceil(line.dwell/20)+'s':'下一站 '+names[here(i)];
-    if(waiting)text='等待区块';
+    if(waiting)text=terrain?'等待区块或施工 · '+terrain.status():'等待区块';
     if(!line.run)text='已暂停';
     const s=seats[i];
     if(s&&clock<s.waterNoticeUntil)return s.waterNotice;
@@ -408,6 +418,7 @@ function renderTwin(){
 
 const journey=new Journey({
     dual,nearest,lane:advice,
+    landing:v=>!terrain||terrain.landing(v),
     center:end=>dual()?centre(end):point(end?length(line.mode)-102:102),loaded,
     cancelForm:id=>tickets.cancel(id),
     offhand:EquipmentSlot.Offhand,
@@ -440,11 +451,16 @@ function init(){
         const l=JSON.parse(data);
         if((modes.includes(l.mode)||l.mode==='shuttle')&&/^[abcd]$/.test(l.train)&&[l.x,l.y,l.z,l.yaw,l.tick,l.dwell].every(Number.isFinite)
             &&l.tick>=0&&l.tick<=duration(l.mode,l.rev)&&l.dwell>=0&&l.dwell<=(l.mode==='shuttle'?LONG:DWELL)){
-            line=l;if(!dual())line.run=false; // Do not start moving an unloaded ride on world entry.
+            line=l;startTerrain();if(!dual())line.run=false; // Do not start moving an unloaded ride on world entry.
         }
     }catch(e){console.warn('Harmony380 save: '+e);}
 }
 world.afterEvents.worldLoad.subscribe(init);
+function blockChanged(event){
+    if(terrain&&event.dimension.id===dim.id)terrain.changed(event.block.location);
+}
+world.afterEvents.playerPlaceBlock?.subscribe(blockChanged);
+world.afterEvents.playerBreakBlock?.subscribe(blockChanged);
 
 function point(s){
     const p=pose(line.mode,s),a=radians(line.yaw),c=Math.cos(a),d=Math.sin(a);
@@ -574,7 +590,7 @@ function clear(){
     releaseSeat(0,true);releaseSeat(1,true);leave();journey.clear();tickets.clear();
     passages=[new Gangway(),new Gangway()];
     for(const collection of [cars,deck,bays,building]){for(const e of collection.values())discard(e);collection.clear();}
-    line=undefined;save();
+    line=undefined;terrain=undefined;save();
 }
 function carry(nose){
     const e=cars.get(occupied);
@@ -655,7 +671,7 @@ function render(nose,move){
     for(const [key,e] of deck)if(!wanted.has(key)||!e.isValid){discard(e);deck.delete(key);}
 }
 function status(){
-    if(dual())return twinStatus(0)+'\n'+twinStatus(1);
+    if(dual())return twinStatus(0)+'\n'+twinStatus(1)+'\n'+terrainInfo();
     const now=sample(line.mode,line.rev,line.tick);
     const label=!line.run?'暂停':waiting?'等待区块':line.dwell?'停站 '+Math.ceil(line.dwell/20)+' s':line.rev?'B→A':'A→B';
     const stop=line.dwell?(line.dwell>260?'开门中':line.dwell>=60?'请上车':line.dwell>14?'关门中':'门已锁闭'):'';
@@ -665,7 +681,16 @@ function status(){
 function advance(){
     if(!line||!dim)return;
     clock++;
-    if(dual()){newWalkers=0;updateTwin();renderTwin();traction();return;}
+    if(dual()){
+        newWalkers=0;
+        if(terrain){
+            const riders=[];
+            for(let i=0;i<2;i++)if(seats[i])
+                riders.push({position:riderPoint(i),lane:i,direction:(line.rev?-1:1)*(i?-1:1)});
+            terrain.tick(dim.getPlayers(),riders);
+        }
+        updateTwin();renderTwin();traction();return;
+    }
     if(occupant && (!occupant.isValid||occupant.dimension.id!==dim.id||!riding(cars.get(occupied))))leave();
     if(occupant&&fromB===line.rev&&line.dwell===260){
         // Full opening at destination. Arrival is a separate guided stage;
@@ -710,20 +735,21 @@ function handle(player,message){
     const [op='help',train='a']=message.trim().toLowerCase().split(/\s+/);
     if(!dim||player.dimension.id!==dim.id||player.getGameMode()!==GameMode.Creative)
         throw Error('请在主世界创造模式使用');
-    if(!op||op==='help')return '§b/scriptevent h380:train try A §r· 12306 引导 · buy 购票 · check 安检 · ticket 查票 · lift 电梯 · platform 站台 · board 上车 · water 接水 · free 解除引导 · demo/curve/real A–D · go · pause · status · leave · clear · pave 永久铺地';
-    if(tickets.busy(player.id)&&!['free','status','clear','ticket'].includes(op))throw Error('请先完成或关闭购票窗口');
+    if(!op||op==='help')return '§b/scriptevent h380:train try A §r· 12306 引导 · buy 购票 · check 安检 · ticket 查票 · lift 电梯 · platform 站台 · board 上车 · water 接水 · free 解除引导 · demo/curve/real A–D · go · pause · status · leave · clear · terrain on/off/status 永久铺轨开挖 · pave 铺地';
+    if(tickets.busy(player.id)&&!['free','status','clear','ticket','terrain'].includes(op))throw Error('请先完成或关闭购票窗口');
     if(op==='try'||op==='demo'){
         if(line)throw Error('已有线路。确认移除时用 clear');
         if(!/^[abcd]$/.test(train))throw Error('车型可选 A B C D');
         const v=player.location;
-        line={mode:'shuttle',train,x:Math.round(v.x),y:Math.max(-50,Math.min(Math.round(v.y),286))-.11,z:Math.round(v.z),
+        line={mode:'shuttle',works:true,train,x:Math.round(v.x),y:Math.max(-63,Math.min(Math.round(v.y),286))-.11,z:Math.round(v.z),
             yaw:90*Math.round(player.getRotation().y/90),rev:false,second:false,run:true,tick:duration('shuttle',false)-1800,dwell:0};
         const a=radians(line.yaw);
         if(op==='try'){
             line.x+=Math.round(-Math.cos(a)*75+Math.sin(a)*3.3);
             line.z+=Math.round(-Math.sin(a)*75-Math.cos(a)*3.3);
         }
-        save();
+        startTerrain();save();
+        player.sendMessage('§e已开启实体铺轨和自动隧道。施工会永久改变附近地形，terrain off 停止，clear 不回填。');
         if(op==='try'){const result=journey.begin(player);tickets.open(player);return result;}
         return '§b三站双线 · 140 km · 双车自动运行 · 输入 12306 购票';
     }
@@ -766,6 +792,12 @@ function handle(player,message){
         return result;
     }
     switch(op){
+        case 'terrain':
+            if(!dual())throw Error('施工仅适用于三站双线');
+            if(train==='status'||message.trim().toLowerCase()==='terrain')return terrainInfo();
+            if(!['on','off'].includes(train))throw Error('terrain on / off / status');
+            line.works=train==='on';startTerrain();save();
+            return terrain?'已启用实体铺轨和自动隧道，施工会永久改变地形。':'施工已停，现有方块和隧道保留。';
         case 'pave':return pave(player);
         case 'board':return dual()?twinBoard(player,train==='cab'):board(player,train==='cab');
         case 'tray':return toggleTray(player);
@@ -780,7 +812,7 @@ function handle(player,message){
             releaseSeat(i,true);journey.arrival(player,here(i),i,along);return '已下车';
         }
         if(line.dwell<60||line.dwell>260)throw Error('请等站台门开好');if(player.id!==occupant?.id)throw Error('你不在车上');leave();return '已下车，创造模式可飞行参观';
-        case 'clear':clear();return '已移除列车和虚拟轨道';
+        case 'clear':clear();return '已移除列车和线路模型，实体方块及已开挖地形保留';
         default:return '输入 /scriptevent h380:train help 查看指令';
     }
 }

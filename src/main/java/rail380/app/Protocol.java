@@ -65,8 +65,15 @@ public final class Protocol {
             doors[i]=Gangway.opening(packet[BASE+8+lane*Gangway.COUNT+i]);
         return doors;
     }
-    public static byte[] save(Service s) {
-        byte[] line=route(s.line,0), sample=state(s.sample(0,0,false,false));
+    // The saved route's unused revision field carries the opt-in. Network revisions are unchanged.
+    private static final int TERRAIN=0x54554e31;
+    public static boolean earthworks(byte[] bytes){
+        return bytes.length>=34 && ByteBuffer.wrap(bytes).getInt()==MAGIC
+            && ByteBuffer.wrap(bytes).getInt(30)==TERRAIN;
+    }
+    public static byte[] save(Service s){return save(s,false);}
+    public static byte[] save(Service s,boolean terrain) {
+        byte[] line=route(s.line,terrain&&s.line.shuttle()?TERRAIN:0), sample=state(s.sample(0,0,false,false));
         return ByteBuffer.allocate(4+line.length+sample.length).putInt(MAGIC).put(sample).put(line).array();
     }
     public static Service load(byte[] bytes) {

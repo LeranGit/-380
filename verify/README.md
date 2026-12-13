@@ -6,7 +6,7 @@
 python3 verify/build.py
 ```
 
-Windows 安装了 Python 启动器时可用 `py -3 verify/build.py`。成功后打印 SHA-256 和文件位置，当前版本为 `build/verified/harmony380-0.8.6-alpha.15.jar`。每次构建以退出码为准，依赖下载失败不会覆盖此前的产物。
+Windows 安装了 Python 启动器时可用 `py -3 verify/build.py`。成功后打印 SHA-256 和文件位置，当前版本为 `build/verified/harmony380-0.8.7-alpha.16.jar`。每次构建以退出码为准，依赖下载失败不会覆盖此前的产物。
 
 ## 依赖和边界
 

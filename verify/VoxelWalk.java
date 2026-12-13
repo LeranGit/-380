@@ -11,7 +11,7 @@ import rail380.server.Platform;
 /** Exercise both sides of the mod's collision provider against the game's real
  * Box, VoxelShape and VoxelShapes.calculateMaxOffset, without opening a world.
  * Follows a path at <= 0.14 m per sample. Step up only as required, reject any
- * move exceeding 0.25 m vertically, then settle on the highest available floor.
+ * move exceeding 0.25 m vertically (0.6 m across a rail), then settle on the highest floor.
  * Not a simulation of keyboard timing, jump controls or terrain collisions. */
 public class VoxelWalk {
     static final double R=.30, H=1.8, MAX=.25, EPS=1e-5;
@@ -30,23 +30,24 @@ public class VoxelWalk {
         if (Math.abs(dx)>EPS && Math.abs(cap(X,body(x,y+rise,z),shapes,dx)-dx)>EPS) return false;
         return Math.abs(dz)<EPS || Math.abs(cap(Z,body(x+dx,y+rise,z),shapes,dz)-dz)<EPS;
     }
-    static boolean move(double dx,double dz){
+    static boolean move(double dx,double dz){return move(dx,dz,MAX);}
+    static boolean move(double dx,double dz,double limit){
         ++count;
-        var swept=new class_238(Math.min(x,x+dx)-R-EPS,y-MAX-.01,Math.min(z,z+dz)-R-EPS,
-                          Math.max(x,x+dx)+R+EPS,y+H+MAX+.01,Math.max(z,z+dz)+R+EPS);
+        var swept=new class_238(Math.min(x,x+dx)-R-EPS,y-limit-.01,Math.min(z,z+dz)-R-EPS,
+                          Math.max(x,x+dx)+R+EPS,y+H+limit+.01,Math.max(z,z+dz)+R+EPS);
         var shapes=Platform.shapes(local,swept,List.of());
         double rise=0;
         if(!clear(dx,dz,rise,shapes)){
             rise=Double.POSITIVE_INFINITY;
             for (var shape:shapes){
                 double step=shape.method_1107().field_1325-y;
-                if(step>EPS && step<=MAX+EPS && step<rise && clear(dx,dz,step,shapes))rise=step;
+                if(step>EPS && step<=limit+EPS && step<rise && clear(dx,dz,step,shapes))rise=step;
             }
             if(!Double.isFinite(rise))return false;
         }
-        double drop=cap(Y,body(x+dx,y+rise,z+dz),shapes,-MAX-rise-.01);
+        double drop=cap(Y,body(x+dx,y+rise,z+dz),shapes,-limit-rise-.01);
         double delta=rise+drop;
-        if(Math.abs(delta)>MAX+EPS)throw new AssertionError("floor lost at "+x+" "+y+" "+z);
+        if(Math.abs(delta)>limit+EPS)throw new AssertionError("floor lost at "+x+" "+y+" "+z);
         maxRise=Math.max(maxRise,Math.abs(delta));
         y+=delta; x+=dx; z+=dz;
         return true;
@@ -92,7 +93,7 @@ public class VoxelWalk {
         }
         if(opened!=14*8||closed!=14*8)throw new AssertionError("door count");
         System.out.printf(Locale.ROOT,"PASS Minecraft VoxelShapes + Platform.shapes: 4 orientations × 2 layers, %d routes, %d accepted + %d blocked door approaches, %d steps, max rise/drop %.6f m%n",tested,opened,closed,count,maxRise);
-            escalators();shuttle();
+        escalators();shuttle();railway();
     }
     private static void shuttle(){
         var line=Line.shuttle("A",0,80,0,0);
@@ -117,6 +118,74 @@ public class VoxelWalk {
         }
         if(ok!=336)throw new AssertionError(ok);
         System.out.println("PASS 84 gates x open/closed x server/client: "+ok);
+    }
+    /** Drop an unmounted player onto the highest surface near rail level.
+     * A drop with no support must travel the whole test distance. */
+    private static void drop(double px,double py,double pz,double expected){
+        var swept=new class_238(px-R,py-2,pz-R,px+R,py+1+H,pz+R);
+        var shapes=Platform.shapes(local,swept,List.of());
+        double level=1+cap(Y,body(px,py+1,pz),shapes,-3);
+        if(Math.abs(level-expected)>EPS)
+            throw new AssertionError("rail drop "+px+" "+py+" "+pz+" expected "+expected+" got "+level);
+    }
+    private static void railway(){
+        int edges=0,steps=count,sideSteps=0;
+        for(int yaw=0;yaw<360;yaw+=90){
+            var line=Line.shuttle("A",15.75,80.125,-16.25,yaw);
+            var r=line.route();var mate=line.opposite().route();
+            double angle=Math.toRadians(yaw),s=Math.rint(Math.sin(angle)),c=Math.rint(Math.cos(angle));
+            for(boolean client:new boolean[]{false,true}){
+                local=client;
+                Platform.sync(local,r,mate,false,0,false);
+                for(var track:List.of(r,mate)){
+                    var a=track.at(0);
+                    double side=track==r?1:-1;
+                    double dx=-s*side,dz=c*side;
+                    // Check every real world chunk boundary, regardless of train position.
+                    double base=a.x()*dx+a.z()*dz;
+                    for(double t=Math.ceil(base/16)*16-base;t<track.length();t+=16){
+                        double u=a.x()+t*dx,v=a.z()+t*dz;
+                        drop(u,a.y(),v,-.315);
+                        for(int sign:new int[]{-1,1})drop(u+c*.754*sign,a.y(),v+s*.754*sign,0);
+                        edges++;
+                    }
+                    for(double boundary:new double[]{204,35000,70000,70204,105000,140000}){
+                        for(double offset:new double[]{-.754,0,.754}){
+                            double floor=a.y()+(offset==0?-.315:0);
+                            x=a.x()+dx*(boundary-2)+c*offset;
+                            z=a.z()+dz*(boundary-2)+s*offset;
+                            y=floor+.001;
+                            for(int k=0;k<32;k++)if(!move(dx*.125,dz*.125)||Math.abs(y-floor)>EPS)
+                                throw new AssertionError("rail walk failed at "+boundary+" yaw="+yaw);
+                        }
+                    }
+                    double u=a.x()+dx*18000,v=a.z()+dz*18000;
+                    for(int sign:new int[]{-1,1}){
+                        drop(u+c*2.07*sign,a.y(),v+s*2.07*sign,-.524);
+                        drop(u+c*2.564*sign,a.y(),v+s*2.564*sign,.53);
+                        drop(u+c*3.2*sign,a.y(),v+s*3.2*sign,-2);
+                        // Step over the rail onto the maintenance path, stop at the parapet.
+                        x=u;y=a.y()-.315;z=v;
+                        for(int k=1;k<=18;k++){
+                            if(move(c*.125*sign,s*.125*sign,.6)!=(k<18))
+                                throw new AssertionError("unexpected bridge edge at step "+k);
+                            if(k==6 && Math.abs(y-a.y())>EPS || k==16 && Math.abs(y-a.y()+.524)>EPS)
+                                throw new AssertionError("bad rail or maintenance path height "+y);
+                            sideSteps++;
+                        }
+                    }
+                    drop(a.x()-dx,a.y(),a.z()-dz,-2);
+                }
+                for(double t:new double[]{102,70102,140102,18000}){
+                    var a=r.at(t);
+                    drop(a.x()-c*7.5,a.y(),a.z()-s*7.5,t==18000?-2:-.70);
+                }
+                var a=r.at(17000);
+                Platform.sync(local,null,false,0);
+                drop(a.x(),a.y(),a.z(),-2);
+            }
+        }
+        System.out.printf("Railway PASS: %,d chunk boundaries, %,d steps on rails and slabs, %,d lateral checks, 3 stations, 2 lanes, 4 orientations, both layers and route removal%n",edges,count-steps-sideSteps,sideSteps);
     }
     private static void escalators()throws Exception {
         int checks=0;count=0;maxRise=0;

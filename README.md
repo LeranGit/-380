@@ -1,17 +1,33 @@
-# 和谐号 Harmony 380　0.8.6-alpha.15
+# 和谐号 Harmony 380　0.8.7-alpha.16
 
 舒城东　—　70 km　—　桐城东　—　70 km　—　安庆西
 
-0.8.6 可在就座后开合前排小桌板，客室两端的电子屏会滚动报站并播放双语语音，出站地道两侧加入连续灯箱。每处车厢连接有一台饮水机，用空玻璃瓶能接到随机药水。洗面台、镜子、废物投口和卫生间门为陈设。
+三站双线现在会在已加载的山体内自动挖出两座单线隧道，铺设拱顶、侧墙和照明。铁轨和桥面可以站立、行走。旧三站线首次升级时保留原地形。
 
-## 下载 0.8.6-alpha.15
+**请先复制存档。** 新建三站线默认施工，会永久改变沿线地形。关闭施工或清线都不会回填。建议在空旷的陆地上建站，避开已有建筑和大面积水域。
+
+## 下载 0.8.7-alpha.16
 
 | 平台 | 安装文件 | 验证情况 |
 |---|---|---|
-| Java 1.21 / 1.21.1 · Fabric | [下载 JAR](https://github.com/LeranGit/-380/raw/refs/heads/main/downloads/harmony380-0.8.6-alpha.15.jar) | 两版通过编译和自动测试，1.21.1 已进游戏试乘 |
-| 基岩 1.21.90 起 · Script API 2.0.0 | [下载 MCADDON](https://github.com/LeranGit/-380/raw/refs/heads/main/downloads/Harmony380-Bedrock-0.8.6-alpha.15-compact.mcaddon) | 通过脚本模拟和资源检查，待手机实测 |
+| Java 1.21 / 1.21.1 · Fabric | [下载 JAR](https://github.com/LeranGit/-380/raw/refs/heads/main/downloads/harmony380-0.8.7-alpha.16.jar) | 两版通过编译和碰撞测试，1.21.1 客户端已实测穿山和步行 |
+| 基岩 1.21.90 起 · Script API 2.0.0 | [下载 MCADDON](https://github.com/LeranGit/-380/raw/refs/heads/main/downloads/Harmony380-Bedrock-0.8.7-alpha.16-compact.mcaddon) | 通过脚本模拟和资源检查，待手机实测 |
 
 [校验值](downloads/SHA256SUMS) · [历次安装包](downloads/) · [音效来源及使用说明](art/SOUND.md) · [车辆照片](docs/references.md) · [桐城东站早期设计](docs/tongcheng-061.md) · [无砟轨道](docs/track.md)
+
+## 山体与桥面实测
+
+同一个普通世界，同一处悬崖，同一机位。截图取自 Minecraft Java 1.21.1。
+
+| 0.8.6 轨道穿入山壁 | 0.8.7 双孔隧道 |
+|---|---|
+| ![旧版山壁](docs/harmony087/old-cliff.png) | ![新版洞口](docs/harmony087/bridge.png) |
+| ![双线正面](docs/harmony087/mountain.png) | ![隧道内衬和照明](docs/harmony087/inside.png) |
+
+另用一座 37 米厚的石墙验证。对比[开挖前](docs/harmony087/before.png)和[开挖后](docs/harmony087/after.png)，两条线共 1,302 个抽查点从石头变为空气。生存模式关闭飞行后，沿[同一根钢轨](docs/harmony087/rail.png)从 Z=147.50 走到 213.03，跨越 4 道区块边界，331 次移动采样全部着地，脚下高度保持 Y=139。
+
+<details>
+<summary>客室、折叠小桌板、双语报站和出站灯箱</summary>
 
 ![0.8.6 客室二等座](docs/harmony086/seats.png)
 
@@ -23,13 +39,23 @@
 
 ![出站通道两侧灯箱](docs/harmony086/exit.png)
 
+</details>
+
 已有 0.8.x 三站线的玩家请先下车保存，退出游戏后换掉旧版。无需清线。基岩版请同时更新资源包和行为包，确认没有旧包仍在生效。
 
-## 建线前请注意
+## 自动施工和旧线升级
 
-三站全程约 140 km，轨面固定在建线位置上方约 7 格。普通世界遇到高山时，轨道和车厢会穿进山体。线路不会自动挖隧道或绕行。建议在新建的超平坦主世界里站在地面建线。
+| 操作 | Java | 基岩 |
+|---|---|---|
+| 新建三站线，默认施工 | `/h380 demo A` | `/scriptevent h380:train try A` |
+| 旧三站线开启施工 | `/h380 terrain on` | `/scriptevent h380:train terrain on` |
+| 查询状态和受阻位置 | `/h380 terrain status` | `/scriptevent h380:train terrain status` |
+| 停止后续施工 | `/h380 terrain off` | `/scriptevent h380:train terrain off` |
 
-区间桥面和铁轨只在附近显示，没有供玩家步行的实体碰撞，离开列车踏上区间轨道会踩空。Java 版的站房和站台有步行碰撞，基岩版在车站内使用脚本引导。远处列车进度保留，与你能否踩在轨道上是两回事。
+- 全程约 140 km，轨面通常比建线处高 7 格。在线路附近和乘客前方分段施工。刚传送到陌生区段时，请等地形加载和施工完成再走上去。两车载客行进时如遇区块尚未加载或通路未完成，会一起等待。Java 暂停并下车后还可用 `/h380 prepare` 分段预生成沿线区块，开启施工时也会处理双线区间。全线预生成时间较长，会增加存档体积。
+- 施工只处理允许的地形、植被和流体。遇到箱子、机器或其他未识别方块会保留，必要时暂停并报告位置。石头、土方、部分原木等无法可靠区别自然生成和手动放置。施工不会自动绕开建筑，也不能保证水下车站防水。
+- Java 三站线的钢轨、轨道板、桥面、检修道、护栏有玩家碰撞，旧三站线升级后就能走，不生成可采拆的轨道方块。基岩版在施工时铺设真实方块支撑轨道、站台、站厅、天桥和出站通道。部分站内陈设和车体仍可能穿过。
+- 0.6.1 的旧单线或自定义曲线不支持三站线施工。请在新世界建线，或先复制旧世界，再下车清除旧线路并新建三站线。
 
 ## 首次体验
 
@@ -39,18 +65,18 @@
 
 GitHub 下载文件名带 `-compact`，仅清空各车型贴图中未使用的座椅花色。模型、脚本、声音和模型用到的贴图区域均与完整包相同。自行构建的完整包文件名没有 `-compact`，任选一个导入即可。
 
-1. 用 Minecraft 打开 Harmony380-Bedrock-0.8.6-alpha.15-compact.mcaddon。目标版本为基岩 1.21.90 起，需支持 @minecraft/server 和 server-ui 2.0.0。确认世界已启用版本均为 0.8.6 的行为包与资源包。
+1. 用 Minecraft 打开 Harmony380-Bedrock-0.8.7-alpha.16-compact.mcaddon。目标版本为基岩 1.21.90 起，需支持 @minecraft/server 和 server-ui 2.0.0。确认世界已启用版本均为 0.8.6 的行为包与资源包。
 2. 进入主世界，自己在聊天框中输入
    `/scriptevent h380:train try A`
 3. 自动进入桐城东售票引导。若没有弹窗，关闭聊天框后稍候，或输入
    `/scriptevent h380:train 12306`
 4. 点“改到…”切换到站，选择“查询车票”，选车次并支付。点“前往安检”，通过后按跳跃键前往站台。如果走 2 站台，等电梯到上层后再按一次跳跃过天桥。车门完全打开、提示变绿时按跳跃进入 04 车。到站下车后可再按跳跃买返程票。购票页和车站大屏重新打开时刷新。
 5. 下列操作统一加前缀 /scriptevent h380:train 和空格。status 查两车，ticket 查票，pause 暂停，go 恢复，free 退出站内引导。若中途掉线收到退票提示，再用 12306 返回原站。若目标尚未加载或被阻挡，按提示接近目标重试。
-6. 站内通过脚本引导移动，可转动视角。请使用创造模式，不要在途中按原生下车键。没有 Java 版完整站房步行碰撞。实体显示范围和高速加载性能受设备、视距与模拟距离影响。
+6. 站内通过脚本引导移动，可转动视角。请使用创造模式，不要在途中按原生下车键。车站按脚本引导行走，站房部分细节尚无碰撞。实体显示范围和高速加载性能受设备、视距与模拟距离影响。
 
 ## 电脑 Java 版
 
-1. Minecraft Java 1.21 或 1.21.1，JDK 21，Fabric Loader 0.16.14 起，安装匹配游戏版本的 Fabric API 0.102.0 或以上，把 harmony380-0.8.6-alpha.15.jar 放入 mods。联机的服务端与客户端都要装同版。
+1. Minecraft Java 1.21 或 1.21.1，JDK 21，Fabric Loader 0.16.14 起，安装匹配游戏版本的 Fabric API 0.102.0 或以上，把 harmony380-0.8.7-alpha.16.jar 放入 mods。联机的服务端与客户端都要装同版。
 2. 使用有 2 级命令权限的创造模式玩家，在主世界逐条输入
    `/h380 demo A`
    `/h380 hall`
@@ -108,7 +134,7 @@ python3 -B verify/build.py
 python3 -B verify/check.py
 python3 -B verify/voxel_walk.py
 python3 -B verify/tap_inventory.py
-java -cp build/verified/harmony380-0.8.6-alpha.15.jar bedrock/tools/Export.java bedrock/BP/scripts/timetable.js
+java -cp build/verified/harmony380-0.8.7-alpha.16.jar bedrock/tools/Export.java bedrock/BP/scripts/timetable.js
 npm --prefix bedrock install --ignore-scripts
 npm --prefix bedrock run typecheck
 node bedrock/tools/check.mjs
@@ -121,6 +147,11 @@ python3 -B verify/posters.py
 Java 成品在 build/verified，基岩版在 downloads。修改运行曲线时，先重新构建 Java 模组并导出 timetable.js，再按[音效说明](art/SOUND.md)用带 rubberband 的 FFmpeg、Python 3、NumPy、SciPy 和 Node.js 执行 `python3 art/traction.py /path/to/recordings`，生成两端音效。随后重新打包两端。模型生成另需 Pillow、Noto Sans CJK Bold 字体等。
 
 ## 本版验证范围
+
+- 0.8.7 两套 Java 版本分别检查了 140,208 次区块边界采样、9,216 步纵向行走和 576 次横向碰撞。地形测试覆盖 4 个方向、双轨、3 个车站、受保护方块、开挖重试和旧存档。
+- 基岩版脚本模拟覆盖双车同时以 350 km/h 穿越连续石山 350 刻、深谷桥墩、方块重放、受阻停车和施工开关持久化。尚未在手机或 Windows 基岩客户端实测。
+
+### 既有列车和客室功能的验证记录
 
 - Java 1.21.1 实机验证桌板开合、中英文滚动报站与禁烟广播、实时时速和地下通道灯箱。桌板动画检查覆盖 832 个姿态。广播模拟覆盖两条线路、两个运行方向、两个区间和 381 个时速读数。
 

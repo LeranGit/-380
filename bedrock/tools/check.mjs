@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { sample,pose,duration,length } from '../BP/scripts/motion.js';
+import { Terrain } from '../BP/scripts/terrain.js';
+import { BlockWorld } from './terrain.test.mjs';
 import { Tickets } from '../BP/scripts/ticket-ui.js';
 import { Journey } from '../BP/scripts/journey.js';
 import { timetable } from '../BP/scripts/timetable.js';
@@ -51,7 +53,7 @@ for(let n=0;n<14;n++)for(const sign of [-1,1]){
 }
 console.log('Bedrock 14 inner doors × both approaches, interlock, obstruction reversal and 13/24/13 timing PASS');
 
-let test;let tick,command,itemUse,load,persist,dataReady=true,entities=new Set(),spawnCount=0,peakCount=0,maxSpawn=0;
+let test;let tick,command,itemUse,placeBlock,breakBlock,load,persist,dataReady=true,entities=new Set(),spawnCount=0,peakCount=0,maxSpawn=0;
 let id=0,input,journey,refuse=false,manual=false,busy=0,now=0,tasks=[],dialog;
 const later=(cb,t)=>tasks.push([now+t,cb]);
 class ActionFormData{
@@ -174,21 +176,24 @@ class Entity {
     }
     remove(){this.isValid=false;entities.delete(this);}
 }
-let paved=0;
+const blocks=new BlockWorld();
 let users=[user];
-const dim={id:'minecraft:overworld',getBlock:p=>dataReady?{isAir:p.z%3!==0,setType(s){assert(p.z%3!==0 && s==='minecraft:smooth_stone');paved++}}:undefined,
+const dim={id:'minecraft:overworld',getBlock:p=>dataReady?blocks.getBlock(p):undefined,
     getEntities:()=>[...entities],getPlayers:()=>users,spawnEntity:(t,p)=>new Entity(t,p)};
 user.dimension=dim;
-const world={beforeEvents:{itemUse:{subscribe:f=>itemUse=f}},afterEvents:{worldLoad:{subscribe:f=>load=f},playerButtonInput:{subscribe:f=>input=f}},getDimension:()=>dim,
+const world={beforeEvents:{itemUse:{subscribe:f=>itemUse=f}},afterEvents:{
+    worldLoad:{subscribe:f=>load=f},playerButtonInput:{subscribe:f=>input=f},
+    playerPlaceBlock:{subscribe:f=>placeBlock=f},playerBreakBlock:{subscribe:f=>breakBlock=f}
+},getDimension:()=>dim,
     getDynamicProperty:()=>persist,setDynamicProperty:(_,s)=>persist=s};
 const system={afterEvents:{scriptEventReceive:{subscribe:f=>command=f}},runInterval:f=>tick=f,run:f=>f(),runTimeout:later};
 const source=readFileSync('bedrock/BP/scripts/main.js','utf8').replace(/^import .*;$/gm,'');
 const start=()=>{
     tasks=[];dialog=undefined;
     test=new Function('world','system','Player','GameMode','sample','pose','duration','length','Journey','EquipmentSlot','ButtonState','InputButton','Tickets','ActionFormData','FormCancelationReason',
-        'Gangway','lateral','sitting','BOTTLE','waterCar','fillBottle',source+'\nreturn {journey,seats,here,cars,bays,centre,position,baseline,advice,world,save,traction,current:()=>line};')(
+        'Gangway','lateral','sitting','BOTTLE','waterCar','fillBottle','Terrain',source+'\nreturn {journey,seats,here,cars,bays,centre,position,baseline,advice,world,save,traction,current:()=>line};')(
             world,system,Player,{Creative:'Creative'},sample,pose,duration,length,Journey,
-            {Offhand:'Offhand'},{Pressed:'Pressed'},{Jump:'Jump',Sneak:'Sneak'},Tickets,ActionFormData,{UserBusy:'UserBusy'},Gangway,lateral,sitting,BOTTLE,waterCar,fillBottle);
+            {Offhand:'Offhand'},{Pressed:'Pressed'},{Jump:'Jump',Sneak:'Sneak'},Tickets,ActionFormData,{UserBusy:'UserBusy'},Gangway,lateral,sitting,BOTTLE,waterCar,fillBottle,Terrain);
     journey=test.journey;load();
 };
 const cmd=(message,p=user)=>command({id:'h380:train',sourceEntity:p,message});
@@ -222,6 +227,7 @@ function click(selection){
     dialog=undefined;current.resolve({canceled:false,selection});advance(3);
 }
 manual=true;busy=2;start();cmd('try C');advance(18);
+assert.equal(test.current().works,true);
 assert.match(dialog.form.titleText,/火车票/);
 assert.match(dialog.form.bodyText,/桐城东.*安庆西/);
 click(2);assert.match(dialog.form.bodyText,/桐城东.*舒城东/);
@@ -232,6 +238,9 @@ user.items[0]=gem(9);cmd('12306');advance(6);click(2);click(0);click(0);click(0)
 assert.match(dialog.form.titleText,/电子客票/);assert.equal(fare(),'S10');
 user.items[1]=new Stack('test:alarm');click(0);advance(60);assert(beeps()>=3);
 user.items[1]=null;advance(55);assert.equal(stage(),'lobby');
+// The multi-hour timetable regressions below do not need to retain the
+// entire 140 km of block changes in the in-memory test world.
+cmd('terrain off');assert.equal(test.current().works,false);
 press();advance(225);assert.equal(stage(),'upper');
 press();advance(345);assert.equal(stage(),'platform');
 assert.equal(journey.lane(user),1);
@@ -317,6 +326,33 @@ until(()=>run.tick===7200);
 const actual=Math.round(sample('shuttle',run.rev,run.tick).kmh);
 assert.equal(firstDoor.props['h380:panel'],Math.floor(actual/6)*1024+actual%6*168+4);
 console.log('Bedrock reversible tray, independent cars, speed, bilingual station and smoke PA PASS');
+// At line speed the occupied car travels almost five blocks per tick. A
+// one-block obstruction in the bore must stop the common clock even when the
+// car would skip that exact coordinate. Remove it and check the whole passage.
+{
+    until(()=>run.tick===8500);
+    assert.equal(Math.round(sample('shuttle',run.rev,run.tick).kmh),350);
+    const obstacle={x:Math.floor(user.location.x),y:Math.round(user.location.y)+1,z:Math.floor(user.location.z)-50};
+    let chest=true;
+    blocks.base=({x,y,z})=>{
+        if(chest&&x===obstacle.x&&y===obstacle.y&&z===obstacle.z)return 'minecraft:chest';
+        return y<150&&Math.abs(z-obstacle.z)<=35?'minecraft:stone':'minecraft:air';
+    };
+    cmd('terrain on');assert(run.works);
+    advance(80);
+    assert.equal(blocks.at(obstacle),'minecraft:chest');
+    assert(user.location.z>obstacle.z+1,'passed the protected section');
+    const heldAt=run.tick;advance(10);assert.equal(run.tick,heldAt);
+    chest=false;
+    until(()=>user.location.z<obstacle.z-45,200);
+    assert(ride());
+    for(let z=obstacle.z-40;z<=obstacle.z+40;z++){
+        assert.equal(blocks.at({...obstacle,z}),'minecraft:air');
+        assert.equal(blocks.at({...obstacle,z,y:obstacle.y-2}),'minecraft:smooth_stone_slab');
+    }
+    cmd('terrain off');blocks.base=()=>'minecraft:air';
+    console.log('Bedrock 350 km/h terrain hold, removal, common clock restart and full tunnel traversal PASS');
+}
 until(()=>stage()==='arrival');assert.equal(journey.end(user),0);
 assert.deepEqual(announcements(),['h380.pa_sc','h380.pa_smoke','h380.pa_sc']);
 assert(!ride());assert.equal(test.here(1),0);assert.equal(test.here(0),2);
@@ -345,6 +381,7 @@ user.items=[gem(4)];b.items=[gem(4)];user.location={x:45,y:81,z:-20};user.yaw=90
 cmd('try B');advance(12);b.location={...user.location};cmd('12306',b);advance(12);
 cmd('buy 1',user);cmd('buy 3',b);advance(28);cmd('check');cmd('check',b);advance(80);
 assert.equal(stage(),'lobby');assert.equal(stage(b),'lobby');
+cmd('terrain off');assert.equal(test.current().works,false);
 cmd('platform');cmd('platform',b);advance(225);cmd('platform');advance(345);
 assert.equal(stage(),'platform');assert.equal(stage(b),'platform');
 const pair=test.current();until(()=>pair.dwell===1100);cmd('board');cmd('board',b);advance(5);
@@ -409,6 +446,38 @@ assert.equal(fare(),'S12');assert.equal(stage(),'entry');
 assert.equal(user.getDynamicProperty('h380:home'),undefined);
 assert.equal(user.items[0].amount,savedFare);
 console.log('Bedrock interruption, refunded ticket, failed landing, one-time return to departure hall PASS');
+
+// Saving and restoring a 0.8.6 shuttle must not silently enable excavation.
+{
+    const legacy=JSON.parse(persist);
+    delete legacy.works;
+    legacy.x=0;legacy.y=63.89;legacy.z=0;legacy.yaw=0;
+    persist=JSON.stringify(legacy);
+    users=[user];user.location={x:0,y:71,z:2048};
+    blocks.base=({y})=>y<=100?'minecraft:stone':'minecraft:air';
+    const initial=blocks.writes;
+    start();advance(25);
+    assert(!test.current().works);assert.equal(blocks.writes,initial);
+    cmd('terrain on');advance(60);
+    assert.equal(JSON.parse(persist).works,true);
+    assert.equal(blocks.at(user.location),'minecraft:air');
+    assert.equal(blocks.at({...user.location,y:70}),'minecraft:smooth_stone_slab');
+    start();assert.equal(test.current().works,true);advance(60);
+    const block=blocks.getBlock(user.location);
+    block.setType('minecraft:chest');placeBlock({block,dimension:dim});advance(8);
+    cmd('terrain status');assert.match(user.last,/minecraft:chest/);
+    block.setType('minecraft:air');breakBlock({block,dimension:dim});
+    const rail=blocks.getBlock({...user.location,y:70});
+    rail.setType('minecraft:air');breakBlock({block:rail,dimension:dim});advance(8);
+    assert.equal(rail.typeId,'minecraft:smooth_stone_slab');
+    cmd('terrain off');assert.equal(JSON.parse(persist).works,false);
+    user.location.z=4096;
+    const stopped=blocks.writes;
+    advance(25);assert.equal(blocks.writes,stopped);
+    cmd('clear');assert.equal(blocks.at({x:0,y:70,z:2048}),'minecraft:smooth_stone_slab');
+    assert.deepEqual(blocks.invalid,[]);
+    console.log('Bedrock legacy opt-in, save/load, placement and break events, disabled construction and clear PASS');
+}
 
 // Isolate the mixer from boarding and exercise both cabins and the platform.
 // The outside listener follows a moving carriage to check all 26 exterior cues.

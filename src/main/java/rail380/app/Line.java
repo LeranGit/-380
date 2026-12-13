@@ -15,7 +15,7 @@ public record Line(String variant, int cap, int compression, List<Point> points,
         var pts=new ArrayList<Point>();
         for(int k:new int[]{-1,1}){
             double s=k*(SPACING+102);
-            pts.add(new Point(x+s*dx+7*dz,Math.min(286,y+7),z+s*dz-7*dx));
+            pts.add(new Point(x+s*dx+7*dz,Math.clamp(y+7,-57,286),z+s*dz-7*dx));
         }
         return new Line(variant,350,1,pts,true);
     }
@@ -37,7 +37,7 @@ public record Line(String variant, int cap, int compression, List<Point> points,
         double total=0;
         for(int i=0;i<points.size();i++){
             Point p=points.get(i);
-            if (!(Math.abs(p.x())<29_990_000 && Math.abs(p.z())<29_990_000 && p.y()>=-50 && p.y()<=308))
+            if (!(Math.abs(p.x())<29_990_000 && Math.abs(p.z())<29_990_000 && p.y()>=(shuttle?-57:-50) && p.y()<=308))
                 throw new IllegalArgumentException("控制点超出主世界范围");
             if(i>0) {
                 Point q=points.get(i-1);

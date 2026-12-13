@@ -1,6 +1,6 @@
 // All coordinates are in the same station frame as terminal.py.
-// Bedrock station meshes do not have a walkable floor. Only opt-in players
-// follow the guide. No invisible blocks, area edits or permanent input locks.
+// The guide also supports legacy stations without physical construction.
+// On new lines prepare each destination before checking teleport clearance.
 const F=1.11,U=8.61, TICKET='h380:single';
 const itemFlag=s=>!!s && (/^minecraft:(?:(?:wooden|stone|iron|golden|diamond|netherite)_(?:sword|axe)|bow|crossbow|trident|mace)$/.test(s.typeId)
     ||s.hasTag('minecraft:is_sword')||s.hasTag('minecraft:is_axe')||s.hasTag('h380:alarm'));
@@ -116,7 +116,7 @@ export class Journey {
         const dst={x:c.x+x*Math.cos(a)-z*Math.sin(a),y:c.y+y,z:c.z+x*Math.sin(a)+z*Math.cos(a)};
         const options={keepVelocity:false,checkForBlocks:true};
         if(yaw!==undefined)options.rotation={x:0,y:((c.yaw+yaw)%360+540)%360-180};
-        if(!this.api.loaded(dst)||!p.tryTeleport(dst,options))
+        if(!this.api.loaded(dst)||this.api.landing?.(dst)===false||!p.tryTeleport(dst,options))
             throw Error('请先靠近已加载且开阔的站房，目标约 '+[dst.x,dst.y,dst.z].map(Math.round).join(' '));
     }
     arrival(p,end,lane=0,along=undefined){
