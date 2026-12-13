@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "harmony380",
-  "version": "0.8.7-alpha.16",
+  "version": "0.8.8-alpha.17",
   "name": "Harmony 380 · 和谐号",
-  "description": "A three-station CRH380 shuttle on parallel tracks with walkable track, sensor-operated gangway doors and automatic tunnel construction. Minecraft 1.21 and 1.21.1.",
+  "description": "A three-station CRH380 shuttle on parallel tracks with walkable track, station and train collisions, sensor-operated gangway doors and automatic tunnel construction. Minecraft 1.21 and 1.21.1.",
   "environment": "*",
   "mixins": ["harmony380.mixins.json"],
   "entrypoints": {

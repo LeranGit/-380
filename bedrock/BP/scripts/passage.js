@@ -25,11 +25,11 @@ export class Gangway {
         const t=Math.round((this.progress[n]||0)*36/STROKE)/36;
         return t*t*(3-2*t);
     }
-    tick(s,listener){
+    tick(s,listener,visitors=[]){
         for(let n=0;n<centres.length;n++){
             const d=Math.abs(centres[n]-s);
             const old=this.progress[n];
-            const near=d<=2.2+1e-9;
+            const near=d<=2.2+1e-9||visitors.some(p=>Math.abs(centres[n]-p)<=2.2);
             if(!near&&!old)continue;
             const open=near||this.hold[n]>0;
             this.hold[n]=near?24:Math.max(0,this.hold[n]-1);

@@ -9,6 +9,13 @@ public final class GangwayTest {
     private static void check(boolean ok,String msg){if(!ok)throw new AssertionError(msg);}
     private static void close(double x,double y){check(Math.abs(x-y)<1e-7,"actual "+x+" expected "+y);}
     private static void sensors(){
+        var multi=new Gangway();
+        int near1=Gangway.sensors(0,0,1.118,8.36),near2=Gangway.sensors(7,.23,1.12,-8.36);
+        check(near1==1 && near2==(1<<13),"end car sensors");
+        check(Gangway.sensors(0,0,4.1,8.36)==0 && Gangway.sensors(0,2.5,1.118,8.36)==0,
+            "platform or roof trigger");
+        for(int k=0;k<13;k++)multi.tick(Gangway.at(4),near1|near2);
+        for(int i=0;i<14;i++)check(multi.progress(i)==(i==0||i==4||i==13?36:0),"concurrent sensors");
         for(int i=0;i<Gangway.COUNT;i++)for(int dir:new int[]{-1,1}){
             var g=new Gangway();
             double at=Gangway.at(i),entry=at-dir*2.19;

@@ -51,8 +51,10 @@ def verify(root, temp, dependencies):
             print(kind, name, *values, file=f, sep='\t')
     cp = os.pathsep.join(map(str, [temp, jar, *dependencies]))
     test = Path(__file__).with_name('VoxelWalk.java')
-    subprocess.run([*build.JAVAC, '-proc:none', '-encoding', 'UTF-8', '-d', temp, '-cp', cp, test], check=True)
+    train = test.with_name('TrainContact.java')
+    subprocess.run([*build.JAVAC, '-proc:none', '-encoding', 'UTF-8', '-d', temp, '-cp', cp, test, train], check=True)
     subprocess.run(['java', '-Xmx400m', '-cp', cp, 'VoxelWalk', routes], check=True)
+    subprocess.run(['java', '-Xmx400m', '-cp', cp, 'rail380.server.TrainContact'], check=True)
 
 
 if __name__ == '__main__':

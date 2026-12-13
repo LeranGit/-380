@@ -10,6 +10,7 @@ import rail380.app.Playback;
 import rail380.app.Service;
 import rail380.app.Line;
 import rail380.server.Platform;
+import rail380.server.TrainCollision;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import rail380.wire.Receiver;
 
@@ -37,7 +38,9 @@ public final class Cab implements ClientModInitializer {
         if(frame==null||!frame.onboard()||frame.coach()==0
                 ||p==null||p.method_7325()||client.field_1755!=null||p.method_5854()==null
                 ||p.method_5854().method_5628()!=frame.mount())return false;
-        if(p.method_6047().method_7960()&&Tray.LOCAL.toggle(playback.track(frame.lane()),frame)){
+        if(p.method_6047().method_7960()&&frame.walk()<0){
+            p.field_3944.method_52787(new class_2868(p.method_31548().field_7545));
+            p.field_3944.method_45730("h380 tray");
             // Consume the entire press so held use cannot toggle the latch repeatedly.
             filled=true;
             return true;
@@ -72,20 +75,19 @@ public final class Cab implements ClientModInitializer {
             var info=playback.sample();
             doorCues(info,previous,before);
             Platform.sync(true,playback.route(),playback.track(1),info!=null&&info.reverse(),info==null?0:rail380.app.Stations.doors(info.dwell(),playback.route().shuttle),info!=null&&info.second());
-        },()->{filled=false;Tray.LOCAL.clear();travel.clear();playback.clear();Platform.sync(true,null,false,0);mountId=-1;});
+            TrainCollision.client(playback,System.nanoTime(),false);
+        },()->{filled=false;travel.clear();playback.clear();Platform.sync(true,null,false,0);TrainCollision.client(playback,System.nanoTime(),false);mountId=-1;});
         ClientTickEvents.END_CLIENT_TICK.register(client->{
             if(!client.field_1690.field_1904.method_1434()||client.field_1724==null)filled=false;
             var frame=playback.sample();
             var player=client.field_1724;
+            TrainCollision.client(playback,System.nanoTime(),client.method_1493());
             travel.tick(client,playback.route());
             traction.tick(client,playback);
             announcements(client,frame);
             TicketScreen.update(playback);
             if(player!=null&&!client.method_1493())LiftRider.follow(player,playback.route());
             if(client.method_1493())return;
-            if(frame==null||player==null||player.method_5854()==null
-                    ||player.method_5854().method_5628()!=frame.mount())Tray.LOCAL.clear();
-            else Tray.LOCAL.tick(playback.track(frame.lane()),frame);
             boolean pressed=client.field_1755==null&&client.field_1690.field_1903.method_1434();
             boolean sit=pressed&&!jump;
             jump=pressed;
@@ -118,7 +120,8 @@ public final class Cab implements ClientModInitializer {
                 playback.nose(System.nanoTime(),mc.method_1493()),
                 current.reverse(),playback.line().variant(),current.onboard()&&current.coach()==0,
                 current.highEnd()==current.reverse(),playback.dwell(System.nanoTime(),mc.method_1493()),playback.kmh(),
-                playback.track(1),current.second(),current.lane(),playback.passage(0),playback.passage(1),ride,playback.legTick(),playback.travelTicks(current.reverse()));
+                playback.track(1),current.second(),current.lane(),playback.passage(0),playback.passage(1),ride,playback.legTick(),playback.travelTicks(current.reverse()),
+                playback.tableCode(0),playback.tableCode(1));
         });
     }
 }

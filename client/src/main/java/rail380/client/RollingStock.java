@@ -44,7 +44,20 @@ final class RollingStock {
             throw new IllegalStateException("Missing station parts");
     }
     private void load(String file) {
-        var resource = getClass().getResourceAsStream("/assets/harmony380/"+file+".json");
+        read(file,(family,parts)->{
+            Map<String,Mesh> cars=new HashMap<>();
+            parts.forEach((name,boxes)->cars.put(name,mesh(boxes)));
+            if(family.equals("kit")){kit.putAll(cars);return;}
+            variants.put(family,new Variant(cars.get("head"),cars.get("coach"),cars.get("pantograph")));
+        });
+        if (!variants.keySet().containsAll(java.util.List.of("A","B","C","D")))
+            throw new IllegalStateException("Missing CRH380 variant");
+    }
+
+    // Shared decimal box reader. The dedicated server doesn't need to allocate
+    // rendered seat meshes, material atlases or the per-distance draw lists.
+    static void read(String file,java.util.function.BiConsumer<String,Map<String,ArrayList<Part>>> accept){
+        var resource = RollingStock.class.getResourceAsStream("/assets/harmony380/"+file+".json");
         if (resource == null) throw new IllegalStateException("Missing train models");
         try (var in = new BufferedReader(new InputStreamReader(resource, StandardCharsets.UTF_8))) {
             StreamTokenizer s = new StreamTokenizer(in);
@@ -52,16 +65,13 @@ final class RollingStock {
             do {
                 String family = key(s);
                 expect(s, '{');
-                Map<String, Mesh> cars = new HashMap<>();
-                do { cars.put(key(s), loadMesh(s)); } while (more(s, '}'));
-                if(family.equals("kit")){kit.putAll(cars);continue;}
-                if (!cars.keySet().containsAll(java.util.List.of("head", "coach", "pantograph")))
+                var cars = new HashMap<String,ArrayList<Part>>();
+                do { cars.put(key(s), boxes(s)); } while (more(s, '}'));
+                if (!family.equals("kit")&&!cars.keySet().containsAll(java.util.List.of("head", "coach", "pantograph")))
                     throw new IOException("Incomplete trainset " + family);
-                variants.put(family, new Variant(cars.get("head"), cars.get("coach"), cars.get("pantograph")));
+                accept.accept(family,cars);
             } while (more(s, '}'));
             expect(s, StreamTokenizer.TT_EOF);
-            if (!variants.keySet().containsAll(java.util.List.of("A","B","C","D")))
-                throw new IOException("Missing CRH380 variant");
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot read train models", e);
         }
@@ -69,7 +79,7 @@ final class RollingStock {
 
     Variant get(String name) { return variants.getOrDefault(name, variants.get("A")); }
 
-    private static Mesh loadMesh(StreamTokenizer s) throws IOException {
+    private static ArrayList<Part> boxes(StreamTokenizer s) throws IOException {
         expect(s, '[');
         ArrayList<Part> parts = new ArrayList<>();
         do {
@@ -81,6 +91,10 @@ final class RollingStock {
             expect(s, ']');
             parts.add(new Part(x0, y0, z0, x1, y1, z1, rgb));
         } while (more(s, ']'));
+        return parts;
+    }
+
+    private static Mesh mesh(ArrayList<Part> parts) {
         return new Mesh(parts.stream().filter(p->!Upholstery.fabric(p)).toArray(Part[]::new),
                 parts.stream().filter(p->p.distant()||p.y0()>=2.85||p.x1()-p.x0()>.42
                     ||p.y1()-p.y0()>.45||Upholstery.fabric(p)).toArray(Part[]::new),

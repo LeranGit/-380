@@ -476,7 +476,7 @@ final class RailScene {
                     for(int j=0;j<20;j+=5)texturePoint(v[j],v[j+1],v[j+2],seat.rgb(),v[j+3],v[j+4]);
                 }
                 out.endTrack();
-                int table=frame.rideAlong()<0?0:Tray.LOCAL.position(active,lane,8-i);
+                int table=frame.table(lane,8-i);
                 Tray.draw(tableVertices,mesh.seats(),head,table,cameraX,cameraY,cameraZ);
                 fittings(head?Cabin.HEAD:Cabin.COACH,11);
             }

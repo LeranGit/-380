@@ -133,7 +133,9 @@ final class Lifts {
                 else car.move();
             }
             if(!active && clock%40!=0)continue;
-            var msg=car.snapshot().packet();
+            var frame=car.snapshot();
+            Platform.lift(frame);
+            var msg=frame.packet();
             var center=Stations.site(route,car.id/2);
             for(var q:w.method_18456())
                 if(Math.abs(q.method_23317()-center.x())<200 && Math.abs(q.method_23321()-center.z())<200)
@@ -154,6 +156,7 @@ final class Lifts {
         for(Car car:cars){
             if(car.seat!=null)car.finish(w,false);
             car.high=false;car.t=0;
+            Platform.lift(car.snapshot());
         }
         clock=0;
     }

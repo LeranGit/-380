@@ -234,7 +234,7 @@ public final class TicketScreen extends class_437 {
             return Stations.boarding(Stations.doors(info.dwell(),shuttle))?"可上车":"站停";
         }
         return switch(info.state()){
-            case BUFFERING->"等待区块";
+            case BUFFERING->"等候通行";
             case PAUSED->"已暂停";
             case RUNNING->"运行中";
             default->"待发";

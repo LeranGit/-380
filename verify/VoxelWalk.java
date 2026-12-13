@@ -128,6 +128,19 @@ public class VoxelWalk {
         if(Math.abs(level-expected)>EPS)
             throw new AssertionError("rail drop "+px+" "+py+" "+pz+" expected "+expected+" got "+level);
     }
+    private static void hit(rail380.geometry.Route.Pose p,double u,double h,double v,boolean expected){
+        double angle=Math.toRadians(p.yaw()),c=Math.cos(angle),s=Math.sin(angle);
+        double x=p.x()+c*u-s*v,y=p.y()+h,z=p.z()+s*u+c*v,r=.002;
+        var query=new class_238(x-r,y-r,z-r,x+r,y+r,z+r);
+        if(Platform.shapes(local,query,List.of()).isEmpty()==expected)
+            throw new AssertionError("expected solid="+expected+" at local "+u+" "+h+" "+v+" on "+p);
+    }
+    private static void serverLift(rail380.app.LiftMotion.Frame f){
+        try{
+            var update=Platform.class.getDeclaredMethod("lift",rail380.app.LiftMotion.Frame.class);
+            update.setAccessible(true);update.invoke(null,f);
+        }catch(ReflectiveOperationException e){throw new AssertionError(e);}
+    }
     private static void railway(){
         int edges=0,steps=count,sideSteps=0;
         for(int yaw=0;yaw<360;yaw+=90){
@@ -159,7 +172,8 @@ public class VoxelWalk {
                                 throw new AssertionError("rail walk failed at "+boundary+" yaw="+yaw);
                         }
                     }
-                    double u=a.x()+dx*18000,v=a.z()+dz*18000;
+                    // Mid-span 18,000 carries a mast. Test the walkway four metres beyond.
+                    double u=a.x()+dx*18004,v=a.z()+dz*18004;
                     for(int sign:new int[]{-1,1}){
                         drop(u+c*2.07*sign,a.y(),v+s*2.07*sign,-.524);
                         drop(u+c*2.564*sign,a.y(),v+s*2.564*sign,.53);
@@ -175,16 +189,54 @@ public class VoxelWalk {
                         }
                     }
                     drop(a.x()-dx,a.y(),a.z()-dz,-2);
+                    // Contact wire, catenary mast and pier share the renderer's 32 m pitch.
+                    var column=track.at(18000);
+                    hit(column,-2.30,6.78,0,true);
+                    hit(column,0,-14,0,true);
+                    hit(column,0,-14,3,false);
+                    hit(column,0,5.60,3,true);
+                    hit(column,0,6.27,0,true);
+                    hit(column,0,6.27,3,false);
                 }
                 for(double t:new double[]{102,70102,140102,18000}){
                     var a=r.at(t);
-                    drop(a.x()-c*7.5,a.y(),a.z()-s*7.5,t==18000?-2:-.70);
+                    drop(a.x()-c*7.5,a.y(),a.z()-s*7.5,t==18000?-2:-.622);
+                }
+                for(int station=0;station<3;station++){
+                    var site=rail380.app.Stations.site(r,station);
+                    hit(site,51.3,2.21,9,true);      // marble counter top
+                    hit(site,51.75,2.77,9,true);     // monitor
+                    hit(site,28.25,1.805,10.9,true); // seat armrest
+                    hit(site,28.25,1.805,11.2,false);
+                    hit(site,28.25,1.20,10.9,true); // seat support
+                    hit(site,4.4,5.44,6,true);       // platform canopy
+                    hit(site,43.5,1.12,5.5,true);   // elevator car
+                    hit(site,44.68,2.0,5.5,true);   // lower landing
+                    hit(site,44.68,9.2,5.5,true);   // upper landing
+                    hit(site,51,-2.6,-23.277,true);  // exit lightbox
+                    for(int t:new int[]{19,66,111,0}){
+                        var f=new rail380.app.LiftMotion.Frame(2*station+1,false,t,1,0);
+                        if(local)rail380.app.LiftMotion.receive(f.packet());
+                        else serverLift(f);
+                        hit(site,44.68,2.0,5.5,t!=19);
+                        hit(site,44.68,9.2,5.5,t!=111);
+                        hit(site,43.5,f.height()+.01,5.5,true);
+                        hit(site,44.50,f.height()+1,5.5,t==0||t==66);
+                    }
+                }
+                // Centre and shoulder of the same sliding leaf at four stages.
+                var bay=rail380.app.Stations.bay(r,1,3);
+                for(int dwell:new int[]{300,275,100,0}){
+                    Platform.sync(local,r,mate,false,dwell,false);
+                    hit(bay,1.89,2.06,11.18,dwell==300||dwell==0);
+                    hit(bay,1.89,2.06,11.68,dwell!=100);
                 }
                 var a=r.at(17000);
                 Platform.sync(local,null,false,0);
                 drop(a.x(),a.y(),a.z(),-2);
             }
         }
+        System.out.println("Station fixtures PASS: chair supports and armrests, counters, screens, exit lightboxes, canopies, masts, piers, contact wires, platform doors, both lift landings and moving cars");
         System.out.printf("Railway PASS: %,d chunk boundaries, %,d steps on rails and slabs, %,d lateral checks, 3 stations, 2 lanes, 4 orientations, both layers and route removal%n",edges,count-steps-sideSteps,sideSteps);
     }
     private static void escalators()throws Exception {

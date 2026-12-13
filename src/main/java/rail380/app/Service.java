@@ -20,6 +20,27 @@ public final class Service {
     public boolean leavingReverse(){return dwell>0&&(!line.shuttle()||second)?!reverse:reverse;}
     public double base(){return line.shuttle()&&second?(reverse?-Line.SPACING:Line.SPACING):0;}
     private int coach;
+    // A table belongs to one occupied seat on this physical train. It is never
+    // saved after dismount, carried to another coach or copied to its opposite.
+    public static final int TABLE_STROKE=12;
+    private int tableStep,tableCoach;
+    private boolean tableOpen;
+    public int tableStep(){return tableStep;}
+    public int tableCoach(){return tableStep==0?0:tableCoach;}
+    public int tableCode(){return (tableCoach()<<4)|tableStep;}
+    public boolean toggleTable(){
+        if(coach==0||walking())return false;
+        if(tableCoach!=coach)tableStep=0;
+        tableCoach=coach;tableOpen=!tableOpen;
+        return true;
+    }
+    public boolean tickTable(){
+        if(walking()||coach!=tableCoach)tableOpen=false;
+        int old=tableStep;
+        tableStep=Math.clamp(old+(tableOpen?1:-1),0,TABLE_STROKE);
+        if(tableStep==0)tableCoach=0;
+        return old!=tableStep;
+    }
     private final Gangway passage=new Gangway();
     private double walk=-1;
     private boolean waitForRelease;
@@ -46,7 +67,7 @@ public final class Service {
     public int coach(){return coach;}
     public void coach(int number){
         if(number<0||number>8)throw new IllegalArgumentException("车厢应为 1 至 8");
-        coach=number;walk=-1;waitForRelease=false;
+        coach=number;walk=-1;waitForRelease=false;tableStep=tableCoach=0;tableOpen=false;
     }
     public void initialStop(){
         if(line.shuttle())restore(false,out.durationTicks()-1800,0,true,false);

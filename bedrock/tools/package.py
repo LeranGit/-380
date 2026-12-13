@@ -114,6 +114,8 @@ def check_gangways(ident,properties,geo,animation):
         assert sill,(ident,end,'missing gangway floor')
 
 def main():
+    from train_shapes import bake
+    assert (BASE/'BP/scripts/train-shapes.js').read_text()==bake(), 'Run python3 -B bedrock/tools/train_shapes.py after changing train geometry'
     bp,rp=BASE/'BP',BASE/'RP'
     manifests=[read(d/'manifest.json') for d in (bp,rp)]
     a,b=manifests
@@ -188,7 +190,7 @@ def main():
             assert resource.read(refs[0]+'.ogg').startswith(b'OggS')
         print(len(required),'motor, rolling, PA and door audio files verified inside resource pack')
     raw=archive(packs)
-    dest=BASE.parent/'downloads/Harmony380-Bedrock-0.8.7-alpha.16.mcaddon'
+    dest=BASE.parent/'downloads/Harmony380-Bedrock-0.8.8-alpha.17.mcaddon'
     dest.parent.mkdir(exist_ok=True)
     dest.write_bytes(raw)
     print(len(check),'entity pairs validated,',len(raw),'bytes',sha256(raw).hexdigest())

@@ -36,11 +36,21 @@ public final class Gangway {
         return false;
     }
     /** A stationary person still occupies the light curtain. Re-entry reverses a closing door. */
-    public boolean tick(double along){
+    public static int sensors(int car,double x,double y,double z){
+        if(car<0||car>7||Math.abs(x)>1.22||y<.92||y>2.50||Math.abs(z)>12.75)return 0;
+        int bits=0;
+        for(int end=-1;end<=1;end+=2)if(Stations.gate(car,end)){
+            int i=2*car-(end<0?1:0);
+            if(Math.abs((car+.5)*PITCH+z-at(i))<=REACH)bits|=1<<i;
+        }
+        return bits;
+    }
+    public boolean tick(double along){return tick(along,0);}
+    public boolean tick(double along,int occupied){
         boolean changed=false;
         for(int i=0;i<COUNT;i++){
             int prev=progress[i];
-            boolean near=Math.abs(along-at(i))<=REACH+1e-9;
+            boolean near=(occupied&(1<<i))!=0||Math.abs(along-at(i))<=REACH+1e-9;
             progress[i]=near||hold[i]>0?Math.min(STROKE,prev+1):Math.max(0,prev-1);
             if(near)hold[i]=HOLD;
             else if(hold[i]>0)hold[i]--;

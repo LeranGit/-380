@@ -4,6 +4,10 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { sample,pose,duration,length } from '../BP/scripts/motion.js';
+import { TrainCollision } from '../BP/scripts/train-collision.js';
+import './train-collision.test.mjs';
+import { StationCollision } from '../BP/scripts/station-collision.js';
+import './station-collision.test.mjs';
 import { Terrain } from '../BP/scripts/terrain.js';
 import { BlockWorld } from './terrain.test.mjs';
 import { Tickets } from '../BP/scripts/ticket-ui.js';
@@ -190,10 +194,10 @@ const system={afterEvents:{scriptEventReceive:{subscribe:f=>command=f}},runInter
 const source=readFileSync('bedrock/BP/scripts/main.js','utf8').replace(/^import .*;$/gm,'');
 const start=()=>{
     tasks=[];dialog=undefined;
-    test=new Function('world','system','Player','GameMode','sample','pose','duration','length','Journey','EquipmentSlot','ButtonState','InputButton','Tickets','ActionFormData','FormCancelationReason',
-        'Gangway','lateral','sitting','BOTTLE','waterCar','fillBottle','Terrain',source+'\nreturn {journey,seats,here,cars,bays,centre,position,baseline,advice,world,save,traction,current:()=>line};')(
-            world,system,Player,{Creative:'Creative'},sample,pose,duration,length,Journey,
-            {Offhand:'Offhand'},{Pressed:'Pressed'},{Jump:'Jump',Sneak:'Sneak'},Tickets,ActionFormData,{UserBusy:'UserBusy'},Gangway,lateral,sitting,BOTTLE,waterCar,fillBottle,Terrain);
+    test=new Function('StationCollision','world','system','Player','GameMode','sample','pose','duration','length','Journey','EquipmentSlot','ButtonState','InputButton','Tickets','ActionFormData','FormCancelationReason',
+        'Gangway','lateral','sitting','BOTTLE','waterCar','fillBottle','Terrain','TrainCollision',source+'\nreturn {journey,seats,here,cars,bays,centre,position,baseline,advice,world,save,traction,current:()=>line};')(
+            StationCollision,world,system,Player,{Creative:'Creative'},sample,pose,duration,length,Journey,
+            {Offhand:'Offhand'},{Pressed:'Pressed'},{Jump:'Jump',Sneak:'Sneak'},Tickets,ActionFormData,{UserBusy:'UserBusy'},Gangway,lateral,sitting,BOTTLE,waterCar,fillBottle,Terrain,TrainCollision);
     journey=test.journey;load();
 };
 const cmd=(message,p=user)=>command({id:'h380:train',sourceEntity:p,message});

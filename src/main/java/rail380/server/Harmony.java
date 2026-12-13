@@ -35,11 +35,13 @@ public final class Harmony implements ModInitializer {
     private void run(boolean value){train.run(value);if(mate!=null)mate.run(value);dirty=true;}
     private void sync(){
         Platform.sync(false,train.route,mate==null?null:mate.route,train.reverse(),Stations.doors(train.dwell(),train.route.shuttle),train.second());
+        TrainCollision.server(train,mate);
     }
     private final Booking booking=new Booking();
     private final Lifts lifts=new Lifts();
-    private static final Set<String> PUBLIC=Set.of("hall","plaza","platform","exit","coach","board","sit","water","leave","status","help","12306","buy","ticket","lift");
+    private static final Set<String> PUBLIC=Set.of("hall","plaza","platform","exit","coach","board","sit","tray","water","leave","status","help","12306","buy","ticket","lift");
     private Construction site;
+    private String holdReason="等待前方区块";
     private String terrainStatus(){return site==null?"地形施工未启用":"地形施工已启用 · "+site.works.status();}
     private Preparation prep;
     private void cancelPrep(){if(prep!=null){prep.cancel();prep=null;}}
@@ -53,12 +55,12 @@ public final class Harmony implements ModInitializer {
         Link.install();
         ServerLifecycleEvents.SERVER_STARTED.register(this::start);
         ServerLifecycleEvents.BEFORE_SAVE.register((server,flush,force)->save());
-        ServerLifecycleEvents.SERVER_STOPPING.register(server->{cancelPrep();lifts.reset(world);for(int i=0;i<2;i++)unseat(i,true);save();booking.map(null);synced.clear();Platform.sync(false,null,false,0);world=null;train=null;site=null;});
+        ServerLifecycleEvents.SERVER_STOPPING.register(server->{cancelPrep();lifts.reset(world);for(int i=0;i<2;i++)unseat(i,true);save();booking.map(null);synced.clear();Platform.sync(false,null,false,0);TrainCollision.server(null,null);world=null;train=null;site=null;});
         ServerTickEvents.END_SERVER_TICK.register(this::tick);
         CommandRegistrationCallback.EVENT.register((dispatcher,access,environment)->{
             var base=LiteralArgumentBuilder.<class_2168>literal("h380")
                 .executes(ctx->command(ctx.getSource(),"help"));
-            for(String verb:List.of("terrain","demo","curve","real","point","undo","reset","build","hall","plaza","platform","exit","coach","board","sit","water","leave","go","pause","status","clear","prepare","cancel","help","12306","buy","ticket","lift")){
+            for(String verb:List.of("terrain","demo","curve","real","point","undo","reset","build","hall","plaza","platform","exit","coach","board","sit","tray","water","leave","go","pause","status","clear","prepare","cancel","help","12306","buy","ticket","lift")){
                 var sub=LiteralArgumentBuilder.<class_2168>literal(verb).executes(ctx->command(ctx.getSource(),verb));
                 if(!PUBLIC.contains(verb))sub.requires(source->source.method_9259(2));
                 if(List.of("terrain","demo","curve","real","build","point","coach","buy","platform").contains(verb)){
@@ -163,21 +165,37 @@ public final class Harmony implements ModInitializer {
                 changed|=t.walk(p.field_6250,p.method_36454(),pos->world.method_37116(class_1923.method_8331(
                         ((int)Math.floor(pos.x()))>>4,((int)Math.floor(pos.z()))>>4)));
             }
-            changed|=t.passage().tick(t.along());
+            int beams=0;
+            for(var p:players)if(p.method_51469()==world && !p.method_7325() && p.method_5854()==null)
+                beams|=TrainCollision.sensors(i,p.method_23317(),p.method_23318(),p.method_23321());
+            changed|=t.passage().tick(t.along(),beams);
+            changed|=t.tickTable();
         }
         var before=train.state();
         // Both reservations advance even if one is currently waiting.
         boolean ready=true;
         for(int i=0;i<count();i++)if(seats[i]!=null)ready&=corridors[i].update(vehicle(i),seats[i].highEnd);
+        holdReason="等待前方区块";
         if(site!=null){
+            boolean clear=true;
             for(int i=0;i<count();i++)if(seats[i]!=null)
-                ready&=site.clearAhead(i,vehicle(i),seats[i].highEnd);
+                clear&=site.clearAhead(i,vehicle(i),seats[i].highEnd);
+            if(!clear && ready)holdReason="等待线路净空";
+            ready&=clear;
             for(var p:players)if(p.method_51469()==world){
                 int lane=rider(p);
                 int dir=lane<0?0:(vehicle(lane).reverse()^(lane==1)?-1:1);
                 site.around(p,dir);
                 if(lane>=0 && !ready && sequence%60==1 && !site.works.warning().isEmpty())
                     p.method_7353(class_2561.method_43470("列车等待净空"+site.works.warning()),false);
+            }
+        }
+        if(ready&&train.enabled()&&train.dwell()==0)for(var p:players){
+            if(p.method_51469()!=world||p.method_7325()||p.method_5854()!=null||lifts.riding(p))continue;
+            if(TrainCollision.blocked(p.method_5829(),train,mate)){
+                ready=false;
+                holdReason="等待玩家离开线路";
+                if(sequence%40==1)p.method_7353(class_2561.method_43470("列车正在等待，请离开列车通行范围"),false);
             }
         }
         train.tick(ready);
@@ -214,7 +232,7 @@ public final class Harmony implements ModInitializer {
             if(hint!=null){
                 if(sequence%4==0)seats[i].rider.method_7353(class_2561.method_43470(hint),true);
             }else if(sequence%10==0)seats[i].rider.method_7353(class_2561.method_43470(
-                    (t.coach()==0?"驾驶室":t.coach()+(t.walking()?" 车 · 过道":" 车"))+" · "+travel(i)+
+                    (t.coach()==0?"驾驶室":t.coach()+(t.walking()?" 车 · 过道":" 车"))+" · "+travel(i)+(t.state()==Service.State.BUFFERING?" · "+holdReason:"")+
                     (t.dwell()>0?"  "+((t.dwell()+19)/20)+"s":String.format(Locale.ROOT,"  %.1f km/h  余 %.0f m",t.speed(),t.remaining()))),true);
         }
         boolean doors=train.enabled() && train.dwell()>0 && (train.dwell()>=train.stopTime()-42||train.dwell()<=62);
@@ -233,7 +251,8 @@ public final class Harmony implements ModInitializer {
             Seat seat=lane>=0?seats[lane]:null;
             int index=Math.max(lane,0);
             var frame=vehicle(index).sample(revision,sequence,seat==null?0:seat.method_5628(),seat!=null&&seat.highEnd).atLane(index);
-            if(!Link.send(p,Protocol.state(frame,train.passage(),mate==null?null:mate.passage())))synced.remove(p);
+            if(!Link.send(p,Protocol.state(frame,train.passage(),mate==null?null:mate.passage(),
+                    train.tableCode(),mate==null?0:mate.tableCode())))synced.remove(p);
         }
     }
     private String preparation(){
@@ -242,7 +261,7 @@ public final class Harmony implements ModInitializer {
     private String status(){
         var label=switch(train.state()){
             case READY->"待发";case RUNNING->"运行";case DWELLING->"停站 "+((train.dwell()+19)/20)+"s";
-            case PAUSED->"暂停";case BUFFERING->"等待前方区块";
+            case PAUSED->"暂停";case BUFFERING->holdReason;
         };
         if(mate!=null)return travel(0)+"  /  "+travel(1)+"  ·  "+label+String.format(Locale.ROOT,"  %.1f km/h · 余 %.0f m",train.speed(),train.remaining());
         return Stations.display(train.dwell(),train.reverse())+"  "+String.format(Locale.ROOT,"CRH380%s  %s  %s  %.1f km/h  余 %.0f m  ×%d",
@@ -371,6 +390,11 @@ public final class Harmony implements ModInitializer {
                     say(src,coach==0?"已进入驾驶室 · 到目的站自动下车":
                             "已入座 · W/S 沿过道走动，靠近车厢端门自动开启，空格回到本车座位 · 到站自动下车");
                 }
+                case "tray"->{
+                    check(onboard && seats[rider(player)].valid(world),"请先乘车");
+                    check(player.method_6047().method_7960() && vehicle(rider(player)).toggleTable(),
+                        "请坐在客室座位上，主手留空再打开小桌板");
+                }
                 case "water"->{
                     int lane=rider(player);
                     check(lane>=0&&seats[lane].valid(world),"请先乘车");
@@ -414,7 +438,7 @@ public final class Harmony implements ModInitializer {
                 case "clear"->{
                     for(var p:world.method_18456())if(!p.method_7337()&&!p.method_7325())
                         check(!Platform.standing(p)&& rider(p)<0,"有生存乘客，请先离开轨道、站台和列车");
-                    cancelPrep();lifts.reset(world);unseat();booking.map(null);Platform.sync(false,null,false,0);
+                    cancelPrep();lifts.reset(world);unseat();booking.map(null);Platform.sync(false,null,false,0);TrainCollision.server(null,null);
                     for(var p:world.method_18456())booking.release(p);
                     for(var p:synced)Link.send(p,new byte[]{Protocol.CLEAR});
                     synced.clear();train=mate=null;site=null;routeData=null;dirty=true;save();

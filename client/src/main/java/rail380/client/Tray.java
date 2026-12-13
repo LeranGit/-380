@@ -3,43 +3,13 @@ package rail380.client;
 import java.util.ArrayList;
 import java.util.List;
 import rail380.app.Service;
-import rail380.geometry.Route;
 
 /** Seatback table. Local metres, hinged at the rear of the seat in front.
  * This service permits one passenger per train. A table follows the passenger's
  * particular train, vehicle and mount, and folds up as they enter the aisle. */
 final class Tray {
-    static final int STROKE=12;
+    static final int STROKE=Service.TABLE_STROKE;
     static final double HEIGHT=1.821, DEPTH=.247, REAR=.108;
-    static final Motion LOCAL=new Motion();
-    static final class Motion {
-        private Route line;
-        private int mount, lane, coach, step;
-        private boolean open;
-        void clear(){line=null;mount=lane=coach=step=0;open=false;}
-        private boolean matches(Route track, Service.Sample s){
-            return line==track&&mount==s.mount()&&lane==s.lane()&&coach==s.coach();
-        }
-        boolean toggle(Route track,Service.Sample s){
-            if(track==null||s==null||!s.onboard()||s.coach()<1||s.coach()>8||s.walk()>=0)return false;
-            if(!matches(track,s)){
-                clear();line=track;mount=s.mount();lane=s.lane();coach=s.coach();
-            }
-            open=!open;
-            return true;
-        }
-        void tick(Route track,Service.Sample s){
-            if(line==null)return;
-            if(s==null||!matches(track,s)){clear();return;}
-            if(s.walk()>=0)open=false;
-            step=Math.clamp(step+(open?1:-1),0,STROKE);
-            if(step==0)clear();
-        }
-        int position(Route track,int index,int car){
-            return track==line&&index==lane&&car==coach?step:0;
-        }
-    }
-
     interface Sink {void put(double x,double y,double z,int argb);}
     private record P(double x,double y,double z){}
     private record Face(P a,P b,P c,P d,double nx,double ny,double nz,int color) {

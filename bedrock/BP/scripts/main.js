@@ -2,10 +2,12 @@ import {ActionFormData,FormCancelationReason} from '@minecraft/server-ui';
 import {Tickets} from './ticket-ui.js';
 import {Journey} from './journey.js';
 import {Terrain} from './terrain.js';
+import {StationCollision} from './station-collision.js';
 import {world,system,Player,GameMode,EquipmentSlot,ButtonState,InputButton} from '@minecraft/server';
 import {sample,pose,length,duration} from './motion.js';
 import {Gangway,lateral,sitting} from './passage.js';
 import {BOTTLE,waterCar,fillBottle} from './water.js';
+import {TrainCollision} from './train-collision.js';
 
 const KEY='h380:line', DWELL=300;
 /** @typedef {import('@minecraft/server').Entity} Entity */
@@ -41,6 +43,8 @@ const dual=()=>line?.mode==='shuttle';
 const seats=[null,null],reserve='h380:travel',returnKey='h380:home';
 let passages=[new Gangway(),new Gangway()],newWalkers=0;
 const gangCache=new WeakMap();
+const stationCollision=new StationCollision();
+const trainCollision=new TrainCollision();
 const laneOf=p=>seats.findIndex(s=>s?.user.id===p.id);
 const onTrain=p=>occupant?.id===p.id||laneOf(p)>=0;
 const here=i=>!line.second?1:line.rev===(i===0)?0:2;
@@ -348,7 +352,7 @@ function renderTwin(){
         const s=seats[i];
         // A dwell, pause or chunk hold has no train-motion teleport this tick.
         if(s?.dirty&&rideOK(i)&&loaded(riderPoint(i)))carryTwin(i,line.tick);
-        passages[i].tick(s?.standing?s.offset:Infinity,s?.user);
+        passages[i].tick(s?.standing?s.offset:Infinity,s?.user,trainCollision.sensors[i]);
     }
     const players=dim.getPlayers(),near=players.map(p=>p.location);
     const origins=['sc','td','aq'],letters='snx',want=new Map();
@@ -689,7 +693,15 @@ function advance(){
                 riders.push({position:riderPoint(i),lane:i,direction:(line.rev?-1:1)*(i?-1:1)});
             terrain.tick(dim.getPlayers(),riders);
         }
-        updateTwin();renderTwin();traction();return;
+        updateTwin();renderTwin();traction();
+        const amount=opening();
+        try{
+            stationCollision.tick(line,dim.getPlayers(),p=>onTrain(p)||journey.trips.has(p.id),
+                st=>[0,1].map(i=>docked(st,i)?amount:0),journey.lifts,
+                st=>Array.from(journey.alarms.keys()).some(id=>journey.trips.get(id)?.end===st),
+                p=>p.inputInfo?.getButtonState?.(InputButton.Jump)===ButtonState.Pressed);
+        }catch(e){console.warn('Harmony380 station collision: '+e);}
+        return;
     }
     if(occupant && (!occupant.isValid||occupant.dimension.id!==dim.id||!riding(cars.get(occupied))))leave();
     if(occupant&&fromB===line.rev&&line.dwell===260){
@@ -729,6 +741,9 @@ function advance(){
 }
 system.runInterval(()=>{
     try{advance();}catch(e){if(line)line.run=false;leave();console.warn('Harmony380 stopped: '+e);}
+    if(line&&dim)try{
+        trainCollision.tick(dim.getPlayers(),cars,p=>onTrain(p)||journey.trips.has(p.id),shown,passages,seats);
+    }catch(e){console.warn('Harmony380 collision: '+e);}
 },1);
 /** @param {Player} player @param {string} message */
 function handle(player,message){

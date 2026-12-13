@@ -15,7 +15,18 @@ public final class RailRenderer {
     /** nose is measured in the original route coordinates even during the return trip. */
     public record Frame(Route route, double nose, boolean reverse, String variant, boolean inCab, boolean rearSeat,
                         double dwell, double kmh, Route mate,boolean second,int riderLane,
-                        double[] passage0,double[] passage1,double rideAlong,double legTick,long legDuration) {
+                        double[] passage0,double[] passage1,double rideAlong,double legTick,long legDuration,
+                        int table0,int table1) {
+        public Frame(Route route,double nose,boolean reverse,String variant,boolean inCab,boolean rearSeat,
+                     double dwell,double kmh,Route mate,boolean second,int riderLane,double[] passage0,double[] passage1,
+                     double rideAlong,double legTick,long legDuration){
+            this(route,nose,reverse,variant,inCab,rearSeat,dwell,kmh,mate,second,riderLane,passage0,passage1,
+                 rideAlong,legTick,legDuration,0,0);
+        }
+        int table(int lane,int car){
+            int code=lane==0?table0:table1;
+            return (code>>>4)==car ? code&15 : 0;
+        }
         public Frame(Route route,double nose,boolean reverse,String variant,boolean inCab,boolean rearSeat,
                      double dwell,double kmh,Route mate,boolean second,int riderLane,double[] passage0,double[] passage1,double rideAlong){
             this(route,nose,reverse,variant,inCab,rearSeat,dwell,kmh,mate,second,riderLane,passage0,passage1,rideAlong,-1,0);
@@ -41,7 +52,7 @@ public final class RailRenderer {
         }
         Frame forTrack(int index){
             return new Frame(index==0?route:mate,nose,reverse,variant,inCab&&index==riderLane,rearSeat,dwell,kmh,null,
-                    second,riderLane,passage0,passage1,index==riderLane?rideAlong:-1,legTick,legDuration);
+                    second,riderLane,passage0,passage1,index==riderLane?rideAlong:-1,legTick,legDuration,table0,table1);
         }
         public Frame(Route route,double nose,boolean reverse,String variant,boolean inCab,boolean rearSeat) {
             this(route,nose,reverse,variant,inCab,rearSeat,0,0);

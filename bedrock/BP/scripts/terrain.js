@@ -179,10 +179,14 @@ export class Terrain {
             !(u>=41&&u<46&&az>=4&&az<8));
         const stair=(u>=10&&u<15)||(u>=-23&&u<-19);
         const up=stair&&z>=4&&z<19,down=stair&&z>=-16&&z<-5;
-        const foot=down?-4.5+(z+16)*.5:plaza?-4.5:1;
+        // The forecourt has an open arcade under the drop-off road.
+        // Do not pave over its two escalator shafts or the gap between rails.
+        const arcade=u>=84&&u<107,flight=arcade&&u>=87&&u<92&&az>=26&&az<41;
+        const middle=u>=-13&&u< -2;
+        const foot=down?-4.5+(z+16)*.5:plaza||arcade&&(flight||az>=80)?-4.5:middle?-1:1;
         const high=over?(stair&&z===3?8:8.5):up?1+(18-z)*.5:null;
-        const top=hall?20:over?13:up?11:plaza?3:7;
-        const out=[],under=this.under(u,k);
+        const top=hall?Math.min(29,319-this.y):over?14:up?13:plaza?7:9;
+        const out=[],under=this.under(u,k)||arcade&&!flight&&az<80;
         if(under&&!this.lower(u,k,out))return false;
         for(let h=under?-2:Math.floor(foot)-1;h<=top;h++){
             const p=this.pos(u,h,k);

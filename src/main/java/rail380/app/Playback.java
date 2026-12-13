@@ -13,6 +13,10 @@ public final class Playback {
     private Line line;
     private Pilot out,back;
     private Sample last;
+    private final int[] tables=new int[2];
+    public int tableCode(int lane){return tables[lane];}
+    public int tableCoach(int lane){return tables[lane]>>>4;}
+    public int tableStep(int lane){return tables[lane]&15;}
     private final double[][] passages={new double[Gangway.COUNT],new double[Gangway.COUNT]};
     public double[] passage(int lane){return passages[lane];}
     private double cursor, speed=20, correction;
@@ -21,6 +25,7 @@ public final class Playback {
 
     public void clear(){
         for(int i=0;i<2;i++)passages[i]=new double[Gangway.COUNT];
+        tables[0]=tables[1]=0;
         route=mate=null;line=null;out=back=null;last=null;speed=20;correction=0;}
     public void accept(byte[] packet,long now){
         if(packet.length==0)return;
@@ -55,6 +60,7 @@ public final class Playback {
             correction=Math.clamp((next.tick()-cursor)*1.35,-.35*speed,.35*speed);
         }
         for(int i=0;i<2;i++)passages[i]=Protocol.readPassage(packet,i);
+        for(int i=0;i<2;i++)tables[i]=Protocol.readTable(packet,i);
         last=next;
         lastDraw=lastPacket=now;
     }

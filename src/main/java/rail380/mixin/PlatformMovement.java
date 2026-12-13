@@ -11,7 +11,7 @@ abstract class PlatformMovement {
     @Inject(method="method_59920",at=@At("RETURN"),cancellable=true,remap=false)
     private static void h380$platform(class_1297 entity,class_1937 world,List<class_265> others,
             class_238 swept,CallbackInfoReturnable<List<class_265>> ret){
-        if(!(entity instanceof class_1657 p) || p.method_7325() || p.method_5854()!=null
+        if(entity==null || entity instanceof class_1531 || entity.method_7325() || entity.method_5854()!=null
                 || !world.method_27983().equals(class_1937.field_25179))return;
         var original=ret.getReturnValue();
         var withFloor=Platform.shapes(world.field_9236,swept,original);
