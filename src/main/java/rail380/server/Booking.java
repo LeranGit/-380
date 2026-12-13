@@ -19,37 +19,49 @@ final class Booking {
     }
     void returned(class_3222 p){p.method_5738(RETURN);}
     private Route route;
+    private Circuit circle;
+    private int size(){return circle==null?3:Circuit.STOPS;}
+    private String name(int i){return circle==null?Stations.name(i):circle.name(i);}
+    private String prefix(){return circle==null?"h380.od":"h380.loop.";}
+    void mapCircuit(Circuit c){map(c.axis);circle=c;}
     private Route.Pose east, west;
     private final Map<UUID,Integer> riding=new HashMap<>();
-    int station(class_3222 p){return route.shuttle?Stations.nearest(route,p.method_23317(),p.method_23321()):atWest(p)?2:0;}
-    private Route.Pose site(class_3222 p){return route.shuttle?Stations.site(route,station(p)):east;}
+    int station(class_3222 p){return circle!=null?circle.nearest(p.method_23317(),p.method_23321()):route.shuttle?Stations.nearest(route,p.method_23317(),p.method_23321()):atWest(p)?2:0;}
+    private Route.Pose site(class_3222 p){return circle!=null?circle.site(station(p)):route.shuttle?Stations.site(route,station(p)):east;}
     private int itinerary(class_3222 p){
-        for(int i=0;i<9;i++)if(p.method_5752().contains("h380.od"+i))return i;
+        String prefix=prefix();
+        for(String tag:p.method_5752())if(tag.startsWith(prefix)){
+            try{int code=Integer.parseInt(tag.substring(prefix.length()));
+                if(code>=0&&code<size()*size())return code;
+            }catch(NumberFormatException ignored){}
+        }
         return -1;
     }
     private void resetTrip(class_3222 p){
         returned(p);
-        for(int i=0;i<9;i++)p.method_5738("h380.od"+i);
+        for(var tag:List.copyOf(p.method_5752()))
+            if(tag.matches("h380[.](od|loop[.])[0-9]{1,3}"))p.method_5738(tag);
     }
     private int origin(class_3222 p){
         int code=itinerary(p);
-        return paid(p)&&code>=0?code/3:station(p);
+        return paid(p)&&code>=0?code/size():station(p);
     }
     int target(class_3222 p){
         int code=itinerary(p);
-        return paid(p)&&code>=0?code%3:station(p)==1?2:1;
+        return paid(p)&&code>=0?code%size():circle==null?(station(p)==1?2:1):station(p)==Circuit.MID?Circuit.STOPS-1:Circuit.MID;
     }
     int lane(class_3222 p){return available()&&route.shuttle?where(p,false).lane():0;}
     int advice(class_3222 p,Service t){
+        if(circle!=null)return target(p)<=station(p)?0:1;
         return !route.shuttle?0:Stations.platform(station(p),target(p),t.reverse(),t.second(),t.dwell());
     }
     private String guide(class_3222 p,Service t){
-        return !route.shuttle?"1 站台":Stations.name(target(p))+"方向 · 本班 "+(advice(p,t)+1)+" 站台";
+        return !route.shuttle?"1 站台":name(target(p))+"方向 · 本班 "+(advice(p,t)+1)+" 站台";
     }
     private final Map<UUID,Notice> notices=new HashMap<>();
     private record Notice(int code,long next){}
     void map(Route r){
-        notices.clear();riding.clear();route=r;
+        notices.clear();riding.clear();circle=null;route=r;
         east=r!=null&&Stations.valid(r)?r.at(102):null;
         west=east==null?null:r.at(r.length()-102);
     }
@@ -99,8 +111,14 @@ final class Booking {
         notices.put(p.method_5667(),new Notice(code,t+(code==ALARM?INTERVAL:27)));
     }
     boolean show(class_3222 p,Service train,boolean onboard,boolean refresh){
+        if(circle!=null){
+            int trip=onboard?riding.getOrDefault(p.method_5667(),0):origin(p)*size()+target(p);
+            var b=java.nio.ByteBuffer.allocate(9).put(Passenger.CIRCUIT_PANEL).putInt(count(p))
+                .put((byte)(onboard?3:passed(p)?2:paid(p)?1:0)).put((byte)(trip/size())).put((byte)(trip%size())).put((byte)(refresh?1:0));
+            return Link.send(p,b.array());
+        }
         if(route.shuttle){
-            int trip=onboard?riding.getOrDefault(p.method_5667(),5):origin(p)*3+target(p);
+            int trip=onboard?riding.getOrDefault(p.method_5667(),5):origin(p)*size()+target(p);
             byte[] data=panel(count(p),onboard?3:passed(p)?2:paid(p)?1:0,false,train.line.variant(),refresh);
             data[6]=(byte)(16+trip);
             return Link.send(p,data);
@@ -109,16 +127,16 @@ final class Booking {
                 onboard?(train.dwell()>0?!train.reverse():train.reverse()):atWest(p),train.line.variant(),refresh));
     }
     String ticket(class_3222 p,boolean onboard){
-        String state=onboard?"已入座":passed(p)?"已验票":paid(p)?"已购票 · 待安检":"未购票 · /h380 12306";
+        String state=onboard?"已上车":passed(p)?"已验票":paid(p)?"已购票 · 待安检":"未购票 · /h380 12306";
         if(route!=null&&route.shuttle&&(onboard||paid(p))){
-            int trip=onboard?riding.getOrDefault(p.method_5667(),5):origin(p)*3+target(p);
-            state+=" · "+Stations.name(trip/3)+" → "+Stations.name(trip%3);
+            int trip=onboard?riding.getOrDefault(p.method_5667(),5):origin(p)*size()+target(p);
+            state+=" · "+name(trip/size())+" → "+name(trip%size())+(circle!=null&&trip%size()==trip/size()?" · 环游一周":"");
         }
         return "12306  |  "+state+"  ·  余额 "+count(p)+" 绿宝石";
     }
     String buy(class_3222 p,int dest){
         int start=station(p);
-        if(route.shuttle&&(start==dest||dest<0||dest>2))return "请选择另一个目的站";
+        if(route.shuttle&&(circle==null&&start==dest||dest<0||dest>=size()))return "请选择另一个目的站";
         if(paid(p))return "已有未使用的电子客票，未重复扣款";
         var bag=p.method_31548();
         for(int i=0;i<bag.method_5439();i++){
@@ -126,13 +144,13 @@ final class Booking {
             if(it.method_7960()||!it.method_31574(class_1802.field_8687))continue;
             if(!p.method_5780(PAID))return "无法写入车票，未扣费";
             resetTrip(p);
-            if(route.shuttle&&!p.method_5780("h380.od"+(3*start+dest))){
+            if(route.shuttle&&!p.method_5780(prefix()+(size()*start+dest))){
                 p.method_5738(PAID);return "无法写入行程，未扣费";
             }
             p.method_5738(CHECKED);
             it.method_7934(1);bag.method_5431();p.field_7512.method_7623();
             flash(p,ISSUED);
-            return "12306 · 出票成功，已支付 1 绿宝石 · "+(route.shuttle?Stations.name(start)+" → "+Stations.name(dest)+" · 请走进安检门":atWest(p)?"在站台验票":"请走进安检门");
+            return "12306 · 出票成功，已支付 1 绿宝石 · "+(route.shuttle?name(start)+" → "+name(dest)+" · 请走进安检门":atWest(p)?"在站台验票":"请走进安检门");
         }
         return "购票需要 1 绿宝石，请放在背包或副手";
     }
@@ -165,16 +183,19 @@ final class Booking {
             p.method_5738(CHECKED);
             p.method_5738(ARRIVED);
             p.method_5780(RETURN);
-            p.method_7353(class_2561.method_43470("乘车中断，原票已退回。输入 /h380 hall 可返回 "+Stations.name(origin(p))+" 重新进站。"),false);
+            p.method_7353(class_2561.method_43470("乘车中断，原票已退回。输入 /h380 hall 可返回 "+name(origin(p))+" 重新进站。"),false);
         }
         var spot=where(p,false);
         boolean arrived=p.method_5752().contains(ARRIVED);
+        if(circle!=null&&!Circuit.main(station(p))){
+            localGate(p,world,seq,train,spot,arrived);return;
+        }
         if(spot.portal()){
             // A traveller returning to the public side is not entering again.
             if(arrived&&spot.x()<72.6)return;
             if(passed(p)&&spot.x()<FRONT)return;
             if(route.shuttle&&paid(p)&&origin(p)!=station(p)){
-                p.method_5738(CHECKED);notify(p,seq,NO_TICKET,"请到 "+Stations.name(origin(p))+" 乘车");
+                p.method_5738(CHECKED);notify(p,seq,NO_TICKET,"请到 "+name(origin(p))+" 乘车");
                 if(spot.x()<71.13)hold(p,world);
                 return;
             }
@@ -212,7 +233,43 @@ final class Booking {
             }
         }
     }
+    private void localGate(class_3222 p,class_3218 world,long seq,Service t,Place v,boolean arrived){
+        int station=station(p);double x=v.x(),z=v.z();
+        if(Math.abs(z)>104||v.y()<.92||v.y()>11||x< -25||x>62)return;
+        var layout=circle.layout(station);var gate=layout.anchor(LocalStation.Spot.SECURITY);
+        if(x>gate.x()+3.2&&v.y()<3.5){
+            p.method_5738(CHECKED);p.method_5738(ARRIVED);
+            if(Math.abs(z)<12)notify(p,seq,IDLE,paid(p)?"请从中央安检门入站":"右键售票机或 /h380 12306 选站");
+            return;
+        }
+        if(arrived)return;
+        boolean atGate=Math.abs(z)<2.2&&Math.abs(x-gate.x())<1.9&&v.y()<3.3;
+        if(atGate){
+            byte decision=decision(paid(p)&&origin(p)==station,flagged(p));
+            if(decision==PASS){
+                if(x<=gate.x()+.15)allow(p,seq);
+            }else{
+                p.method_5738(CHECKED);
+                if(paid(p)&&origin(p)!=station)notify(p,seq,NO_TICKET,"请到 "+name(origin(p))+" 乘车");
+                else refuse(p,seq,decision);
+                if(x<gate.x()-.28)Platform.localEntry(p,world,station);
+            }
+        }else if(passed(p)){
+            notify(p,seq,IDLE,guide(p,t)+(advice(p,t)==0?" · 沿检票口直行":" · 经天桥到对侧"));
+        }else if((x<9||x<gate.x()-2.1&&Math.abs(z)<2.2)&&Platform.standing(p)){
+            refuse(p,seq,flagged(p)?ALARM:NO_TICKET);Platform.localEntry(p,world,station);
+        }
+    }
     boolean admit(class_3222 p,Service t,int lane,long seq){
+        if(circle!=null){
+            int st=station(p);
+            if(!passed(p)||origin(p)!=st||lane(p)!=lane||t.motion().lane()!=lane||
+                t.motion().station()!=st||!Stations.boarding(t.dwell()))return false;
+            if(flagged(p)){refuse(p,seq,ALARM);return false;}
+            // Both platforms are on the same one-way loop. The recommended
+            // one reaches this ticket's destination without the long detour.
+            return true;
+        }
         if(route.shuttle){
             int here=station(p);
             if(!passed(p)||origin(p)!=here||lane(p)!=lane||here!=t.station(lane)||!Stations.boarding(Stations.doors(t.dwell(),true)))return false;
@@ -232,7 +289,7 @@ final class Booking {
     }
     void boarded(class_3222 p){
         returned(p);
-        if(route.shuttle)riding.put(p.method_5667(),origin(p)*3+target(p));
+        if(route.shuttle)riding.put(p.method_5667(),origin(p)*size()+target(p));
         else resetTrip(p);
         p.method_5738(PAID);p.method_5738(CHECKED);p.method_5738(ARRIVED);notices.remove(p.method_5667());
     }

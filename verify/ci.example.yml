@@ -15,10 +15,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python3 -m pip install Pillow numpy
       - run: python3 -B verify/test_build.py
       - run: python3 -B verify/build.py
       - run: python3 -B verify/check.py --full
       - run: python3 -B verify/server_smoke.py
+      - run: python3 -B verify/voxel_walk.py
+      - run: python3 -B verify/game_clearance.py
+      - run: python3 -B verify/game_circuit.py build/verified/*.jar
+      - run: python3 -B verify/game_ticket.py build/verified/*.jar
       - run: python3 -B verify/compat.py --smoke
       - run: python3 -B verify/compare_prefetch.py
       - uses: actions/setup-node@v4
@@ -28,10 +33,9 @@ jobs:
       - run: npm --prefix bedrock run typecheck
       - run: node bedrock/tools/check.mjs
       - run: python3 -B bedrock/tools/package.py
+      - run: python3 -B verify/station06.py
       - uses: actions/upload-artifact@v4
         with:
           name: harmony380
-          path: |
-            build/verified/*.jar
-            downloads/*.mcaddon
+          path: build/verified/*.jar
           if-no-files-found: error

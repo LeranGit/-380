@@ -148,6 +148,16 @@ def package_mod(root, classes):
         for entry in metadata["entrypoints"][side]:
             if entry.replace(".", "/") + ".class" not in files:
                 raise ValueError(f"Missing {side} entry point {entry}")
+    audio = resources / "assets/harmony380"
+    events = json.loads((audio / "sounds.json").read_text(encoding="utf-8"))
+    manifest = json.loads((root / "art/synthetic-audio.json").read_bytes())["assets"]
+    allowed = {audio / "sounds" / (name+".ogg") for name in events}
+    actual = {p for p in resources.rglob("*") if p.is_file() and p.suffix.lower() in (".ogg",".wav",".mp3",".opus")}
+    if set(events)!=set(manifest) or actual!=allowed:
+        raise ValueError("Unexpected sound resources: regenerate the public rail sound set")
+    for f in actual:
+        if hashlib.sha256(f.read_bytes()).hexdigest() != manifest[f.stem]["sha256"]:
+            raise ValueError("Unverified audio: "+f.name)
     for f in resources.rglob("*"):
         if f.is_file():
             if f.suffix in (".jar", ".class"):

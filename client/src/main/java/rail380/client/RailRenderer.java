@@ -7,6 +7,8 @@ import net.minecraft.class_238;
 import net.minecraft.class_2960;
 import net.minecraft.class_4588;
 import rail380.geometry.Route;
+import rail380.app.TrackWindow;
+import rail380.app.FleetView;
 
 /** Fabric 1.21.1 production (intermediary) entry point. The CPU geometry has no Minecraft dependencies. */
 public final class RailRenderer {
@@ -25,7 +27,11 @@ public final class RailRenderer {
         }
         int table(int lane,int car){
             int code=lane==0?table0:table1;
-            return (code>>>4)==car ? code&15 : 0;
+            return ((code>>>4)&15)==car ? code&15 : 0;
+        }
+        int tableSeat(int lane,int car){
+            int code=lane==0?table0:table1;
+            return ((code>>>4)&15)==car ? code>>>8 : 0;
         }
         public Frame(Route route,double nose,boolean reverse,String variant,boolean inCab,boolean rearSeat,
                      double dwell,double kmh,Route mate,boolean second,int riderLane,double[] passage0,double[] passage1,double rideAlong){
@@ -65,8 +71,11 @@ public final class RailRenderer {
         }
     }
 
-    public static void install(Supplier<Frame> supplier) {
-        RailScene scene = new RailScene(),parallel=new RailScene(1);
+    public static void install(Supplier<Frame> supplier,Supplier<TrackWindow> window) {
+        install(supplier,window,()->null);
+    }
+    public static void install(Supplier<Frame> supplier,Supplier<TrackWindow> window,Supplier<FleetView> fleet) {
+        RailScene scene = new RailScene(),parallel=new RailScene(1),loop=new RailScene();
         var layer=class_1921.method_23578(class_2960.method_60655("harmony380","textures/track.png"));
         var seats=class_1921.method_23578(class_2960.method_60655("harmony380","textures/seats.png"));
         var info=class_1921.method_23578(class_2960.method_60655("harmony380","textures/passenger_info.png"));
@@ -75,7 +84,7 @@ public final class RailRenderer {
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
             Frame frame = supplier.get();
             if (frame == null) {
-                scene.clear();parallel.clear();
+                scene.clear();parallel.clear();loop.clear();
                 return;
             }
             var stack = context.matrixStack();
@@ -85,8 +94,11 @@ public final class RailRenderer {
             var pos = camera.method_19326(); // Camera.getPos
             var frustum = context.frustum();
             var entry = stack.method_23760(); // MatrixStack.peek: same view transform as block entities
+            var timetable=fleet.get();
             var output=new RailScene.Output() {
                     class_4588 buffer;
+                    @Override public FleetView fleet(){return timetable;}
+                    @Override public TrackWindow window(){return window.get();}
                     @Override public void beginTrack(){buffer=consumers.getBuffer(layer);}
                     @Override public void beginSeats(){buffer=consumers.getBuffer(seats);}
                     @Override public void beginInfo(){buffer=consumers.getBuffer(info);}
@@ -104,6 +116,15 @@ public final class RailRenderer {
                         buffer.method_56824(entry, x, y, z).method_39415(argb);
                     }
                 };
+            if(timetable!=null){
+                double x=pos.field_1352,y=pos.field_1351,z=pos.field_1350;
+                boolean first=!camera.method_19333();
+                scene.draw(new Frame(timetable.route.axis,0,true,frame.variant()),x,y,z,first,output);
+                parallel.draw(new Frame(timetable.route.parallel,0,true,frame.variant()),x,y,z,first,output);
+                loop.drawLoop(frame,x,y,z,first,output);
+                return;
+            }
+            loop.clear();
             scene.draw(frame.forTrack(0),pos.field_1352,pos.field_1351,pos.field_1350,!camera.method_19333(),output);
             if(frame.mate()!=null)parallel.draw(frame.forTrack(1),pos.field_1352,pos.field_1351,pos.field_1350,!camera.method_19333(),output);
             else parallel.clear();

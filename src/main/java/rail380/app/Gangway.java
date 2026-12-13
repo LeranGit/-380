@@ -5,7 +5,7 @@ import static rail380.app.Stations.PITCH;
 /** Fourteen bidirectional saloon doors in physical train coordinates. Independent of station doors. */
 public final class Gangway {
     public static final int COUNT=14;
-    public static final double REACH=2.2, END=PITCH/2-2, STEP=.10;
+    public static final double REACH=4.16, END=PITCH/2-2.60, STEP=5.612/20.0;
     public static final int FULL=36;
     // Quantize the stroke for the existing wire format only. Retain exact
     // tick position so reversing midway never restarts a full animation.
@@ -26,6 +26,53 @@ public final class Gangway {
         double d=Math.abs(z);
         return -(coach<=4?1:-1)*(.149+.0475*Math.clamp((7.96-d)/.56,0,1))*Math.clamp((9.45-d)/.89,0,1);
     }
+    public record Position(double along,double side){}
+    private static double centre(double s){
+        int car=coachAt(s);
+        return lateral(car,s-Service.coachOffset(car));
+    }
+    /** Limits for the passenger's centre in the same local frame as the coach.
+     * A side step through a footwell uses a slimmer longitudinal profile than
+     * walking down the aisle. Keep the vestibule open at the boarding doors. */
+    static double bound(double along,double side){
+        int coach=coachAt(along),face=Seating.face(coach);
+        double z=(along-Service.coachOffset(coach))*face,d=Math.abs(z);
+        if(d>=12.01)return Math.clamp(side,-.26,.26);
+        if(d>=10.53)return Math.clamp(side,-1.26,1.26);
+        if(d>=8.64)return Math.clamp(side,-.40,.40);
+        if(d>=8.19)return Math.clamp(side,-.26,.26);
+        double pitch=Seating.pitch(coach),offset=(z+8.26)%pitch;
+        if(offset>=.835&&offset<=pitch-.035)return Math.clamp(side,-1.30,1.30);
+        if(coach==1||coach==8)return Math.clamp(side,-.28,.28);
+        return face*Math.clamp(side*face,-.39,.0);
+    }
+    /** Keep a lateral offset while following the slight bends at either end of
+     * the aisle. Moving abreast of a seat cannot snap the player through it. */
+    public Position step(double from,double side,double dz,double dx){
+        // Sprint speed in the moving coordinate frame, not the world. Keep
+        // each trial shorter than a seat back or a glass partition.
+        int n=Math.max(1,(int)Math.ceil(Math.hypot(dz,dx)/.10));
+        Position p=new Position(from,side);
+        for(int i=0;i<n;i++)p=substep(p.along(),p.side(),dz/n,dx/n);
+        return p;
+    }
+    private Position substep(double from,double side,double dz,double dx){
+        double to=move(from,from+dz);
+        double offset=side-centre(from),x=centre(to)+offset;
+        // A mouse cannot stay exactly parallel to the aisle for 204 m.
+        // Dampen small drift inside it without pulling a passenger out of a
+        // footwell, or changing lateral and diagonal control.
+        if(Math.abs(dx)<.216*Math.abs(dz)&&Math.abs(dz)>.02&&Math.abs(offset)<=.26){
+            double desired=centre(to)+.88*(offset+dx);
+            return new Position(to,bound(to,desired));
+        }
+        // Resolve each axis separately. The minimum solid seat depth and the
+        // narrowest partition both exceed a complete 10 cm step.
+        if(Math.abs(bound(to,x)-x)>.000001){
+            to=from;x=side;
+        }
+        return new Position(to,bound(to,x+dx));
+    }
     public static double opening(int progress){
         double u=progress/(double)FULL;
         return u*u*(3-2*u);
@@ -37,13 +84,19 @@ public final class Gangway {
     }
     /** A stationary person still occupies the light curtain. Re-entry reverses a closing door. */
     public static int sensors(int car,double x,double y,double z){
-        if(car<0||car>7||Math.abs(x)>1.22||y<.92||y>2.50||Math.abs(z)>12.75)return 0;
+        if(car<0||car>7||!Double.isFinite(x+y+z)||y<.92||y>2.50||Math.abs(z)>12.75)return 0;
+        if(Math.abs(x-lateral(8-car,z))>.32)return 0;
         int bits=0;
         for(int end=-1;end<=1;end+=2)if(Stations.gate(car,end)){
             int i=2*car-(end<0?1:0);
             if(Math.abs((car+.5)*PITCH+z-at(i))<=REACH)bits|=1<<i;
         }
         return bits;
+    }
+    public boolean tickPassenger(Service train,int occupied){
+        double s=train.along();
+        boolean inAisle=train.walking()&&Math.abs(train.side()-centre(s))<=.32;
+        return tick(inAisle?s:-1,occupied);
     }
     public boolean tick(double along){return tick(along,0);}
     public boolean tick(double along,int occupied){

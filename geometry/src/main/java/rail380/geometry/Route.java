@@ -9,7 +9,7 @@ import java.util.List;
  * Immutable, chord-parameterised natural cubic through waypoints. Public distances
  * are 3D arc lengths in blocks. No chunk or block access on any query.
  */
-public final class Route {
+public class Route {
     public static final double TRAIN_LENGTH = 204.0;
     public static final double NORMAL_ACCEL = 1.0; // gameplay target, m/s^2
     private static final int PIECE_LIMIT = 131072;

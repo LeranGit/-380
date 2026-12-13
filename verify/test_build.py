@@ -44,6 +44,10 @@ class TestBuild(unittest.TestCase):
             self.write(f"{module}/stubs/net/Bad.java", "not valid Java")
             self.write(f"{module}/src/test/java/Bad.java", "not valid Java")
         self.write("art/models.json", "{}")
+        self.write("art/synthetic-audio.json", json.dumps({"assets":{"tone":{"sha256":hashlib.sha256(b"new").hexdigest()}}}))
+        audio = "src/main/resources/assets/harmony380/"
+        self.write(audio+"sounds.json", '{"tone":{"sounds":["harmony380:tone"]}}')
+        self.write(audio+"sounds/tone.ogg", "new")
         self.write("src/main/resources/fabric.mod.json", json.dumps(dict(
             id="harmony380", version="0.0-fixture",
             entrypoints={"main": ["rail380.M0"], "client": ["rail380.M1"]})))
@@ -58,8 +62,18 @@ class TestBuild(unittest.TestCase):
         first = jar.read_bytes()
         with ZipFile(jar) as output:
             self.assertEqual(set(output.namelist()), {
-                "fabric.mod.json", "assets/harmony380/models.json", *(f"rail380/M{i}.class" for i in range(5))})
+                "fabric.mod.json", "assets/harmony380/models.json",
+                "assets/harmony380/sounds.json", "assets/harmony380/sounds/tone.ogg", *(f"rail380/M{i}.class" for i in range(5))})
         self.assertEqual(build.package_mod(self.root, classes).read_bytes(), first)
+        self.write(audio+"sounds/tone.ogg","old")
+        with self.assertRaisesRegex(ValueError, "Unverified audio"):
+            build.package_mod(self.root, classes)
+        self.write(audio+"sounds/tone.ogg","new")
+        unlisted=self.root/(audio+"other/forgotten.ogg")
+        self.write(audio+"other/forgotten.ogg","old")
+        with self.assertRaisesRegex(ValueError,"Unexpected sound"):
+            build.package_mod(self.root, classes)
+        unlisted.unlink()
         self.write("fixture/classes/net/minecraft/stub.class", "stub")
         with self.assertRaises(ValueError):
             build.package_mod(self.root, classes)

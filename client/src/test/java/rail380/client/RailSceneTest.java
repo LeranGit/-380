@@ -2,6 +2,11 @@ package rail380.client;
 
 import java.util.List;
 import rail380.client.RailRenderer.Frame;
+import rail380.app.Earthworks;
+import rail380.app.Line;
+import rail380.app.Playback;
+import rail380.app.Protocol;
+import rail380.app.TrackWindow;
 import rail380.geometry.Route;
 import rail380.geometry.Route.Point;
 
@@ -154,7 +159,68 @@ public final class RailSceneTest {
         System.out.println("One water unit per connection, face culling and bilingual sign orientation: "+cases+" views PASS");
     }
 
+    private static int drawWindow(RailScene scene,Frame f,Route.Pose eye,TrackWindow mask){
+        Count count=new Count(){
+            @Override public TrackWindow window(){return mask;}
+        };
+        scene.draw(f,eye.x()+9,eye.y()+3,eye.z(),false,count);
+        return count.vertices;
+    }
+    private static void construction(){
+        Line line=Line.shuttle("A",0,90,0,0);
+        Playback replay=new Playback();
+        replay.accept(Protocol.route(line,9),0);
+        check(replay.window()==TrackWindow.OPEN);
+        Earthworks.World empty=new Earthworks.World(){
+            public boolean loaded(int x,int z){return true;}
+            public Earthworks.Kind get(int x,int y,int z){return Earthworks.Kind.AIR;}
+            public boolean set(int x,int y,int z,Earthworks.Kind k){throw new AssertionError("unexpected edit");}
+        };
+        for(int lane=0;lane<2;lane++){
+            Earthworks works=new Earthworks(line,empty);
+            works.beginTick();
+            RailScene scene=new RailScene(lane);
+            Route track=replay.track(lane);
+            int s=8192,physical=lane==0?s:Earthworks.LENGTH-s-8;
+            Route.Pose eye=track.at(s+4);
+            Frame absent=new Frame(track,204,false,"A");
+            Frame observer=new Frame(track,s+204,false,"A");
+            Frame riding=new Frame(track,s+204,false,"A",true,false);
+            int center=physical-224;
+            // An isolated unfinished metre must hold back the slabs, deck and empty coach.
+            for(int i=0;i<8;i++)if(i!=3)check(works.section(lane,physical+i));
+            byte[] before=TrackWindow.packet(9,works,center);
+            replay.accept(before,1);
+            check(!replay.window().ready(lane,s,s+8));
+            check(drawWindow(scene,observer,eye,replay.window())==0);
+            check(drawWindow(scene,riding,eye,replay.window())>0);
+            check(works.section(lane,physical+3));
+            byte[] ready=TrackWindow.packet(9,works,center);
+            replay.accept(ready,2);
+            TrackWindow window=replay.window();
+            check(window.ready(lane,s,s+8) && !window.ready(lane,s-1,s+8) && !window.ready(lane,s,s+9));
+            check(!window.ready(1-lane,Earthworks.LENGTH-s-8,Earthworks.LENGTH-s));
+            int slab=drawWindow(scene,absent,eye,window);
+            check(slab>0 && drawWindow(scene,observer,eye,window)==slab);
+            for(int i=8;i<26;i++)check(works.section(lane,lane==0?s+i:Earthworks.LENGTH-1-s-i));
+            replay.accept(TrackWindow.packet(9,works,center),3);
+            check(drawWindow(scene,observer,eye,replay.window())>drawWindow(scene,absent,eye,replay.window()));
+            // A late packet for a previous route cannot reopen the current alignment.
+            replay.accept(TrackWindow.packet(8,null,0),4);
+            replay.accept(java.util.Arrays.copyOf(before,10),5);
+            check(!replay.window().ready(lane,s-1,s));
+            replay.accept(TrackWindow.packet(9,null,0),6);
+            check(replay.window()==TrackWindow.OPEN);
+            scene.clear();
+        }
+        replay.accept(TrackWindow.packet(9,new Earthworks(line,empty),8192),7);
+        replay.accept(new byte[]{Protocol.CLEAR},8);
+        check(replay.window()==TrackWindow.OPEN);
+        System.out.println("Construction window: both tracks, incomplete slab, empty and occupied coaches, stale updates PASS");
+    }
+
     public static void main(String[] args) {
+        construction();
         RailScene scene = new RailScene();
         Route test = new Route(List.of(new Point(0, 93, 0), new Point(300,100,700),
                 new Point(880,112,1170), new Point(1530,120,1450)));

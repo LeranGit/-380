@@ -1,19 +1,28 @@
 {
   "schemaVersion": 1,
   "id": "harmony380",
-  "version": "0.8.8-alpha.17",
+  "version": "0.9.0-alpha.19",
   "name": "Harmony 380 · 和谐号",
-  "description": "A three-station CRH380 shuttle on parallel tracks with walkable track, station and train collisions, sensor-operated gangway doors and automatic tunnel construction. Minecraft 1.21 and 1.21.1.",
+  "description": "A 23-station anticlockwise CRH380 loop with two broad return curves, 27 alternating trains, walkable stock and stations, live tickets and safeguarded forward excavation. Includes the legacy three-station shuttle.",
   "environment": "*",
-  "mixins": ["harmony380.mixins.json"],
+  "mixins": [
+    "harmony380.mixins.json"
+  ],
   "entrypoints": {
-    "main": ["rail380.server.Harmony"],
-    "client": ["rail380.client.Cab"]
+    "main": [
+      "rail380.server.Harmony"
+    ],
+    "client": [
+      "rail380.client.Cab"
+    ]
   },
   "depends": {
     "fabricloader": ">=0.16.14",
     "fabric-api": ">=0.102.0",
-    "minecraft": ["1.21","1.21.1"],
+    "minecraft": [
+      "1.21",
+      "1.21.1"
+    ],
     "java": ">=21"
   }
 }

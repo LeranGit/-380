@@ -180,18 +180,23 @@ def main():
         packs.append(('Harmony380-'+d.name+'.mcpack',archive(entries)))
     with ZipFile(BytesIO(packs[1][1])) as resource:
         sounds=json.loads(resource.read('sounds/sound_definitions.json'))['sound_definitions']
-        required=[f'motor_{model}_{mix}_{i:02d}' for model in 'abcd' for mix in ('in','out') for i in range(26)]
+        required=[f'motor_{model}_{mix}_{i:02d}' for model in 'abcd' for mix in ('in','out') for i in range(8)]
         required.extend(f'rolling_{mix}_{i}' for mix in ('in','out') for i in range(3))
-        assert len(set(required))==214
+        assert len(set(required))==70
         required.extend(['door_open','door_close','pa_sc','pa_tc','pa_aq','pa_smoke'])
+        assert set(sounds)=={'h380.'+k for k in required}
+        assert {n for n in resource.namelist() if n.endswith('.ogg')}=={'sounds/h380/'+k+'.ogg' for k in required}
+        manifest = json.loads((BASE.parent/'art/synthetic-audio.json').read_bytes())['assets']
         for key in required:
             refs=sounds['h380.'+key]['sounds']
             assert refs==['sounds/h380/'+key]
-            assert resource.read(refs[0]+'.ogg').startswith(b'OggS')
+            data = resource.read(refs[0]+'.ogg')
+            if not data.startswith(b'OggS') or sha256(data).hexdigest()!=manifest[key]['sha256']:
+                raise ValueError('Unknown or modified public sound: '+key)
         print(len(required),'motor, rolling, PA and door audio files verified inside resource pack')
     raw=archive(packs)
-    dest=BASE.parent/'downloads/Harmony380-Bedrock-0.8.8-alpha.17.mcaddon'
-    dest.parent.mkdir(exist_ok=True)
+    dest=BASE.parent/'build/verified/Harmony380-Bedrock-0.8.8-legacy-synth.mcaddon'
+    dest.parent.mkdir(parents=True,exist_ok=True)
     dest.write_bytes(raw)
     print(len(check),'entity pairs validated,',len(raw),'bytes',sha256(raw).hexdigest())
 if __name__=='__main__':main()

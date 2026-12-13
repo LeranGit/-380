@@ -1,4 +1,29 @@
 {
+  "brake_in": {
+    "sounds": [
+      "harmony380:brake_in"
+    ]
+  },
+  "brake_out": {
+    "sounds": [
+      "harmony380:brake_out"
+    ]
+  },
+  "closing": {
+    "sounds": [
+      "harmony380:closing"
+    ]
+  },
+  "door_close": {
+    "sounds": [
+      "harmony380:door_close"
+    ]
+  },
+  "door_open": {
+    "sounds": [
+      "harmony380:door_open"
+    ]
+  },
   "gate_alarm": {
     "sounds": [
       "harmony380:gate_alarm"
@@ -12,21 +37,6 @@
   "issued": {
     "sounds": [
       "harmony380:issued"
-    ]
-  },
-  "closing": {
-    "sounds": [
-      "harmony380:closing"
-    ]
-  },
-  "door_open": {
-    "sounds": [
-      "harmony380:door_open"
-    ]
-  },
-  "door_close": {
-    "sounds": [
-      "harmony380:door_close"
     ]
   },
   "motor_a_in_00": {
@@ -69,96 +79,6 @@
       "harmony380:motor_a_in_07"
     ]
   },
-  "motor_a_in_08": {
-    "sounds": [
-      "harmony380:motor_a_in_08"
-    ]
-  },
-  "motor_a_in_09": {
-    "sounds": [
-      "harmony380:motor_a_in_09"
-    ]
-  },
-  "motor_a_in_10": {
-    "sounds": [
-      "harmony380:motor_a_in_10"
-    ]
-  },
-  "motor_a_in_11": {
-    "sounds": [
-      "harmony380:motor_a_in_11"
-    ]
-  },
-  "motor_a_in_12": {
-    "sounds": [
-      "harmony380:motor_a_in_12"
-    ]
-  },
-  "motor_a_in_13": {
-    "sounds": [
-      "harmony380:motor_a_in_13"
-    ]
-  },
-  "motor_a_in_14": {
-    "sounds": [
-      "harmony380:motor_a_in_14"
-    ]
-  },
-  "motor_a_in_15": {
-    "sounds": [
-      "harmony380:motor_a_in_15"
-    ]
-  },
-  "motor_a_in_16": {
-    "sounds": [
-      "harmony380:motor_a_in_16"
-    ]
-  },
-  "motor_a_in_17": {
-    "sounds": [
-      "harmony380:motor_a_in_17"
-    ]
-  },
-  "motor_a_in_18": {
-    "sounds": [
-      "harmony380:motor_a_in_18"
-    ]
-  },
-  "motor_a_in_19": {
-    "sounds": [
-      "harmony380:motor_a_in_19"
-    ]
-  },
-  "motor_a_in_20": {
-    "sounds": [
-      "harmony380:motor_a_in_20"
-    ]
-  },
-  "motor_a_in_21": {
-    "sounds": [
-      "harmony380:motor_a_in_21"
-    ]
-  },
-  "motor_a_in_22": {
-    "sounds": [
-      "harmony380:motor_a_in_22"
-    ]
-  },
-  "motor_a_in_23": {
-    "sounds": [
-      "harmony380:motor_a_in_23"
-    ]
-  },
-  "motor_a_in_24": {
-    "sounds": [
-      "harmony380:motor_a_in_24"
-    ]
-  },
-  "motor_a_in_25": {
-    "sounds": [
-      "harmony380:motor_a_in_25"
-    ]
-  },
   "motor_a_out_00": {
     "sounds": [
       "harmony380:motor_a_out_00"
@@ -197,96 +117,6 @@
   "motor_a_out_07": {
     "sounds": [
       "harmony380:motor_a_out_07"
-    ]
-  },
-  "motor_a_out_08": {
-    "sounds": [
-      "harmony380:motor_a_out_08"
-    ]
-  },
-  "motor_a_out_09": {
-    "sounds": [
-      "harmony380:motor_a_out_09"
-    ]
-  },
-  "motor_a_out_10": {
-    "sounds": [
-      "harmony380:motor_a_out_10"
-    ]
-  },
-  "motor_a_out_11": {
-    "sounds": [
-      "harmony380:motor_a_out_11"
-    ]
-  },
-  "motor_a_out_12": {
-    "sounds": [
-      "harmony380:motor_a_out_12"
-    ]
-  },
-  "motor_a_out_13": {
-    "sounds": [
-      "harmony380:motor_a_out_13"
-    ]
-  },
-  "motor_a_out_14": {
-    "sounds": [
-      "harmony380:motor_a_out_14"
-    ]
-  },
-  "motor_a_out_15": {
-    "sounds": [
-      "harmony380:motor_a_out_15"
-    ]
-  },
-  "motor_a_out_16": {
-    "sounds": [
-      "harmony380:motor_a_out_16"
-    ]
-  },
-  "motor_a_out_17": {
-    "sounds": [
-      "harmony380:motor_a_out_17"
-    ]
-  },
-  "motor_a_out_18": {
-    "sounds": [
-      "harmony380:motor_a_out_18"
-    ]
-  },
-  "motor_a_out_19": {
-    "sounds": [
-      "harmony380:motor_a_out_19"
-    ]
-  },
-  "motor_a_out_20": {
-    "sounds": [
-      "harmony380:motor_a_out_20"
-    ]
-  },
-  "motor_a_out_21": {
-    "sounds": [
-      "harmony380:motor_a_out_21"
-    ]
-  },
-  "motor_a_out_22": {
-    "sounds": [
-      "harmony380:motor_a_out_22"
-    ]
-  },
-  "motor_a_out_23": {
-    "sounds": [
-      "harmony380:motor_a_out_23"
-    ]
-  },
-  "motor_a_out_24": {
-    "sounds": [
-      "harmony380:motor_a_out_24"
-    ]
-  },
-  "motor_a_out_25": {
-    "sounds": [
-      "harmony380:motor_a_out_25"
     ]
   },
   "motor_b_in_00": {
@@ -329,96 +159,6 @@
       "harmony380:motor_b_in_07"
     ]
   },
-  "motor_b_in_08": {
-    "sounds": [
-      "harmony380:motor_b_in_08"
-    ]
-  },
-  "motor_b_in_09": {
-    "sounds": [
-      "harmony380:motor_b_in_09"
-    ]
-  },
-  "motor_b_in_10": {
-    "sounds": [
-      "harmony380:motor_b_in_10"
-    ]
-  },
-  "motor_b_in_11": {
-    "sounds": [
-      "harmony380:motor_b_in_11"
-    ]
-  },
-  "motor_b_in_12": {
-    "sounds": [
-      "harmony380:motor_b_in_12"
-    ]
-  },
-  "motor_b_in_13": {
-    "sounds": [
-      "harmony380:motor_b_in_13"
-    ]
-  },
-  "motor_b_in_14": {
-    "sounds": [
-      "harmony380:motor_b_in_14"
-    ]
-  },
-  "motor_b_in_15": {
-    "sounds": [
-      "harmony380:motor_b_in_15"
-    ]
-  },
-  "motor_b_in_16": {
-    "sounds": [
-      "harmony380:motor_b_in_16"
-    ]
-  },
-  "motor_b_in_17": {
-    "sounds": [
-      "harmony380:motor_b_in_17"
-    ]
-  },
-  "motor_b_in_18": {
-    "sounds": [
-      "harmony380:motor_b_in_18"
-    ]
-  },
-  "motor_b_in_19": {
-    "sounds": [
-      "harmony380:motor_b_in_19"
-    ]
-  },
-  "motor_b_in_20": {
-    "sounds": [
-      "harmony380:motor_b_in_20"
-    ]
-  },
-  "motor_b_in_21": {
-    "sounds": [
-      "harmony380:motor_b_in_21"
-    ]
-  },
-  "motor_b_in_22": {
-    "sounds": [
-      "harmony380:motor_b_in_22"
-    ]
-  },
-  "motor_b_in_23": {
-    "sounds": [
-      "harmony380:motor_b_in_23"
-    ]
-  },
-  "motor_b_in_24": {
-    "sounds": [
-      "harmony380:motor_b_in_24"
-    ]
-  },
-  "motor_b_in_25": {
-    "sounds": [
-      "harmony380:motor_b_in_25"
-    ]
-  },
   "motor_b_out_00": {
     "sounds": [
       "harmony380:motor_b_out_00"
@@ -457,96 +197,6 @@
   "motor_b_out_07": {
     "sounds": [
       "harmony380:motor_b_out_07"
-    ]
-  },
-  "motor_b_out_08": {
-    "sounds": [
-      "harmony380:motor_b_out_08"
-    ]
-  },
-  "motor_b_out_09": {
-    "sounds": [
-      "harmony380:motor_b_out_09"
-    ]
-  },
-  "motor_b_out_10": {
-    "sounds": [
-      "harmony380:motor_b_out_10"
-    ]
-  },
-  "motor_b_out_11": {
-    "sounds": [
-      "harmony380:motor_b_out_11"
-    ]
-  },
-  "motor_b_out_12": {
-    "sounds": [
-      "harmony380:motor_b_out_12"
-    ]
-  },
-  "motor_b_out_13": {
-    "sounds": [
-      "harmony380:motor_b_out_13"
-    ]
-  },
-  "motor_b_out_14": {
-    "sounds": [
-      "harmony380:motor_b_out_14"
-    ]
-  },
-  "motor_b_out_15": {
-    "sounds": [
-      "harmony380:motor_b_out_15"
-    ]
-  },
-  "motor_b_out_16": {
-    "sounds": [
-      "harmony380:motor_b_out_16"
-    ]
-  },
-  "motor_b_out_17": {
-    "sounds": [
-      "harmony380:motor_b_out_17"
-    ]
-  },
-  "motor_b_out_18": {
-    "sounds": [
-      "harmony380:motor_b_out_18"
-    ]
-  },
-  "motor_b_out_19": {
-    "sounds": [
-      "harmony380:motor_b_out_19"
-    ]
-  },
-  "motor_b_out_20": {
-    "sounds": [
-      "harmony380:motor_b_out_20"
-    ]
-  },
-  "motor_b_out_21": {
-    "sounds": [
-      "harmony380:motor_b_out_21"
-    ]
-  },
-  "motor_b_out_22": {
-    "sounds": [
-      "harmony380:motor_b_out_22"
-    ]
-  },
-  "motor_b_out_23": {
-    "sounds": [
-      "harmony380:motor_b_out_23"
-    ]
-  },
-  "motor_b_out_24": {
-    "sounds": [
-      "harmony380:motor_b_out_24"
-    ]
-  },
-  "motor_b_out_25": {
-    "sounds": [
-      "harmony380:motor_b_out_25"
     ]
   },
   "motor_c_in_00": {
@@ -589,96 +239,6 @@
       "harmony380:motor_c_in_07"
     ]
   },
-  "motor_c_in_08": {
-    "sounds": [
-      "harmony380:motor_c_in_08"
-    ]
-  },
-  "motor_c_in_09": {
-    "sounds": [
-      "harmony380:motor_c_in_09"
-    ]
-  },
-  "motor_c_in_10": {
-    "sounds": [
-      "harmony380:motor_c_in_10"
-    ]
-  },
-  "motor_c_in_11": {
-    "sounds": [
-      "harmony380:motor_c_in_11"
-    ]
-  },
-  "motor_c_in_12": {
-    "sounds": [
-      "harmony380:motor_c_in_12"
-    ]
-  },
-  "motor_c_in_13": {
-    "sounds": [
-      "harmony380:motor_c_in_13"
-    ]
-  },
-  "motor_c_in_14": {
-    "sounds": [
-      "harmony380:motor_c_in_14"
-    ]
-  },
-  "motor_c_in_15": {
-    "sounds": [
-      "harmony380:motor_c_in_15"
-    ]
-  },
-  "motor_c_in_16": {
-    "sounds": [
-      "harmony380:motor_c_in_16"
-    ]
-  },
-  "motor_c_in_17": {
-    "sounds": [
-      "harmony380:motor_c_in_17"
-    ]
-  },
-  "motor_c_in_18": {
-    "sounds": [
-      "harmony380:motor_c_in_18"
-    ]
-  },
-  "motor_c_in_19": {
-    "sounds": [
-      "harmony380:motor_c_in_19"
-    ]
-  },
-  "motor_c_in_20": {
-    "sounds": [
-      "harmony380:motor_c_in_20"
-    ]
-  },
-  "motor_c_in_21": {
-    "sounds": [
-      "harmony380:motor_c_in_21"
-    ]
-  },
-  "motor_c_in_22": {
-    "sounds": [
-      "harmony380:motor_c_in_22"
-    ]
-  },
-  "motor_c_in_23": {
-    "sounds": [
-      "harmony380:motor_c_in_23"
-    ]
-  },
-  "motor_c_in_24": {
-    "sounds": [
-      "harmony380:motor_c_in_24"
-    ]
-  },
-  "motor_c_in_25": {
-    "sounds": [
-      "harmony380:motor_c_in_25"
-    ]
-  },
   "motor_c_out_00": {
     "sounds": [
       "harmony380:motor_c_out_00"
@@ -717,96 +277,6 @@
   "motor_c_out_07": {
     "sounds": [
       "harmony380:motor_c_out_07"
-    ]
-  },
-  "motor_c_out_08": {
-    "sounds": [
-      "harmony380:motor_c_out_08"
-    ]
-  },
-  "motor_c_out_09": {
-    "sounds": [
-      "harmony380:motor_c_out_09"
-    ]
-  },
-  "motor_c_out_10": {
-    "sounds": [
-      "harmony380:motor_c_out_10"
-    ]
-  },
-  "motor_c_out_11": {
-    "sounds": [
-      "harmony380:motor_c_out_11"
-    ]
-  },
-  "motor_c_out_12": {
-    "sounds": [
-      "harmony380:motor_c_out_12"
-    ]
-  },
-  "motor_c_out_13": {
-    "sounds": [
-      "harmony380:motor_c_out_13"
-    ]
-  },
-  "motor_c_out_14": {
-    "sounds": [
-      "harmony380:motor_c_out_14"
-    ]
-  },
-  "motor_c_out_15": {
-    "sounds": [
-      "harmony380:motor_c_out_15"
-    ]
-  },
-  "motor_c_out_16": {
-    "sounds": [
-      "harmony380:motor_c_out_16"
-    ]
-  },
-  "motor_c_out_17": {
-    "sounds": [
-      "harmony380:motor_c_out_17"
-    ]
-  },
-  "motor_c_out_18": {
-    "sounds": [
-      "harmony380:motor_c_out_18"
-    ]
-  },
-  "motor_c_out_19": {
-    "sounds": [
-      "harmony380:motor_c_out_19"
-    ]
-  },
-  "motor_c_out_20": {
-    "sounds": [
-      "harmony380:motor_c_out_20"
-    ]
-  },
-  "motor_c_out_21": {
-    "sounds": [
-      "harmony380:motor_c_out_21"
-    ]
-  },
-  "motor_c_out_22": {
-    "sounds": [
-      "harmony380:motor_c_out_22"
-    ]
-  },
-  "motor_c_out_23": {
-    "sounds": [
-      "harmony380:motor_c_out_23"
-    ]
-  },
-  "motor_c_out_24": {
-    "sounds": [
-      "harmony380:motor_c_out_24"
-    ]
-  },
-  "motor_c_out_25": {
-    "sounds": [
-      "harmony380:motor_c_out_25"
     ]
   },
   "motor_d_in_00": {
@@ -849,96 +319,6 @@
       "harmony380:motor_d_in_07"
     ]
   },
-  "motor_d_in_08": {
-    "sounds": [
-      "harmony380:motor_d_in_08"
-    ]
-  },
-  "motor_d_in_09": {
-    "sounds": [
-      "harmony380:motor_d_in_09"
-    ]
-  },
-  "motor_d_in_10": {
-    "sounds": [
-      "harmony380:motor_d_in_10"
-    ]
-  },
-  "motor_d_in_11": {
-    "sounds": [
-      "harmony380:motor_d_in_11"
-    ]
-  },
-  "motor_d_in_12": {
-    "sounds": [
-      "harmony380:motor_d_in_12"
-    ]
-  },
-  "motor_d_in_13": {
-    "sounds": [
-      "harmony380:motor_d_in_13"
-    ]
-  },
-  "motor_d_in_14": {
-    "sounds": [
-      "harmony380:motor_d_in_14"
-    ]
-  },
-  "motor_d_in_15": {
-    "sounds": [
-      "harmony380:motor_d_in_15"
-    ]
-  },
-  "motor_d_in_16": {
-    "sounds": [
-      "harmony380:motor_d_in_16"
-    ]
-  },
-  "motor_d_in_17": {
-    "sounds": [
-      "harmony380:motor_d_in_17"
-    ]
-  },
-  "motor_d_in_18": {
-    "sounds": [
-      "harmony380:motor_d_in_18"
-    ]
-  },
-  "motor_d_in_19": {
-    "sounds": [
-      "harmony380:motor_d_in_19"
-    ]
-  },
-  "motor_d_in_20": {
-    "sounds": [
-      "harmony380:motor_d_in_20"
-    ]
-  },
-  "motor_d_in_21": {
-    "sounds": [
-      "harmony380:motor_d_in_21"
-    ]
-  },
-  "motor_d_in_22": {
-    "sounds": [
-      "harmony380:motor_d_in_22"
-    ]
-  },
-  "motor_d_in_23": {
-    "sounds": [
-      "harmony380:motor_d_in_23"
-    ]
-  },
-  "motor_d_in_24": {
-    "sounds": [
-      "harmony380:motor_d_in_24"
-    ]
-  },
-  "motor_d_in_25": {
-    "sounds": [
-      "harmony380:motor_d_in_25"
-    ]
-  },
   "motor_d_out_00": {
     "sounds": [
       "harmony380:motor_d_out_00"
@@ -979,94 +359,24 @@
       "harmony380:motor_d_out_07"
     ]
   },
-  "motor_d_out_08": {
+  "pa_aq": {
     "sounds": [
-      "harmony380:motor_d_out_08"
+      "harmony380:pa_aq"
     ]
   },
-  "motor_d_out_09": {
+  "pa_sc": {
     "sounds": [
-      "harmony380:motor_d_out_09"
+      "harmony380:pa_sc"
     ]
   },
-  "motor_d_out_10": {
+  "pa_smoke": {
     "sounds": [
-      "harmony380:motor_d_out_10"
+      "harmony380:pa_smoke"
     ]
   },
-  "motor_d_out_11": {
+  "pa_tc": {
     "sounds": [
-      "harmony380:motor_d_out_11"
-    ]
-  },
-  "motor_d_out_12": {
-    "sounds": [
-      "harmony380:motor_d_out_12"
-    ]
-  },
-  "motor_d_out_13": {
-    "sounds": [
-      "harmony380:motor_d_out_13"
-    ]
-  },
-  "motor_d_out_14": {
-    "sounds": [
-      "harmony380:motor_d_out_14"
-    ]
-  },
-  "motor_d_out_15": {
-    "sounds": [
-      "harmony380:motor_d_out_15"
-    ]
-  },
-  "motor_d_out_16": {
-    "sounds": [
-      "harmony380:motor_d_out_16"
-    ]
-  },
-  "motor_d_out_17": {
-    "sounds": [
-      "harmony380:motor_d_out_17"
-    ]
-  },
-  "motor_d_out_18": {
-    "sounds": [
-      "harmony380:motor_d_out_18"
-    ]
-  },
-  "motor_d_out_19": {
-    "sounds": [
-      "harmony380:motor_d_out_19"
-    ]
-  },
-  "motor_d_out_20": {
-    "sounds": [
-      "harmony380:motor_d_out_20"
-    ]
-  },
-  "motor_d_out_21": {
-    "sounds": [
-      "harmony380:motor_d_out_21"
-    ]
-  },
-  "motor_d_out_22": {
-    "sounds": [
-      "harmony380:motor_d_out_22"
-    ]
-  },
-  "motor_d_out_23": {
-    "sounds": [
-      "harmony380:motor_d_out_23"
-    ]
-  },
-  "motor_d_out_24": {
-    "sounds": [
-      "harmony380:motor_d_out_24"
-    ]
-  },
-  "motor_d_out_25": {
-    "sounds": [
-      "harmony380:motor_d_out_25"
+      "harmony380:pa_tc"
     ]
   },
   "rolling_in_0": {
@@ -1097,26 +407,6 @@
   "rolling_out_2": {
     "sounds": [
       "harmony380:rolling_out_2"
-    ]
-  },
-  "pa_sc": {
-    "sounds": [
-      "harmony380:pa_sc"
-    ]
-  },
-  "pa_tc": {
-    "sounds": [
-      "harmony380:pa_tc"
-    ]
-  },
-  "pa_aq": {
-    "sounds": [
-      "harmony380:pa_aq"
-    ]
-  },
-  "pa_smoke": {
-    "sounds": [
-      "harmony380:pa_smoke"
     ]
   }
 }

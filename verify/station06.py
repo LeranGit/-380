@@ -19,7 +19,9 @@ from walk05 import read_solids, platform_one, walk, Blocked
 def check():
     assets = ROOT / 'src/main/resources/assets/harmony380'
     version = json.loads((ROOT/'src/main/resources/fabric.mod.json').read_text())['version']
-    downloads = ROOT / 'downloads'
+    downloads = ROOT / "build/verified"
+    bedrock = downloads / "Harmony380-Bedrock-0.8.8-legacy-synth.mcaddon"
+    bed_version = json.loads((ROOT/"bedrock/BP/manifest.json").read_bytes())["header"]["version"]
     t = Terminal()
     # Keep the fixed, local axes in sync between the two surfaces. A passenger
     # looking at P2 reads numbers in the other direction. Its door grid is scenery.
@@ -71,13 +73,13 @@ def check():
         count+=n
         assert rise<=.25001
     print(f'All {len(paths)} viewer paths, {count} samples PASS')
-    with ZipFile(downloads/f'Harmony380-Bedrock-{version}.mcaddon') as z:
+    with ZipFile(bedrock) as z:
         assert z.testzip() is None
         for fn in z.namelist():
             with ZipFile(BytesIO(z.read(fn))) as pack:
                 assert pack.testzip() is None
                 manifest=json.loads(pack.read('manifest.json'))
-                assert manifest['header']['version']==[int(v) for v in version.split('-')[0].split('.')]
+                assert manifest['header']['version']==bed_version
                 for name in pack.namelist():
                     folder=fn.split('-')[-1].split('.')[0]
                     assert pack.read(name)==(ROOT/'bedrock'/folder/name).read_bytes(),name
@@ -93,7 +95,7 @@ def check():
                                     w=face['uv_size'][i]
                                     assert 0<=v<=desc[dim] and 0<=v+w<=desc[dim],(name,dim,face)
     from PIL import Image
-    with ZipFile(downloads/f'Harmony380-Bedrock-{version}.mcaddon') as z:
+    with ZipFile(bedrock) as z:
         with ZipFile(BytesIO(z.read('Harmony380-BP.mcpack'))) as bp:
             assert 'scripts/water.js' in bp.namelist()
         with ZipFile(BytesIO(z.read('Harmony380-RP.mcpack'))) as rp:

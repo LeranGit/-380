@@ -41,7 +41,7 @@ public final class WalkAtSpeedTest {
                     int dir=k==0?1:-1;
                     s.walk(dir,yaw+180*k,p->true);
                     s.passage().tick(s.along());
-                    require((s.along()-prev)*dir>=0 && Math.abs(s.along()-prev)<=.100001,"walking step");
+                    require((s.along()-prev)*dir>=0 && Math.abs(s.along()-prev)<=5.612/20+.000001,"sprint step");
                     for(int d=0;d<14;d++){
                         double door=25.5*(1+d/2)+(d%2==0?-4.38:4.38);
                         if((prev<door)!=(s.along()<door)){

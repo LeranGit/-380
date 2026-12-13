@@ -3,6 +3,7 @@ package rail380.client;
 import java.util.ArrayList;
 import java.util.List;
 import rail380.app.Service;
+import rail380.app.Seating;
 
 /** Seatback table. Local metres, hinged at the rear of the seat in front.
  * This service permits one passenger per train. A table follows the passenger's
@@ -60,21 +61,38 @@ final class Tray {
     static boolean own(boolean head,double x,double z){
         return Math.abs(x-(head?-.7125:-.802))<.025 && Math.abs(z-(head?.712:1.44525))<.025;
     }
+    // A seat uses the row in front. The final row looks onto the bulkhead
+    // instead, so its hinges are fixed directly to the partition.
+    static double hinge(int coach,int seat){
+        if(seat>5*(Seating.rows(coach)-1))return coach==1||coach==8?2.76:8.20;
+        return (seat==0?(coach==1||coach==8?.712:1.44525):Seating.z(coach,seat+5))-.424+REAR;
+    }
     static void draw(Sink sink,Upholstery.Seat[] seats,boolean head,int step,double x,double y,double z){
+        draw(sink,seats,head,step,0,x,y,z);
+    }
+    static void draw(Sink sink,Upholstery.Seat[] seats,boolean head,int step,int code,double x,double y,double z){
+        int car=head?1:2; // all positions here are within the forward-facing car model
+        double activeX=Seating.x(car,code),activeZ=hinge(car,code);
         for(var seat:seats){
             double X=seat.x(),Z=seat.z()-.424+REAR;
-            double dx=x-X,dy=y-HEIGHT,dz=z-Z;
-            if(dz>.58||dz< -12||Math.abs(dx)>3.5)continue;
-            int t=step!=0&&own(head,X,seat.z())?step:0;
-            boolean near=dx*dx+dz*dz<4.84 || t>0;
-            if(!near&&dz>0)continue;
-            for(Face f:near?STEPS[t]:FAR){
-                if(!f.visible(dx,dy,dz))continue;
-                sink.put(f.a.x+X,f.a.y+HEIGHT,f.a.z+Z,f.color);
-                sink.put(f.b.x+X,f.b.y+HEIGHT,f.b.z+Z,f.color);
-                sink.put(f.c.x+X,f.c.y+HEIGHT,f.c.z+Z,f.color);
-                sink.put(f.d.x+X,f.d.y+HEIGHT,f.d.z+Z,f.color);
-            }
+            int t=step!=0&&Math.abs(X-activeX)<.002&&Math.abs(Z-activeZ)<.002?step:0;
+            drawOne(sink,X,Z,t,x,y,z);
+        }
+        int last=Seating.rows(car)*5;
+        for(int n=last-4;n<=last;n++)if(Seating.valid(car,n))
+            drawOne(sink,Seating.x(car,n),hinge(car,n),n==code?step:0,x,y,z);
+    }
+    private static void drawOne(Sink sink,double X,double Z,int step,double x,double y,double z){
+        double dx=x-X,dy=y-HEIGHT,dz=z-Z;
+        if(dz>.58||dz< -12||Math.abs(dx)>3.5)return;
+        boolean near=dx*dx+dz*dz<4.84 || step>0;
+        if(!near&&dz>0)return;
+        for(Face f:near?STEPS[step]:FAR){
+            if(!f.visible(dx,dy,dz))continue;
+            sink.put(f.a.x+X,f.a.y+HEIGHT,f.a.z+Z,f.color);
+            sink.put(f.b.x+X,f.b.y+HEIGHT,f.b.z+Z,f.color);
+            sink.put(f.c.x+X,f.c.y+HEIGHT,f.c.z+Z,f.color);
+            sink.put(f.d.x+X,f.d.y+HEIGHT,f.d.z+Z,f.color);
         }
     }
     private P board(double x,double y,double z){return new P(x,y*cos+z*sin,z*cos-y*sin);}

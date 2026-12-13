@@ -147,6 +147,7 @@ public final class TrainContact {
                 var ahead=box(tip,0,0,dir*2,.30,1.8);
                 check(TrainCollision.shapes(false,ahead,List.of()).isEmpty(),"ahead currently clear");
                 check(TrainCollision.blocked(ahead,a,b),"moving nose sweeps player");
+                check(TrainCollision.blockingLane(ahead,a,b)==(t==a?0:1),"which lane swept player");
                 check(!TrainCollision.blocked(box(tip,2.31,1.11,dir*2,.30,1.8),a,b),"platform clear");
                 check(!TrainCollision.blocked(box(tip,0,6,dir*2,.30,1.8),a,b),"overhead clear");
                 check(!TrainCollision.blocked(box(tip,0,0,dir*12,.30,1.8),a,b),"no excessive sweep");
@@ -158,7 +159,40 @@ public final class TrainContact {
         view.clear();TrainCollision.client(view,0,false);
         part(last,0,3.61,0,false,"cleared footprint");
     }
+    // Independent oracle: ask the running server's collision query about each
+    // one-cell column swept along the entire train in world coordinates.
+    private static void profile(String variant,int yaw,double x,double y,double z){
+        Line line=Line.shuttle(variant,x,y,z,yaw);
+        int[][] profile=TrainCollision.sweptProfile(line);
+        var origin=line.points().getFirst();var end=line.points().getLast();
+        int dx=(int)Math.signum(end.x()-origin.x()),dz=(int)Math.signum(end.z()-origin.z());
+        Service a=new Service(line),b=new Service(line.opposite());
+        a.initialStop();b.initialStop();TrainCollision.server(a,b);
+        for(int lane=0;lane<2;lane++){
+            Service t=lane==0?a:b;
+            Pose mid=t.route.at(t.nose()-102);
+            int y0=(int)Math.floor(origin.y());
+            for(int u=-4;u<=4;u++)for(int h=-1;h<=8;h++){
+                int X=(int)Math.floor(mid.x())+u*dz,Z=(int)Math.floor(mid.z())-u*dx;
+                int hx=103*Math.abs(dx),hz=103*Math.abs(dz);
+                var strip=new class_238(X-hx,y0+h,Z-hz,X+1+hx,y0+h+1,Z+1+hz);
+                boolean actual=TrainCollision.supports(false,strip);
+                boolean required=(profile[lane][u+4]&(1<<(h+1)))!=0;
+                if(actual!=required)throw new AssertionError("sweep mismatch "+variant+" yaw="+yaw
+                        +" lane="+lane+" u="+u+" h="+h+" train="+mid+" expected="+actual);
+                checks++;
+            }
+        }
+        TrainCollision.server(null,null);
+    }
     public static void main(String[] args){
+        for(String kind:new String[]{"A","B","C","D"})for(int yaw=0;yaw<360;yaw+=90){
+            profile(kind,yaw,40.5,82,40.5);
+            profile(kind,yaw,-6.5,63.75,-21.25);
+            profile(kind,yaw,-8,71.125,30);
+            profile(kind,yaw,100.999,93.999,-67.992);
+        }
+        System.out.println("Swept profile PASS: "+checks+" block strips vs real vehicle queries");
         for(String kind:new String[]{"A","B","C","D"})for(int yaw=0;yaw<360;yaw+=90)test(kind,yaw);
         System.out.println("Train contact PASS: 4 variants x 4 orientations, both lanes and logical sides, "+checks+" assertions");
     }

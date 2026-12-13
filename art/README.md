@@ -1,3 +1,5 @@
+> **Java 0.9 说明**：新增的小站由 LocalStation 直接生成，弯道使用 Circuit.Path，动态站名字形见 loop_labels.py（Noto Sans CJK，SIL OFL）。现版声音与旧实验完全分开，参见 [SOUND.md](SOUND.md)。构建模组不需要重新生成模型或声音。下文保留早期三站线资源的制作说明，不能据此判断当前线路、操作或音源。
+
 # 模型构建
 
 车厢之间的滑动门、传感器、车号、走廊内衬和过渡踏板由 Java 端 RailScene 与基岩端 bedrock/tools/models.py 分别生成。静态模型导出只包含基础车体。

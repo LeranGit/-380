@@ -7,9 +7,10 @@ import java.nio.charset.StandardCharsets;
 final class Labels {
     record Mask(int w,int h,int[] spans){}
     final Map<String,Mask> signs=new HashMap<>();
-    Labels(){
+    Labels(){load("letters.txt");load("loop_letters.txt");}
+    private void load(String name){
         try(var br=new BufferedReader(new InputStreamReader(Objects.requireNonNull(
-                  getClass().getResourceAsStream("/assets/harmony380/letters.txt")),StandardCharsets.UTF_8))){
+                  getClass().getResourceAsStream("/assets/harmony380/"+name)),StandardCharsets.UTF_8))){
             for(String line;(line=br.readLine())!=null;){
                 String[] t=line.split(" ");
                 int[] a=new int[t.length-3];

@@ -11,11 +11,16 @@ final class TravelUI {
     private rail380.geometry.Route route;
     private rail380.geometry.Route.Pose east;
     void clear(){route=null;east=null;pressed=false;GateLight.until=0;LiftMotion.clear();}
-    boolean accept(byte[] packet){
+    boolean accept(byte[] packet,Playback live){
         if(packet.length==0)return true;
         if(packet[0]==Protocol.CLEAR){clear();return false;}
         if(LiftMotion.receive(packet))return true;
         var client=class_310.method_1551();
+        if(packet[0]==CIRCUIT_PANEL){
+            if(packet.length==9&&live.circuit()!=null&&(packet[8]==0||client.field_1755 instanceof TicketScreen))
+                TicketScreen.ring(ByteBuffer.wrap(packet).getInt(1),packet[5],packet[6],packet[7],live);
+            return true;
+        }
         if(packet[0]==PANEL){
             if(packet.length!=9 || packet[8]!=0 && !(client.field_1755 instanceof TicketScreen))return true;
             TicketScreen.show(ByteBuffer.wrap(packet).getInt(1),packet[5],packet[6],"CRH380"+(char)packet[7]);
@@ -34,12 +39,22 @@ final class TravelUI {
         return true;
     }
     void tick(class_310 client,rail380.geometry.Route current){
-        if(current!=route){route=current;east=route!=null&&Stations.valid(route)?route.at(102):null;}
+        if(current!=route){route=current;east=route!=null&&(route instanceof Circuit.Path||Stations.valid(route))?route.at(102):null;}
         var p=client.field_1724;
         boolean use=client.field_1690.field_1904.method_1434();
         boolean next=use&&!pressed;pressed=use;
         if(!next||east==null||p==null||client.field_1755!=null||p.method_5854()!=null
             ||!p.method_6047().method_7960()||p.method_7325())return;
+        if(route instanceof Circuit.Path path){
+            var ring=path.circuit();int st=ring.nearest(p.method_23317(),p.method_23321());east=ring.site(st);
+            if(!Circuit.main(st)){
+                var here=local(east,p.method_23317(),p.method_23318(),p.method_23321());
+                var ticket=ring.layout(st).anchor(LocalStation.Spot.TICKET);
+                if(Math.abs(here.y()-1.11)<1.6&&Math.hypot(here.x()-ticket.x(),here.z()-ticket.z())<3.5)
+                    p.field_3944.method_45730("h380 12306");
+                return;
+            }
+        }
         if(route.shuttle)east=Stations.site(route,Stations.nearest(route,p.method_23317(),p.method_23321()));
         var loc=local(east,p.method_23317(),p.method_23318(),p.method_23321());
         if(loc.kiosk())p.field_3944.method_45730("h380 12306");

@@ -6,6 +6,8 @@ import net.minecraft.class_238;
 import net.minecraft.class_259;
 import net.minecraft.class_265;
 import rail380.app.Gangway;
+import rail380.app.Circuit;
+import rail380.app.Fleet;
 import rail380.app.Line;
 import rail380.app.Playback;
 import rail380.app.Service;
@@ -19,29 +21,60 @@ import rail380.geometry.Route.Pose;
  * poses, but share read-only, metre-indexed templates even in single player. */
 public final class TrainCollision {
     private TrainCollision(){}
-    private static final Consist[] SERVER={new Consist(),new Consist()};
-    private static final Consist[] CLIENT={new Consist(),new Consist()};
+    private static Consist[] pool(){
+        Consist[] result=new Consist[Circuit.TRAINS];
+        java.util.Arrays.setAll(result,i->new Consist());
+        return result;
+    }
+    private static final Consist[] SERVER=pool(),CLIENT=pool();
+    static void fleet(Fleet fleet,int visible){
+        for(int i=0;i<Circuit.TRAINS;i++){
+            var c=SERVER[i];
+            if((visible&(1<<i))==0){c.clear();continue;}
+            var t=fleet.train(i);
+            for(int j=0;j<Gangway.COUNT;j++)c.doors[j]=Gangway.opening(t.passage().progress(j));
+            c.update(t.route,t.line.variant(),t.nose(),true,t.dwell(),t.tableCoach(),t.tableStep(),t.tableSeat());
+        }
+    }
+    static boolean blocks(int train,class_238 body,Service t){
+        var step=t.motion().step();
+        return step>0&&SERVER[train].test(body.method_1011(.00001),new Result(null),-step);
+    }
 
     static void server(Service train,Service mate){
+        for(int i=2;i<SERVER.length;i++)SERVER[i].clear();
         for(int i=0;i<2;i++){
             Service t=i==0?train:mate;
             Consist c=SERVER[i];
             if(t==null){c.clear();continue;}
             for(int j=0;j<Gangway.COUNT;j++)c.doors[j]=Gangway.opening(t.passage().progress(j));
             c.update(t.route,t.line.variant(),t.nose(),t.reverse(),Stations.doors(t.dwell(),t.route.shuttle),
-                    t.tableCoach(),t.tableStep());
+                    t.tableCoach(),t.tableStep(),t.tableSeat());
         }
     }
     public static void client(Playback playback,long now,boolean paused){
         var sample=playback.sample();
         double nose=sample==null?0:playback.nose(now,paused);
+        var fleet=playback.fleet();
+        if(fleet!=null){
+            for(int i=0;i<CLIENT.length;i++){
+                var c=CLIENT[i];
+                if(!fleet.active(i)){c.clear();continue;}
+                int code=fleet.table(i);
+                System.arraycopy(fleet.passage(i),0,c.doors,0,Gangway.COUNT);
+                c.update(playback.route(),fleet.route.variant(i),i==fleet.focus?nose:fleet.nose(i,playback.legTick()-sample.tick()),
+                    true,fleet.motion(i).door(),(code>>>4)&15,code&15,code>>>8);
+            }
+            return;
+        }
+        for(int i=2;i<CLIENT.length;i++)CLIENT[i].clear();
         for(int i=0;i<2;i++){
             Consist c=CLIENT[i];
             Route r=playback.track(i);
             if(sample==null||r==null){c.clear();continue;}
             System.arraycopy(playback.passage(i),0,c.doors,0,Gangway.COUNT);
             c.update(r,playback.line().variant(),nose,sample.reverse(),playback.dwell(now,paused),
-                    playback.tableCoach(i),playback.tableStep(i));
+                    playback.tableCoach(i),playback.tableStep(i),playback.tableSeat(i));
         }
     }
     static List<class_265> shapes(boolean local,class_238 swept,List<class_265> base){
@@ -71,15 +104,49 @@ public final class TrainCollision {
      * a 4.86 m/tick nose. Sweep in the moving frame before either train advances.
      * Exclude contacts that merely rest flush against the side or floor. */
     static boolean blocked(class_238 body,Service train,Service mate){
+        return blockingLane(body,train,mate)>=0;
+    }
+    static int blockingLane(class_238 body,Service train,Service mate){
         for(int i=0;i<2;i++){
             Service t=i==0?train:mate;
             if(t==null||!t.enabled()||t.dwell()>0)continue;
             var p=t.pilot();
             double step=p.positionAt(p.ticks()+1)-p.s();
             if(step>0&&SERVER[i].test(body.method_1011(.00001),new Result(null),t.reverse()?-step:step))
-                return true;
+                return i;
         }
-        return false;
+        return -1;
+    }
+
+    /** Project the collision parts along the axis of the straight shuttle once.
+     * A whole block is reserved if any part of any moving car intersects it.
+     * Keep fractional track origins; the other line has the opposite local X. */
+    static int[][] sweptProfile(Line line){
+        var a=line.points().getFirst();var b=line.points().getLast();
+        double dx=Math.signum(b.x()-a.x()),dz=Math.signum(b.z()-a.z());
+        double offset=(a.x()-Math.floor(a.x())-.5)*dz-(a.z()-Math.floor(a.z())-.5)*dx;
+        double rail=a.y()-Math.floor(a.y());
+        int[][] mask=new int[2][9]; // lateral -4..4; vertical bit zero is rail minus one
+        StockGeometry.Boxes project=(x,y,z,X,Y,Z)->{
+            int bottom=Math.max(-1,(int)Math.floor(rail+y)),top=Math.min(9,(int)Math.ceil(rail+Y));
+            if(top<=bottom)return;
+            int bits=((1<<(top-bottom))-1)<<(bottom+1);
+            for(int lane=0;lane<2;lane++){
+                double lo=offset+(lane==0?x:-X),hi=offset+(lane==0?X:-x);
+                for(int u=-4;u<=4;u++)if(u+.5>lo && u-.5<hi)mask[lane][u+4]|=bits;
+            }
+        };
+        var cars=Models.CARS["ABCD".indexOf(line.variant())];
+        double[] doors=new double[Gangway.COUNT];
+        for(int i=0;i<cars.length;i++){
+            var cells=cars[i].cells;
+            for(int j=0;j<cells.size();j++)for(var p:cells.get(j))
+                if(Template.index(p.z)==j)project.add(p.x,p.y,p.z,p.X,p.Y,p.Z);
+            StockGeometry.doors(project,i,0,doors);
+            StockGeometry.tables(project,i,0,0,-13,13);
+        }
+        StockGeometry.gangway(project);
+        return mask;
     }
 
     private static final class Consist {
@@ -87,14 +154,14 @@ public final class TrainCollision {
         private final Frame[] frames=new Frame[15]; // eight rigid cars, seven flexible connections
         private Route route;
         private double origin=Double.NaN,opening;
-        private int tableCoach,tableStep;
+        private int tableCoach,tableStep,tableSeat;
         private boolean platforms;
         void clear(){route=null;origin=Double.NaN;}
-        void update(Route track,String variant,double nose,boolean reverse,double dwell,int table,int step){
+        void update(Route track,String variant,double nose,boolean reverse,double dwell,int table,int step,int seat){
             double start=nose-(reverse?0:Line.LENGTH);
-            if(route!=track)platforms=Stations.valid(track);
+            if(route!=track)platforms=track instanceof Circuit.Path||Stations.valid(track);
             opening=platforms?Stations.opening(dwell):0;
-            tableCoach=table;tableStep=step;
+            tableCoach=table;tableStep=step;tableSeat=seat;
             if(route==track&&start==origin)return;
             route=track;origin=start;
             Template[] model=Models.CARS["ABCD".indexOf(variant)];
@@ -114,7 +181,7 @@ public final class TrainCollision {
                 f.model.collect(q);
                 if(f.car>=0){
                     StockGeometry.doors(q,f.car,opening,doors);
-                    StockGeometry.personalTable(q,f.car,tableCoach==8-f.car?tableStep:0);
+                    StockGeometry.tables(q,f.car,tableSeat,tableCoach==8-f.car?tableStep:0,q.zMin,q.zMax);
                 }
                 if(result.done)return true;
             }

@@ -83,7 +83,7 @@ final class Seat extends class_1531 {
         if(rider.method_5854()==this)rider.method_5848();
         if(rider.method_5805() && rider.method_51469()==w && !rider.method_7325()
               && rider.method_5854()==null && rider.method_5682().method_3760().method_14571().contains(rider)){
-            if(stopped && train.dwell()>0 && Platform.visit(rider,w,train.route.shuttle?train.station(lane):train.reverse()?0:1,lane,
+            if(stopped && train.dwell()>0 && Platform.visit(rider,w,train.motion()!=null?train.motion().station():train.route.shuttle?train.station(lane):train.reverse()?0:1,train.motion()!=null?train.motion().lane():lane,
                     train.coach()==0?(highEnd?7:0):8-train.coach())){method_31472();return;}
             if(rider.method_7337()){method_31472();return;}
             Point dst=stopped?landing(w):origin;

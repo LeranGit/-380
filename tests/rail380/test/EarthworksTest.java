@@ -18,7 +18,9 @@ public final class EarthworksTest {
         final Map<Block,Kind> edited=new HashMap<>();
         final Kind material;
         final int top;
-        boolean westLoaded=true;
+        boolean westLoaded=true,failWrite;
+        public boolean inPath(int lane,int u,int h){return Math.abs(u)<=2&&h>=0&&h<=5;}
+        public String blockId(int x,int y,int z){return "test:protected";}
         int reads,writes;
         Terrain(int yaw,Kind material,int top){
             line=Line.shuttle("A",-6.5,63.75,-21.25,yaw);
@@ -38,6 +40,7 @@ public final class EarthworksTest {
         }
         public boolean set(int x,int y,int z,Kind k){
             check(loaded(x,z)&&edited.get(new Block(x,y,z))!=PROTECTED,"unsafe write");
+            if(failWrite)return false;
             edited.put(new Block(x,y,z),k);writes++;return true;
         }
         Kind read(Block b){return get(b.x,b.y,b.z);}
@@ -95,7 +98,88 @@ public final class EarthworksTest {
         t.expect(t.at(0,s,77,1),PROTECTED);
         t.expect(t.at(0,s,77,2),ROCK);
     }
+    static void approach(int yaw,int lane,int dir){
+        Terrain t=new Terrain(yaw,AIR,30);
+        var e=new Earthworks(t.line,t);
+        int start=72000,far=start+dir*224;
+        // A static observer off the side of the railway must trigger excavation
+        // over the entire 288 m render range, without a seat or a moving train.
+        for(int i:new int[]{0,1})for(int u=-5;u<=5;u++)for(int h=-2;h<=10;h++)
+            t.edited.put(t.at(i,far,u,h),ROCK);
+        for(int k=0;k<20;k++){
+            t.reads=t.writes=0;e.beginTick();e.around(start,190,0);
+            check(t.reads<=36000&&t.writes<=2048,"view budget");
+        }
+        t.bore(0,far);t.bore(1,far);
+        // Block swaps made after initial construction are invisible to the
+        // completion bitmap. Re-read high and wide edges, not just the seat.
+        int at=start+dir*24;
+        for(int u=-4;u<=4;u++)for(int h=-1;h<9-Math.max(0,Math.abs(u)-2);h++)
+            t.edited.put(t.at(lane,at,u,h),ROCK);
+        int oak=start+dir*19;
+        for(int h=-7;h<=18;h++)t.edited.put(t.at(lane,oak,1,h),TRUNK);
+        for(int h=19;h<=21;h++)t.edited.put(t.at(lane,oak,1,h),LEAVES);
+        var crown=t.at(lane,oak+2,3,18);
+        t.edited.put(crown,LEAVES);
+        var guard=t.at(lane,oak+2,2,18);
+        t.edited.put(guard,PROTECTED);
+        e.beginTick();check(e.front(lane,start,dir),"head held on clearable ground");
+        for(int u=-4;u<=4;u++)for(int h=-1;h<9-Math.max(0,Math.abs(u)-2);h++)
+            t.expect(t.at(lane,at,u,h),AIR);
+        for(int h=-7;h<=21;h++)t.expect(t.at(lane,oak,1,h),AIR);
+        e.beginTick();t.expect(crown,AIR);t.expect(guard,PROTECTED);
+        // A freshly spawned natural obstacle farther than the reservation is
+        // swept without an observer. Ignore a matching one behind the train.
+        var ahead=t.at(lane,start+dir*310,2,6);
+        var behind=t.at(lane,start-dir*310,2,6);
+        t.edited.put(ahead,ROCK);t.edited.put(behind,ROCK);
+        for(int k=0;k<22;k++){e.beginTick();e.advance(lane,start,dir);}
+        t.expect(ahead,AIR);t.expect(behind,ROCK);
+        var chest=t.at(lane,start+dir*6,-1,2);
+        t.edited.put(chest,PROTECTED);
+        e.beginTick();check(!e.front(lane,start,dir),"head passed protected block");
+        t.expect(chest,PROTECTED);
+        t.edited.put(chest,ROCK);
+        check(e.holdReason().startsWith("C380"+(lane+1)+" 车头前约 6 格"),"wrong train or distance");
+        e.beginTick();check(e.front(lane,start,dir),"head did not resume on first clear tick");t.expect(chest,AIR);
+        check(e.holdReason().isEmpty()&&e.warning().isEmpty(),"stale obstruction");
+    }
+    static void diagnoses(){
+        Terrain t=new Terrain(0,AIR,12);
+        var e=new Earthworks(t.line,t);
+        int start=72000;
+        var side=t.at(0,start+10,4,2);var overhead=t.at(1,start-7,0,8);
+        var threat=t.at(1,start-15,1,3);var site=t.at(0,70102,76,3);
+        t.edited.put(side,PROTECTED);t.edited.put(overhead,PROTECTED);
+        e.beginTick();check(e.front(0,start,1)&&e.front(1,start,-1),"outside occupied profile");
+        e.beginTick();check(e.front(0,start,1)&&e.front(1,start,-1),"cached margin blocked");
+        t.expect(side,PROTECTED);t.expect(overhead,PROTECTED);
+        t.edited.put(threat,PROTECTED);t.edited.put(site,PROTECTED);
+        e.beginTick();check(e.front(0,start,1)&&!e.front(1,start,-1),"other track not checked");
+        String causal=e.holdReason();
+        check(causal.contains("C3802 车头前约 15 格")&&causal.contains(threat.x+" "+threat.y+" "+threat.z),"wrong location");
+        e.station(1,76,0);
+        check(e.holdReason().equals(causal)&&e.warning().isEmpty(),"station warning overwrote active cause");
+        t.edited.put(threat,AIR);e.beginTick();
+        check(e.front(0,start,1)&&e.front(1,start,-1)&&e.holdReason().isEmpty(),"unexpected retry delay");
+        t.edited.put(threat,ROCK);t.failWrite=true;e.beginTick();
+        check(!e.guard(1,start-15,1,true)&&e.holdReason().contains("载客车厢")
+                &&e.holdReason().contains("方块更新未完成"),"failed write attributed to protected block");
+        t.failWrite=false;e.beginTick();check(e.guard(1,start-15,1,true),"failed write never retried");
+        t.westLoaded=false;e.beginTick();
+        check(!e.front(1,start,-1)&&e.holdReason().contains("等待区块加载"),"mislabeled unloaded chunk");
+        t.westLoaded=true;e.beginTick();
+        for(int i=0;i<2000&&e.space();i++)e.section(0,18000+i);
+        check(!e.guard(0,start,0,false)&&e.holdReason().contains("分段施工中"),"mislabeled budget");
+        check(t.reads>0,"no reads");
+        e.beginTick();check(e.front(0,start,1)&&e.holdReason().isEmpty(),"budget never recovered");
+        System.out.println("Cause isolation PASS: opposing train, margins, competing station, write, unloaded, budget, occupied and retry");
+    }
     public static void main(String[] args){
+        diagnoses();
+        for(int yaw=0;yaw<360;yaw+=90)for(int lane=0;lane<2;lane++)
+            for(int dir:new int[]{1,-1})approach(yaw,lane,dir);
+        System.out.println("Approach PASS: 16 lane/direction/heading cases, 224 m mountain, 310 m refill, wide and high edges, trunks and crowns, protected blocks");
         station();
         var flat=Line.shuttle("A",7,-60,5,90);
         check(flat.points().getFirst().y()==-53,"superflat track elevation");

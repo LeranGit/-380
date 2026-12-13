@@ -1,0 +1,586 @@
+{
+  "description": "Original mathematical synthesis, CC0-1.0; not field recordings or voices.",
+  "clip_seconds": 4.23,
+  "clip_stride_seconds": 4.0,
+  "overlap_seconds": 0.23,
+  "nominal_profile_m": 6364,
+  "nominal_profile_cap_kmh": 350,
+  "time_to_200_s": 23.241184,
+  "startup_clips": 8,
+  "assets": {
+    "brake_in": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -27.82,
+      "rms_dbfs": -44.15,
+      "sha256": "374b9aeb74a5544982334441f20fd923f20fb49da08485f0318091964b335d1c"
+    },
+    "brake_out": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -18.71,
+      "rms_dbfs": -35.6,
+      "sha256": "1578f2ecddee5205b58067867b6036d6f6934a210a12d96cc1b39c3ee14afd89"
+    },
+    "closing": {
+      "duration": 0.9149886621315193,
+      "rate": 44100,
+      "peak_dbfs": -13.45,
+      "rms_dbfs": -26.03,
+      "sha256": "2111454c91f9e698ce850bfdcf151d54ad0300d78d2b115092f23b7be9298e9c"
+    },
+    "door_close": {
+      "duration": 0.65,
+      "rate": 44100,
+      "peak_dbfs": -27.38,
+      "rms_dbfs": -39.58,
+      "sha256": "f957f6aeae3b68648603adbb36ee2b3fba9f29c3a3935f09be17a678d8c01dfd"
+    },
+    "door_open": {
+      "duration": 0.65,
+      "rate": 44100,
+      "peak_dbfs": -26.87,
+      "rms_dbfs": -39.58,
+      "sha256": "4c9593e5a387a261e9b5b4ce20067942a8eaf83bf5b59657f1fcf93f7c140f8b"
+    },
+    "gate_alarm": {
+      "duration": 0.12498866213151927,
+      "rate": 44100,
+      "peak_dbfs": -16.3,
+      "rms_dbfs": -26.2,
+      "sha256": "9a0a38568899efabf743eae981914fa732cf7ab23363f2b0269fc26d3f3e938f"
+    },
+    "gate_pass": {
+      "duration": 0.2649886621315193,
+      "rate": 44100,
+      "peak_dbfs": -16.06,
+      "rms_dbfs": -26.26,
+      "sha256": "4c76194e563ac1be81f0765909042a8fe153eb10906af21d2cb4a966ac4748d3"
+    },
+    "issued": {
+      "duration": 0.31,
+      "rate": 44100,
+      "peak_dbfs": -16.97,
+      "rms_dbfs": -27.92,
+      "sha256": "5308d0d22d9fb3624b8e0d3c36095ae3e934376fdc6795da088a990ea196d615"
+    },
+    "motor_a_in_00": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -17.88,
+      "rms_dbfs": -27.54,
+      "sha256": "c98997237197789f2558a6918dab86ad59f0d43bf85708548c0c8f41fc67079c"
+    },
+    "motor_a_in_01": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -19.33,
+      "rms_dbfs": -29.81,
+      "sha256": "e4bed9ea091176b07ae62df666328380c3d2f7df088b3449ba03d1804b994e49"
+    },
+    "motor_a_in_02": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -25.51,
+      "rms_dbfs": -36.46,
+      "sha256": "72985b005e638a47ea7119101e9fb4a50f29eabd2eff4bdb7bdf22b7fdd7a14c"
+    },
+    "motor_a_in_03": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -28.96,
+      "rms_dbfs": -40.61,
+      "sha256": "19a82999759a272c106134595a41d3e94042b61ec26189fca4039edb22ebae19"
+    },
+    "motor_a_in_04": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -29.22,
+      "rms_dbfs": -42.32,
+      "sha256": "06d1dbc97a6b43310a9426d1c241e9a20900a0f5d517bd850406bcde82d5d894"
+    },
+    "motor_a_in_05": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -30.41,
+      "rms_dbfs": -43.71,
+      "sha256": "025060f9ee70833d57d16cfb006b8b7d5503f086001ed550d38ec397caf9953c"
+    },
+    "motor_a_in_06": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -31.2,
+      "rms_dbfs": -43.63,
+      "sha256": "e5fe80811417acb69bbc55fe19096455d163b08b32e80fcc43f2e223cf43a262"
+    },
+    "motor_a_in_07": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -31.65,
+      "rms_dbfs": -43.75,
+      "sha256": "672882f4095561ac6b7e9912cea3168e79ea70548938c07e06166131ff2d351e"
+    },
+    "motor_a_out_00": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -13.45,
+      "rms_dbfs": -23.78,
+      "sha256": "a03442041cbdeecccbc9b578d2699881f914555aedcba6b8cbc29e3d352fd79f"
+    },
+    "motor_a_out_01": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -15.8,
+      "rms_dbfs": -26.09,
+      "sha256": "00b4f463fab8539f46eca162654a35aede4d8bed7dde2d305236bf8c22072526"
+    },
+    "motor_a_out_02": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -20.81,
+      "rms_dbfs": -31.86,
+      "sha256": "cd78db1f3244e08fa894075a62eaabb1ba998373584a66de71d7386ef5566bbb"
+    },
+    "motor_a_out_03": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -21.34,
+      "rms_dbfs": -34.88,
+      "sha256": "7f5e7fb5dcd92c6d08bceaae34a176b466be5157fe11b6199c66b1a4da33863c"
+    },
+    "motor_a_out_04": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -22.58,
+      "rms_dbfs": -35.91,
+      "sha256": "5e41cdaad0ef784ae092b0b50d28794f53747fe36385eb252c28f09b3d2da32c"
+    },
+    "motor_a_out_05": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -23.84,
+      "rms_dbfs": -36.74,
+      "sha256": "b5934c3996f345d76296a1d84f002cffca95783987e3e859d1866bdb3ba9e572"
+    },
+    "motor_a_out_06": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -23.54,
+      "rms_dbfs": -36.55,
+      "sha256": "eadd05a475218fcb633e9d5acfcd3b72bd94159935c057d6acddce04cb569a87"
+    },
+    "motor_a_out_07": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -23.37,
+      "rms_dbfs": -36.84,
+      "sha256": "0ddd2e807768172c6d0853787101cfdb49b4230a774b51824a6091a8396366c5"
+    },
+    "motor_b_in_00": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -16.95,
+      "rms_dbfs": -26.95,
+      "sha256": "f519590b427a49b785006a4cf07ffce76dcf19f6fb8b940b04aa1d47b3f6d17e"
+    },
+    "motor_b_in_01": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -19.57,
+      "rms_dbfs": -30.13,
+      "sha256": "c31f8fac26b0d051bd8a8df967868b68cf24dffb16665689fa5980ca8d7e21c6"
+    },
+    "motor_b_in_02": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -24.78,
+      "rms_dbfs": -35.45,
+      "sha256": "76a4d5691361cc9674df6a1bf7aa4b7d54bd7b65a9ff806d591d6dc943548187"
+    },
+    "motor_b_in_03": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -27.56,
+      "rms_dbfs": -39.77,
+      "sha256": "2ba8cddcd3ed8a7bebfca81354541f7e5afef48d3dcfc140a236e58717d36b03"
+    },
+    "motor_b_in_04": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -28.36,
+      "rms_dbfs": -42.13,
+      "sha256": "db39d4e5738f94730af3005cabc801cd32c7bd8c051caa41d105aeb57b49209b"
+    },
+    "motor_b_in_05": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -30.67,
+      "rms_dbfs": -43.73,
+      "sha256": "a6c1d9855ba0f8a6253ef6f6dce1bdfc159e595909c8388a4657dfae20ba2102"
+    },
+    "motor_b_in_06": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -31.2,
+      "rms_dbfs": -43.63,
+      "sha256": "e5fe80811417acb69bbc55fe19096455d163b08b32e80fcc43f2e223cf43a262"
+    },
+    "motor_b_in_07": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -31.65,
+      "rms_dbfs": -43.75,
+      "sha256": "672882f4095561ac6b7e9912cea3168e79ea70548938c07e06166131ff2d351e"
+    },
+    "motor_b_out_00": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -12.45,
+      "rms_dbfs": -23.19,
+      "sha256": "4806e7562fd977be58380a3f04090635b374da1dd902539bc10bf78ba51dde96"
+    },
+    "motor_b_out_01": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -15.12,
+      "rms_dbfs": -25.99,
+      "sha256": "104154c20dc0fd15db3674b79005f52a0b9a2edad0d2daacd06a69902496d980"
+    },
+    "motor_b_out_02": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -19.59,
+      "rms_dbfs": -30.53,
+      "sha256": "0cb06cdebc36922a0d4e768d4c8e956cc299b3ff1f2e85325686e56932e15a56"
+    },
+    "motor_b_out_03": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -21.33,
+      "rms_dbfs": -33.99,
+      "sha256": "7b01b39d6dca28a0495896ae555c8dd59e2993ef18ea52189ec8d6a1ab08076f"
+    },
+    "motor_b_out_04": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -22.93,
+      "rms_dbfs": -35.5,
+      "sha256": "a8d0b143b51005f4f264dd252ed476be366955aa490e23fc48037d535ae698f8"
+    },
+    "motor_b_out_05": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -23.74,
+      "rms_dbfs": -36.72,
+      "sha256": "08a3e68f45df64612954d1bfac9f4a427d0685d4ad579a2f3243bf87596ae5df"
+    },
+    "motor_b_out_06": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -23.54,
+      "rms_dbfs": -36.55,
+      "sha256": "eadd05a475218fcb633e9d5acfcd3b72bd94159935c057d6acddce04cb569a87"
+    },
+    "motor_b_out_07": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -23.37,
+      "rms_dbfs": -36.84,
+      "sha256": "0ddd2e807768172c6d0853787101cfdb49b4230a774b51824a6091a8396366c5"
+    },
+    "motor_c_in_00": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -15.67,
+      "rms_dbfs": -26.64,
+      "sha256": "c003d0fe8c70c054359e36bbea283f180367232ab432a5893586bda5fcccdf80"
+    },
+    "motor_c_in_01": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -17.04,
+      "rms_dbfs": -28.05,
+      "sha256": "42f6c7c291dc3dc077a2bcce2e8b40b4e82f14d6ad63a9ea25ea81a45e433620"
+    },
+    "motor_c_in_02": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -20.99,
+      "rms_dbfs": -32.68,
+      "sha256": "be6e6bbe50d1a46a056dc66c1653e0407f7799a5b1587affec4302075019563e"
+    },
+    "motor_c_in_03": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -24.82,
+      "rms_dbfs": -37.16,
+      "sha256": "8654feba52178b9e3f8813a720867a069ea12aa0522af79cb4bc183d96477082"
+    },
+    "motor_c_in_04": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -27.61,
+      "rms_dbfs": -40.3,
+      "sha256": "e1e765b7b7d00afe989c580d30e69912a32b357972e348da0a895373cb3138d8"
+    },
+    "motor_c_in_05": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -30.77,
+      "rms_dbfs": -43.5,
+      "sha256": "4fbbdd1539d1c8b1adb054f27e5806a2f0b63781a2e64ab1ed03ba916b754741"
+    },
+    "motor_c_in_06": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -31.2,
+      "rms_dbfs": -43.63,
+      "sha256": "e5fe80811417acb69bbc55fe19096455d163b08b32e80fcc43f2e223cf43a262"
+    },
+    "motor_c_in_07": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -31.65,
+      "rms_dbfs": -43.75,
+      "sha256": "672882f4095561ac6b7e9912cea3168e79ea70548938c07e06166131ff2d351e"
+    },
+    "motor_c_out_00": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -13.12,
+      "rms_dbfs": -24.01,
+      "sha256": "2ca4aefaf19e500722e179a2499cfe002c4c2aa163e41065ee5336120ccf4bd3"
+    },
+    "motor_c_out_01": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -14.76,
+      "rms_dbfs": -25.52,
+      "sha256": "0dc1bda2202e01a446cf80a04720fd7a01b4ad50843f0577d8e030070fc1069a"
+    },
+    "motor_c_out_02": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -17.61,
+      "rms_dbfs": -29.98,
+      "sha256": "aebbc2e15d85f508fe87914f522de980836b355a624b086ff8eb96ca36a8917d"
+    },
+    "motor_c_out_03": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -21.31,
+      "rms_dbfs": -33.63,
+      "sha256": "a868b4e9cdeb28be6df2143f9409bf01c23320b6a89eeded47e917c24a30c30c"
+    },
+    "motor_c_out_04": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -21.88,
+      "rms_dbfs": -35.22,
+      "sha256": "f7285de73998cd1beb4e07910f6e98cabf6d94abe922bb672c0b697febab6402"
+    },
+    "motor_c_out_05": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -23.7,
+      "rms_dbfs": -36.69,
+      "sha256": "706891f0423f67bfbb4c867df1bd32d4c8332f12742aad2e2ae01f6e8ec1cb48"
+    },
+    "motor_c_out_06": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -23.54,
+      "rms_dbfs": -36.55,
+      "sha256": "eadd05a475218fcb633e9d5acfcd3b72bd94159935c057d6acddce04cb569a87"
+    },
+    "motor_c_out_07": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -23.37,
+      "rms_dbfs": -36.84,
+      "sha256": "0ddd2e807768172c6d0853787101cfdb49b4230a774b51824a6091a8396366c5"
+    },
+    "motor_d_in_00": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -14.47,
+      "rms_dbfs": -27.72,
+      "sha256": "a13ba2e580f542017e2ce847efd96c03cd7be6d08b9132bb40c7e105d83d55d9"
+    },
+    "motor_d_in_01": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -18.03,
+      "rms_dbfs": -30.51,
+      "sha256": "2a0e805946a5f3108e8c8ea0642d42cf6a7d305e362a46eda75765c8fc474867"
+    },
+    "motor_d_in_02": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -21.05,
+      "rms_dbfs": -35.02,
+      "sha256": "69c57a6ad92f2d4360efb9969e5590d3ce36a5799b42be552564951d8ecba3e5"
+    },
+    "motor_d_in_03": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -27.01,
+      "rms_dbfs": -39.18,
+      "sha256": "6c82c977f4b973437c1dae0e53b9f833032e4b00ce074aba7ddb0b49d070a794"
+    },
+    "motor_d_in_04": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -28.18,
+      "rms_dbfs": -41.76,
+      "sha256": "0e603da594803708ad63821600fc1e751c6e022d0b8eea78d492af6907a5d9e8"
+    },
+    "motor_d_in_05": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -30.78,
+      "rms_dbfs": -43.66,
+      "sha256": "36a843e90d8a7ab47e88fff26147200abc1dbc56b3c40f148315ed2aa4437a7e"
+    },
+    "motor_d_in_06": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -31.2,
+      "rms_dbfs": -43.63,
+      "sha256": "e5fe80811417acb69bbc55fe19096455d163b08b32e80fcc43f2e223cf43a262"
+    },
+    "motor_d_in_07": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -31.65,
+      "rms_dbfs": -43.75,
+      "sha256": "672882f4095561ac6b7e9912cea3168e79ea70548938c07e06166131ff2d351e"
+    },
+    "motor_d_out_00": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -11.68,
+      "rms_dbfs": -24.21,
+      "sha256": "218085af4e4d383ffcfd4593e3cea1607971c77458351ffe88d2b6ae0bd1b131"
+    },
+    "motor_d_out_01": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -13.33,
+      "rms_dbfs": -27.25,
+      "sha256": "68c5e0aa35dad87b59a873abc964edc3a73639f504ec5cee90a5dc66da191651"
+    },
+    "motor_d_out_02": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -17.99,
+      "rms_dbfs": -31.14,
+      "sha256": "06b11d5f7f442a7969923d12f8aa8f4afd242ed35c3257828668f46c42c22d0b"
+    },
+    "motor_d_out_03": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -20.88,
+      "rms_dbfs": -34.44,
+      "sha256": "6ad22db7ee698d5bc1a91eda995938b6a49ddf6c956ab7d256c92f872a4d334e"
+    },
+    "motor_d_out_04": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -22.43,
+      "rms_dbfs": -35.71,
+      "sha256": "4df3a4a4d3158c23356b46d7cb8503f11ef0be03751866d5d745f67825eaeb27"
+    },
+    "motor_d_out_05": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -23.75,
+      "rms_dbfs": -36.73,
+      "sha256": "cc261b666027c9ea4a3fd7ac65d4d4ebbe00700eba719cd7c23aa81cef58b4f4"
+    },
+    "motor_d_out_06": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -23.54,
+      "rms_dbfs": -36.55,
+      "sha256": "eadd05a475218fcb633e9d5acfcd3b72bd94159935c057d6acddce04cb569a87"
+    },
+    "motor_d_out_07": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -23.37,
+      "rms_dbfs": -36.84,
+      "sha256": "0ddd2e807768172c6d0853787101cfdb49b4230a774b51824a6091a8396366c5"
+    },
+    "pa_aq": {
+      "duration": 7.0,
+      "rate": 24000,
+      "peak_dbfs": -18.77,
+      "rms_dbfs": -39.68,
+      "sha256": "85b2a07eb7f800912b7fabebc121aa9b2d67fbe2606e134623b791c582c3e842"
+    },
+    "pa_sc": {
+      "duration": 7.0,
+      "rate": 24000,
+      "peak_dbfs": -18.49,
+      "rms_dbfs": -39.38,
+      "sha256": "7f6dce198893f58bc805afbe28d834830b25f939f5f22916e273afd10ae560cf"
+    },
+    "pa_smoke": {
+      "duration": 7.0,
+      "rate": 24000,
+      "peak_dbfs": -19.18,
+      "rms_dbfs": -41.31,
+      "sha256": "33b43b3ffdb77dd4b9a6ac24fede00e73f6c03b7001049d62ea3b6748b630e3c"
+    },
+    "pa_tc": {
+      "duration": 7.0,
+      "rate": 24000,
+      "peak_dbfs": -19.18,
+      "rms_dbfs": -39.5,
+      "sha256": "cea39ee4684b1a698c22fec4fc1bb66f52293747a070b93fbe6a268efa66524c"
+    },
+    "rolling_in_0": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -31.12,
+      "rms_dbfs": -43.72,
+      "sha256": "9545fff79ac9e32e9f961776976230cae4ce82798009e353bbfab31f5a423a4f"
+    },
+    "rolling_in_1": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -30.25,
+      "rms_dbfs": -43.88,
+      "sha256": "024f6b43c78be6f40d40e60c191d74539a9861e144426231f1ac01b2129eace8"
+    },
+    "rolling_in_2": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -30.83,
+      "rms_dbfs": -43.76,
+      "sha256": "3ade73a41b35eb82cd3330492e2e13d301ae22dcb4c9c36327cd7cc18e1d4880"
+    },
+    "rolling_out_0": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -23.71,
+      "rms_dbfs": -36.77,
+      "sha256": "78b2ee57f39f04a9bf830a2e0406630cbf8e0b0065acff150e6ec8bc7b0f98a1"
+    },
+    "rolling_out_1": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -22.72,
+      "rms_dbfs": -36.83,
+      "sha256": "23eb035ea1f5ce8cfc08af9839e6d7bda02f1eab1cd453bfeb95a37c53eee952"
+    },
+    "rolling_out_2": {
+      "duration": 4.23,
+      "rate": 24000,
+      "peak_dbfs": -23.59,
+      "rms_dbfs": -36.76,
+      "sha256": "340f20799fba8ff07f36d5c42c4b7dc2016219af02a6543f1b8a7e2fc2be1982"
+    }
+  }
+}

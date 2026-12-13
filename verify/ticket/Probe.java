@@ -1,0 +1,368 @@
+package ticketcheck;
+
+import java.lang.reflect.*;
+import java.util.*;
+import net.minecraft.*;
+import net.minecraft.server.MinecraftServer;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.impl.networking.RegistrationPayload;
+import net.fabricmc.fabric.impl.networking.server.ServerNetworkingImpl;
+import rail380.app.*;
+import rail380.geometry.Route;
+import rail380.server.Harmony;
+
+/** Runs vanilla Fabric passenger actions on the built mod. Only clock, mock movement and handshake are fixtures. */
+public final class Probe implements FabricGameTest,class_2165 {
+    private static final int ORIGIN=Circuit.MID, DEST=Circuit.MID-1;
+    private static final class_2960 CHANNEL=class_2960.method_60655("harmony380","train_v1");
+    private class_4516 ctx;
+    private MinecraftServer server;
+    private class_3218 world;
+    private class_3222 player;
+    private Harmony mod;
+    private Fleet fleet;
+    private Service train;
+    private class_2168 src;
+    private int stage,entered,door=-1,legCoach;
+    private double walkFrom,initialDeparture;
+    private static final String MODE=System.getProperty("h380.test.ride","short");
+    private static final boolean RIDE=!"short".equals(MODE);
+    private long departNanos,deadline;
+    private void pace(){
+        // The GameTest server normally runs as fast as possible. Give its
+        // asynchronous chunk workers a real 50 ms window, not extra tickets.
+        if("paced".equals(MODE)){
+            // Let vanilla process queued tasks in the idle interval, just as a
+            // regular server does. Do not request any chunks for the train here.
+            server.method_18857(()->System.nanoTime()>=deadline);
+        }else if("starve".equals(MODE)){
+            long wait;
+            while((wait=deadline-System.nanoTime())>0)java.util.concurrent.locks.LockSupport.parkNanos(wait);
+        }else return;
+        deadline=System.nanoTime()+50_000_000L;
+    }
+    private int holds,worstHold,heldTicks,previous,advances;
+    private double peak;
+    private final Set<Long> forced=new HashSet<>();
+    private final StringBuilder reply=new StringBuilder();
+    @Override public void method_43496(class_2561 text){reply.append(text.getString());}
+    @Override public boolean method_9200(){return true;}
+    @Override public boolean method_9201(){return false;}
+    @Override public boolean method_9202(){return true;}
+    private void out(String text){System.out.println("H380TICKET tick="+ctx.method_36045()+" "+text);}
+    private void must(boolean yes,String detail){if(!yes)throw new IllegalStateException(detail);}
+    private static Object read(Object o,String name){
+        try{Field f=o.getClass().getDeclaredField(name);f.setAccessible(true);return f.get(o);}
+        catch(ReflectiveOperationException e){throw new IllegalStateException("clock fixture "+name,e);}
+    }
+    private static void invoke(Object o,String name){
+        try{Method m=o.getClass().getDeclaredMethod(name);m.setAccessible(true);m.invoke(o);}
+        catch(ReflectiveOperationException e){throw new IllegalStateException("clock fixture "+name,e);}
+    }
+    private String command(String args,boolean expected){
+        reply.setLength(0);
+        try{
+            int code=server.method_3734().method_9235().execute(args,src);
+            out("/"+args+" => "+code+" "+reply);
+            must((code==1)==expected,"Unexpected command return for "+args+": "+reply);
+            return reply.toString();
+        }catch(Exception e){throw new IllegalStateException(args,e);}
+    }
+    private String command(String args){return command(args,true);}
+    private void when(int next){stage=next;entered=(int)ctx.method_36045();}
+    private void waitFor(String label,int ticks){
+        if(ctx.method_36045()-entered<=ticks)return;
+        throw new IllegalStateException(label+" phase="+fleet.clock(0)+" station="+train.motion().station()+
+            " lane="+train.motion().lane()+" door="+train.dwell()+" visible="+read(mod,"visible")+
+            " state="+train.state()+" hold="+read(mod,"holdReason")+" tags="+player.method_5752()+" player="+player.method_5829());
+    }
+    private void phase(int requested){
+        int[] clocks=(int[])read(fleet,"phases");
+        int delta=Circuit.phase(requested-clocks[0]);
+        // A phase jump also advances time since recorded departures. Otherwise
+        // the opposite platform's old headway could outlive an entire skipped lap.
+        int[] age=(int[])read(fleet,"cooldown");
+        for(int i=0;i<age.length;i++)age[i]=Math.max(0,age[i]-delta);
+        for(int i=0;i<clocks.length;i++)clocks[i]=Circuit.phase(clocks[i]+delta);
+        invoke(fleet,"sync");
+        must(fleet.clock(0)==Circuit.phase(requested),"phase fixture failed");
+    }
+    private int phaseAtStop(int station,int platform,int door){
+        int call=Circuit.call(station,platform);
+        for(int delta=0;delta<Circuit.INTERVAL;delta++){
+            int clock=Circuit.departure(call)-delta;
+            Circuit.Motion m=Circuit.at(clock);
+            if(m.station()==station&&m.lane()==platform&&m.waiting()>0&&m.door()==door)return clock;
+        }
+        throw new IllegalStateException("No matching stop curtain "+station+"/"+platform+"/"+door);
+    }
+    private Route.Pose station(int st){return fleet.route.site(st);}
+    private class_2338 block(int st,double x,double z){
+        Route.Pose p=station(st);
+        double a=Math.toRadians(p.yaw());
+        return new class_2338((int)Math.floor(p.x()+x*Math.cos(a)-z*Math.sin(a)),(int)Math.floor(p.y()+1.112),
+              (int)Math.floor(p.z()+x*Math.sin(a)+z*Math.cos(a)));
+    }
+    private boolean loaded(int st,double x,double z){
+        var p=block(st,x,z);
+        return world.method_37116(class_1923.method_8331(p.method_10263()>>4,p.method_10260()>>4));
+    }
+    private static long key(int x,int z){return ((long)x<<32)|(z&0xffffffffL);}
+    private void loadAt(int st,double x,double z){
+        var q=block(st,x,z);int cx=q.method_10263()>>4,cz=q.method_10260()>>4;long k=key(cx,cz);
+        if(!forced.contains(k)&&world.method_17988(cx,cz,true))forced.add(k);
+    }
+    private void warm(int st){
+        for(int z=-144;z<=144;z+=12)for(int x:new int[]{-19,0,4})loadAt(st,x,z);
+        for(int x:new int[]{13,32,48,57,71,77})loadAt(st,x,0);
+    }
+    private boolean ready(int st){
+        for(int z=-100;z<=100;z+=15)for(int x:new int[]{-19,0,4})if(!loaded(st,x,z))return false;
+        return loaded(st,76,0)&&loaded(st,38,0)&&loaded(st,52,0);
+    }
+    private void place(int st,double x,double z){
+        Route.Pose p=station(st);
+        double a=Math.toRadians(p.yaw());
+        player.method_5808(p.x()+x*Math.cos(a)-z*Math.sin(a),p.y()+1.112,
+                          p.z()+x*Math.sin(a)+z*Math.cos(a), (float)p.yaw()+90,0);
+        player.field_6017=0;
+    }
+    private Passenger.Place where(int st){
+        return Passenger.local(station(st),player.method_23317(),player.method_23318(),player.method_23321());
+    }
+    private void giveFare(){
+        must(balance()==0,"fixture tried to add fare while Emerald already held");
+        player.method_31548().method_5447(0,new class_1799(class_1802.field_8687,1));
+    }
+    private int balance(){
+        class_1661 inv=player.method_31548();int n=0;
+        for(int i=0;i<inv.method_5439();i++)if(inv.method_5438(i).method_31574(class_1802.field_8687))n+=inv.method_5438(i).method_7947();
+        return n;
+    }
+    private boolean ticket(){return player.method_5752().contains("h380.fare");}
+    private boolean checked(){return player.method_5752().contains("h380.validated");}
+    private boolean mounted(){return player.method_5854()!=null&&player.method_5854().getClass().getName().equals("rail380.server.Seat");}
+    private boolean boarding(int st,int lane){
+        return fleet.calling(st,lane)==0&&Stations.boarding(train.dwell())&&(((int)read(mod,"visible"))&1)!=0;
+    }
+    private void input(float sideways,float forward,boolean jump){
+        player.field_13987.method_12067(new class_2851(sideways,forward,jump,false));
+    }
+    private void aim(){
+        player.method_36456((float)train.route.car(train.seatS(false),17.5).yaw());
+    }
+    private void confirmConsumed(){
+        must(mounted()&&train.walking()&&train.coach()>0,"did not establish a real standing Seat mount");
+        must(!ticket()&&!checked()&&balance()==0,"fare was not consumed only at mount");
+        String got=command("h380 ticket");
+        must(got.contains("已上车"),"production fare no riding state");
+    }
+
+    @class_6302(method_35936=FabricGameTest.EMPTY_STRUCTURE,method_35932=19600)
+    public void probe(class_4516 c){
+        ctx=c;world=c.method_35943();server=world.method_8503();
+        mod=FabricLoader.getInstance().getEntrypoints("main",ModInitializer.class).stream().filter(Harmony.class::isInstance)
+               .map(Harmony.class::cast).findFirst().orElseThrow();
+        player=ctx.method_51891();player.method_7336(class_1934.field_9220);player.method_5875(true);
+        player.method_5808(40.5,82.0,40.5,0,0);
+        src=player.method_5671().method_9206(2).method_36321(this);
+        // The fake client has no UI. Feed Fabric the same REGISTER payload a modded client sends.
+        var addon=ServerNetworkingImpl.getAddon(player.field_13987);
+        must(addon.handle(new RegistrationPayload(RegistrationPayload.REGISTER,List.of(CHANNEL))),"Fabric handshake fixture rejected");
+        command("h380 demo a");
+        fleet=(Fleet)read(mod,"fleet");must(fleet!=null,"demo did not choose ring");train=fleet.train(0);
+        command("h380 pause");phase(phaseAtStop(ORIGIN,0,206));warm(ORIGIN);
+        when(0);ctx.method_36003(1,this::step);
+    }
+    private void step(){
+        switch(stage){
+            case 0 -> {
+                if(!ready(ORIGIN)||!ServerPlayNetworking.canSend(player,CHANNEL)){waitFor("initial station/handshake",260);break;}
+                place(ORIGIN,76,0);when(1);
+            }
+            case 1 -> {
+                must(!ticket()&&!checked()&&balance()==0,"expected empty initial fare");
+                must(command("h380 ticket").contains("未购票"),"initial server ticket state");
+                command("h380 12306");
+                command("h380 platform 1",false);
+                String denied=command("h380 buy "+(DEST+1));must(denied.contains("需要 1 绿宝石")&&!ticket(),"cashless purchase succeeded");
+                giveFare();
+                must(command("h380 buy "+(DEST+1)).contains("出票成功"),"production one-emerald purchase");
+                must(ticket()&&!checked()&&balance()==0,"actual inventory was not decremented by one");
+                must(command("h380 buy "+(DEST+1)).contains("未重复扣款"),"duplicate purchase did not return existing fare");
+                must(command("h380 ticket").contains(fleet.route.name(DEST)),"small station not selected as destination");
+                place(ORIGIN,Passenger.FRONT-.15,0);when(2);
+            }
+            case 2 -> {
+                if(!checked()){waitFor("main physical security portal",35);break;}
+                out("VALIDATED actual main station gate after one emerald");
+                place(ORIGIN,52,0);when(3);
+            }
+            case 3 -> {
+                command("h380 platform 1");
+                must(where(ORIGIN).lane()==0,"wrong outgoing platform");
+                if(!boarding(ORIGIN,0)){waitFor("train at platform",100);break;}
+                command("h380 coach 4");confirmConsumed();
+                legCoach=train.coach();walkFrom=train.along();
+                input(0,0,true);when(4);
+            }
+            case 4 -> {
+                must(train.walking()&&train.seat()==0&&mounted(),"vanilla jump silently sat or detached standing rider");
+                input(0,0,false);
+                out("JUMP kept standing (vanilla input packet; no actual client key/UI)");
+                // Select nearest saloon partition r/t actual boarding vestibule; walk with normal mounted packets.
+                for(int i=0;i<Gangway.COUNT;i++)
+                    if(door<0||Math.abs(Gangway.at(i)-walkFrom)<Math.abs(Gangway.at(door)-walkFrom))door=i;
+                when(5);
+            }
+            case 5 -> {
+                if(train.passage().progress(door)==Gangway.FULL&&Math.abs(train.along()-walkFrom)>.5){
+                    input(0,0,false);
+                    must(mounted()&&train.walking()&&train.coach()==legCoach,"walk departed its actual vestibule");
+                    out("WALK and actual gangway sensor fully opened partition "+door+" from "+walkFrom+" to "+train.along());
+                    // Select the most nearby compatible side seat. The V screen dispatches this same command.
+                    String seat=Seating.label(legCoach,Seating.nearest(legCoach,train.along(),1.1));
+                    command("h380 sit "+seat);
+                    must(!train.walking()&&train.seat()>0&&mounted(),"selection did not sit");
+                    out("EXPLICIT SEAT "+seat+" · server command emitted by desktop V seat selector");
+                    when(6);break;
+                }
+                aim();input(0,(float)Math.signum(Gangway.at(door)-train.along()),false);
+                waitFor("normal movement approaching gangway",90);
+            }
+            case 6 -> {
+                must(!train.walking()&&mounted(),"seating lost without explicit action");
+                if(train.passage().progress(door)!=0){waitFor("nearby seated rider still holding gangway",73);break;}
+                out("GANGWAY closed after nearby rider sat; sitting does not hold aisle sensor");
+                command("h380 stand");must(train.walking()&&mounted(),"explicit stand failed");
+                phase(Circuit.departure(Circuit.call(ORIGIN,0))-2);
+                initialDeparture=train.nose();
+                command("h380 go");
+                if(!RIDE)warm(DEST);
+                previous=fleet.clock(0);
+                departNanos=System.nanoTime();deadline=departNanos+50_000_000L;when(7);
+            }
+            case 7 -> {
+                must(mounted(),"lost actual player mount before destination");
+                if(RIDE){
+                    pace();
+                    int now=fleet.clock(0),step=Circuit.phase(now-previous);
+                    must(step<=1,"train phase skipped "+step+" ticks");
+                    previous=now;advances+=step;
+                    if(step==0){
+                        holds++;worstHold=Math.max(worstHold,++heldTicks);
+                        if(heldTicks==1||heldTicks==80||heldTicks%1500==0)out("HOLD "+((String[])read(mod,"reasons"))[0]);
+                    }else heldTicks=0;
+                    peak=Math.max(peak,train.motion().kmh());
+                    if((step!=0&&advances%200==0)||heldTicks!=0&&heldTicks%1000==0)
+                        out("RIDE steps="+advances+" holds="+holds+" peak="+peak+" remaining="+train.motion().remaining());
+                    if(train.motion().station()!=DEST||train.motion().waiting()==0){
+                        waitFor("continuous cold-track ride",17900);break;
+                    }
+                    int expected=Circuit.duration(Circuit.call(ORIGIN,0))+2;
+                    must(advances==expected&&peak>345,"short or slow ride "+advances+" / "+expected+" peak="+peak);
+                    out("RIDE COMPLETE mode="+MODE+" advances="+advances+" holds="+holds+" worstHold="+worstHold+
+                        " peak="+peak+" sec="+((System.nanoTime()-departNanos)*1e-9));
+                    when(8);break;
+                }
+                if(!ready(DEST)||train.motion().waiting()!=0||
+                   Math.abs(Math.IEEEremainder(train.nose()-initialDeparture,Circuit.LENGTH))<.5){
+                    waitFor("observed main departure and remote chunks",170);break;
+                }
+                String booked=command("h380 ticket");
+                must(booked.contains("已上车")&&booked.contains(fleet.route.name(DEST)),"destination lost during travel");
+                // Only jump the clock, pre-arrival; current Seat, fare, destination and boarding stay untouched.
+                int inbound=Circuit.call(DEST,0)-1;
+                phase(Circuit.departure(inbound)+Circuit.duration(inbound)-7);
+                out("TIMETABLE fast-forwarded to 7 ticks before destination; real arrival/dwell continues");
+                when(8);
+            }
+            case 8 -> {
+                if(mounted()){waitFor("automatic small station disembarkation",160);break;}
+                must(train.motion().station()==DEST&&train.motion().lane()==0&&train.atStop(),"left outside booked destination");
+                Passenger.Place q=where(DEST);
+                must(q.lane()==0&&Math.abs(q.z())<103,"automated disembark did not land on its real platform: "+q);
+                must(!ticket()&&!checked()&&balance()==0&&command("h380 ticket").contains("未购票"),"already-used ticket survived arrival");
+                out("ALIGHT small station "+fleet.route.name(DEST)+" normal auto-disembark, station platform 1");
+                if(fleet.running())command("h380 pause");
+                if(RIDE)warm(DEST); // Only now warm the return hall for teleported test inputs.
+                phase(phaseAtStop(DEST,1,206));
+                var p=fleet.route.layout(DEST).anchor(LocalStation.Spot.FORECOURT);
+                place(DEST,p.x(),p.z());when(9);
+            }
+            case 9 -> {
+                if(RIDE&&!ready(DEST)){waitFor("return station forecourt",340);break;}
+                giveFare();
+                must(command("h380 buy "+(ORIGIN+1)).contains("出票成功"),"return purchase unsuccessful");
+                must(ticket()&&!checked()&&balance()==0,"one emerald not charged on return");
+                var g=fleet.route.layout(DEST).anchor(LocalStation.Spot.SECURITY);
+                place(DEST,g.x()-.10,0);when(10);
+            }
+            case 10 -> {
+                if(!checked()){waitFor("actual small station security gate",48);break;}
+                out("VALIDATED small station security for the return direction");
+                // Test walk positioning at the checked ticket hall, then production platform guidance.
+                place(DEST,14,0);when(11);
+            }
+            case 11 -> {
+                command("h380 platform 2");
+                must(where(DEST).lane()==1,"did not select opposite platform");
+                if(!boarding(DEST,1)){waitFor("opposite train platform",78);break;}
+                command("h380 coach 4");confirmConsumed();
+                must(command("h380 ticket").contains(fleet.route.name(ORIGIN)),"return itinerary missing");
+                out("RETURN boarded small station opposite platform 2 via real paid and validated fare");
+                command("h380 leave");
+                must(!mounted()&&where(DEST).lane()==1,"manual exit did not return to reverse platform");
+                // A tour is bought like a normal ticket, but its destination
+                // equals its origin. Cross the 246-tick auto-exit threshold
+                // twice without alighting: at boarding and on the other track.
+                phase(phaseAtStop(DEST,0,256));
+                var square=fleet.route.layout(DEST).anchor(LocalStation.Spot.FORECOURT);
+                place(DEST,square.x(),square.z());when(12);
+            }
+            case 12 -> {
+                giveFare();
+                must(command("h380 buy "+(DEST+1)).contains("出票成功"),"same-station tour sale");
+                var g=fleet.route.layout(DEST).anchor(LocalStation.Spot.SECURITY);
+                place(DEST,g.x()-.10,0);when(13);
+            }
+            case 13 -> {
+                if(!checked()){waitFor("tour security",45);break;}
+                place(DEST,14,0);when(14);
+            }
+            case 14 -> {
+                command("h380 platform 1");
+                if(!boarding(DEST,0)){waitFor("tour platform",75);break;}
+                command("h380 coach 4");confirmConsumed();
+                command("h380 go");when(15);
+            }
+            case 15 -> {
+                must(mounted(),"tour alighted at departure station before moving");
+                if(train.dwell()>242){waitFor("first tour dwell",25);break;}
+                phase(Circuit.departure(Circuit.call(DEST,0))-2);when(16);
+            }
+            case 16 -> {
+                must(mounted(),"lost mount starting tour");
+                if(train.motion().waiting()>0||train.motion().tick()<2){waitFor("tour departure",75);break;}
+                phase(phaseAtStop(DEST,1,252));when(17);
+            }
+            case 17 -> {
+                must(mounted(),"tour ended on the opposite platform, not after a full loop");
+                if(train.dwell()>242){waitFor("opposite dwell",25);break;}
+                phase(phaseAtStop(DEST,0,252));when(18);
+            }
+            case 18 -> {
+                if(mounted()){waitFor("tour final alighting",45);break;}
+                must(where(DEST).lane()==0&&!ticket()&&!checked()&&balance()==0,"tour ended at wrong platform or reused fare");
+                out("TOUR same-station fare, no premature exit at boarding or opposite call; exited at original platform after clock jumps");
+                for(long k:forced)world.method_17988((int)(k>>32),(int)k,false);
+                out("PASS ALL TICKETS: Emerald, portal, boarding, jump, selected seat, walk sensor, auto-destination exit and opposite paid boarding");
+                ctx.method_36036();return;
+            }
+        }
+        ctx.method_36003(1,this::step);
+    }
+}

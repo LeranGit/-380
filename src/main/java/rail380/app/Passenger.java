@@ -6,7 +6,7 @@ import java.nio.ByteBuffer;
 /** Shared station coordinates and the compact, server-to-client passenger UI. */
 public final class Passenger {
     private Passenger(){}
-    public static final byte PANEL=0x46, FLASH=0x47;
+    public static final byte PANEL=0x46, FLASH=0x47, CIRCUIT_PANEL=0x48;
     public static final byte IDLE=0,ALARM=1,PASS=2,ISSUED=3,CLOSING=4,NO_TICKET=5;
     public static final double FRONT=70.58, HOLD=71.62;
     public static final int INTERVAL=8;

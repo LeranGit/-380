@@ -282,13 +282,17 @@ function twinStatus(i){
     return 'C380'+(i+1)+' · '+text+' · 开往'+names[dest]+' · '+(waiting||!line.run?0:m.kmh).toFixed(1)+' km/h'+
         (s&&!s.cab?' · 0'+(8-s.index)+'车 '+(s.standing?'跳跃就座':s.unfold?'跳跃收桌板':'跳跃放桌板'):'');
 }
-const CLIP_TICKS=80, STARTUP_CLIPS=26;
+const CLIP_TICKS=80, STARTUP_CLIPS=8;
 let cueLine, cueTick=-1;
 function traction(){
     if(!line.run||line.dwell||waiting||line.tick%CLIP_TICKS!==0)return;
     if(cueLine===line&&cueTick===line.tick)return;
     cueLine=line;cueTick=line.tick;
-    const k=line.tick/CLIP_TICKS,kmh=sample('shuttle',line.rev,line.tick).kmh;
+    const group=line.tick/CLIP_TICKS,kmh=sample('shuttle',line.rev,line.tick).kmh;
+    // Legacy timetable has slower acceleration than the Java ring. Reuse
+    // the synthetic bands by speed and never restart them during braking.
+    const k=kmh<200&&line.tick<duration('shuttle',line.rev)/2?
+        Math.max(0,Math.min(5,Math.floor(kmh/35))):STARTUP_CLIPS+group;
     const u=baseline()+102;
     for(const p of dim.getPlayers()){
         const inside=laneOf(p)>=0,mix=inside?'in':'out';

@@ -1,0 +1,80 @@
+package check;
+import java.lang.reflect.Field;
+import java.util.*;
+import net.minecraft.*;
+import net.minecraft.server.MinecraftServer;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import rail380.server.Harmony;
+import rail380.app.Service;
+import rail380.app.Line;
+import rail380.app.Earthworks;
+public final class Probe implements FabricGameTest, class_2165 {
+    Harmony mod; class_4516 ctx; class_3218 world; class_3222 p; MinecraftServer server; class_2168 src;
+    Service t,u; double initial; int t0=-1; StringBuilder reply=new StringBuilder();
+    class_2338 corner,far,main,rival,stone,tree;
+    public void method_43496(class_2561 text){reply.append(text.getString());}
+    public boolean method_9200(){return true;} public boolean method_9201(){return false;} public boolean method_9202(){return true;}
+    void note(String s){System.out.println("H380CHECK tick="+ctx.method_36045()+" "+s);}
+    void must(boolean v,String why){if(!v)throw new IllegalStateException(why);}
+    Object member(String name){
+        try{Field f=Harmony.class.getDeclaredField(name); f.setAccessible(true);return f.get(mod);}catch(Exception e){throw new RuntimeException(e);}
+    }
+    String command(String s){
+        reply.setLength(0);
+        try{int n=server.method_3734().method_9235().execute(s,src); note("/"+s+" => "+n+" "+reply);must(n==1,"Command failed: /"+s+" "+reply);return reply.toString();}
+        catch(Exception e){throw new RuntimeException(e);}
+    }
+    class_2338 ahead(Service service,int d,int offset,int height){
+        var pose=service.route.at(service.nose()+d);
+        return new class_2338((int)Math.floor(pose.x())+offset,(int)Math.floor(pose.y())+height,(int)Math.floor(pose.z()));
+    }
+    void place(class_2338 pos,String id){
+       must(world.method_37116(class_1923.method_8331(pos.method_10263()>>4,pos.method_10260()>>4)), "target chunk not loaded "+pos);
+       boolean ok=world.method_8652(pos,class_7923.field_41175.method_10223(class_2960.method_60655("minecraft",id)).method_9564(),2);
+       note("put "+id+" @ "+pos+" ok="+ok);
+       must(ok,"set failed "+id+" "+pos);
+    }
+    String read(class_2338 pos){return class_7923.field_41175.method_10221(world.method_8320(pos).method_26204()).toString();}
+    void status(){
+       note("nose="+t.nose()+" mate="+u.nose()+" state="+t.state()+" pilot="+t.pilot().ticks()+" hold="+member("holdReason"));
+       command("h380 status");
+    }
+    @class_6302(method_35936=FabricGameTest.EMPTY_STRUCTURE,method_35932=2800)
+    public void probe(class_4516 ctx){
+        this.ctx=ctx; world=ctx.method_35943();server=world.method_8503();
+        mod=FabricLoader.getInstance().getEntrypoints("main",ModInitializer.class).stream().filter(Harmony.class::isInstance).map(Harmony.class::cast).findFirst().orElseThrow();
+        note("worldReady="+(member("world")!=null)+" mod="+mod);
+        p=ctx.method_51891(); p.method_7336(class_1934.field_9220);
+        p.method_5875(true);p.method_5808(40.5,82.0,40.5,0,0);
+        src=p.method_5671().method_9206(2).method_36321(this);
+        command("h380 demo a");t=(Service)member("train");u=(Service)member("mate");initial=t.nose();
+        note("start="+initial+" player="+p.method_23317()+","+p.method_23318()+","+p.method_23321()+" route="+t.line);
+        ctx.method_36003(1,this::step);
+    }
+    void step(){
+        int k=(int)ctx.method_36045();
+        if(t0<0){
+            if(k==1||k%50==0)status();
+            if(t.nose()>initial+18&&t.state()==Service.State.RUNNING){t0=k;note("EMPTY MOVED");status();}
+        }
+        if(t0>0){
+            int d=k-t0;
+            if(d==0){
+                stone=ahead(t,12,0,2); tree=ahead(t,13,-1,1);
+                place(stone,"stone");place(tree,"oak_log");
+            }
+            if(d==1||d==3){note("natural after="+read(stone)+","+read(tree));status();}
+            if(d==4){corner=ahead(t,18,4,2);place(corner,"chest");}
+            if(d==5||d==8||d==14)status();
+            if(d==14)place(corner,"air");
+            if(d==15||d==16||d==22||d==44||d==45||d==50||d==60)status();
+            if(d==62){rival=ahead(u,18,0,1);place(rival,"chest");}
+            if(d==63||d==70||d==71)status();
+            if(d==70)place(rival,"air");
+            if(d==108){status();note("DONE");ctx.method_36036();return;}
+        }
+        ctx.method_36003(1,this::step);
+    }
+}

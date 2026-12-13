@@ -56,7 +56,7 @@ public final class Corridor {
             if(chunks.ready(x(id),z(id)))it.remove();
         }
         double leadSeconds=Math.max(1.35,observedTicks*.0575);
-        int horizon=(int)Math.clamp(64+service.pilot().v()*leadSeconds,64,384);
+        int horizon=(int)Math.clamp(64+(service.motion()==null?service.pilot().v():service.motion().kmh()/3.6)*leadSeconds,64,384);
         desired.clear();
         Pose current=service.seatPose(highEnd,s),next=service.nextSeat(highEnd);
         long start=key(coord(current.x()),coord(current.z()));
@@ -64,11 +64,11 @@ public final class Corridor {
         long crossing=add(next,start),prev=crossing;
         // Use a fixed route grid. Sliding the sample phase each tick causes ticket churn on diagonals.
         double sample=(dir>0?Math.ceil((s+6)/4):Math.floor((s-6)/4))*4;
-        while(Math.abs(sample-s)<=horizon && sample>=8.35 && sample<=r.length()-8.35
+        while(Math.abs(sample-s)<=horizon && (service.motion()!=null || sample>=8.35 && sample<=r.length()-8.35)
                 && desired.size()<MAX_ACTIVE){
             // The window seat can be across a chunk boundary from the centre line.
             // Project the same offset as Seat.moveTo along the full reservation.
-            prev=add(r.shuttle?service.seatPose(highEnd,Math.clamp(sample,12.75,r.length()-12.75)):r.at(sample),prev);
+            prev=add(service.motion()!=null?service.seatPose(highEnd,sample):r.shuttle?service.seatPose(highEnd,Math.clamp(sample,12.75,r.length()-12.75)):r.at(sample),prev);
             sample+=4*dir;
         }
         releaseOld();

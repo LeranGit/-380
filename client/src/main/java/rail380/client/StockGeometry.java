@@ -3,6 +3,7 @@ package rail380.client;
 import java.util.ArrayList;
 import java.util.List;
 import rail380.app.Stations;
+import rail380.app.Seating;
 
 /**
  * Read-only vehicle geometry, also used on a dedicated server. The model readers
@@ -61,11 +62,9 @@ public final class StockGeometry {
         fittings(b,head?Cabin.HEAD:Cabin.COACH);
         for(var p:parts){
             b.add(p.x0(),p.y0(),p.z0(),p.x1(),p.y1(),p.z1());
-            // The model's cushion is the hinge datum used by Tray.draw.
-            if(p.y0()==1.453&&p.y1()==1.606){
-                double x=(p.x0()+p.x1())*.5,z=(p.z0()+p.z1())*.5;
-                if(!Tray.own(head,x,z))table(b,x,z,0);
-            }
+            // The backs of the very first row have no rider behind them.
+            if(p.y0()==1.453&&p.y1()==1.606&&p.z0()< -8)
+                table(b,(p.x0()+p.x1())*.5,(p.z0()+p.z1())*.5-.424+Tray.REAR,0);
         }
         // The glazing is a translucent plane in the renderer, not a kit box.
         for(int side=-1;side<=1;side+=2){
@@ -86,12 +85,23 @@ public final class StockGeometry {
             b.add(x-.002,y-.002,z-.002,X+.002,Y+.002,Z+.002);
         }
     }
-    public static void personalTable(Boxes b,int car,int step){
-        boolean head=car==0||car==7;
-        table(b.facing(car<4?-1:1),head?-.7125:-.802,head?.712:1.445,step);
+    /** Query only the relevant rows. Moving the selected panel must also
+     * remove its closed collision, without rebuilding all car templates. */
+    public static void tables(Boxes boxes,int car,int selected,int step,double low,double high){
+        int coach=8-car,sign=car<4?-1:1;
+        if(sign<0){double t=low;low=-high;high=-t;}
+        if(high< -8.1 || low>8.4)return;
+        Boxes b=boxes.facing(sign);
+        int active=selected!=0?selected:coach==1||coach==8?34:44;
+        for(int row=0;row<Seating.rows(coach);row++){
+            double z=Tray.hinge(coach,row*5+1);
+            if(z+.1<low||z-.27>high)continue;
+            for(int code=row*5+1;code<=row*5+5;code++)if(Seating.valid(coach,code))
+                table(b,Seating.x(coach,code),z,code==active?step:0);
+        }
     }
-    private static void table(Boxes b,double x,double cushion,int step){
-        double z=cushion-.424+Tray.REAR,y=Tray.HEIGHT;
+    private static void table(Boxes b,double x,double z,int step){
+        double y=Tray.HEIGHT;
         double t=Math.clamp((step-3)/9.,0,1);
         double angle=Math.toRadians(6+84*t*t*(3-2*t));
         double dz=Tray.DEPTH*Math.sin(angle),dy=Tray.DEPTH*Math.cos(angle);

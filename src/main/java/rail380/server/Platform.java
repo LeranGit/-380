@@ -3,6 +3,9 @@ package rail380.server;
 import java.util.*;
 import net.minecraft.*;
 import rail380.app.Stations;
+import rail380.app.Circuit;
+import rail380.app.Passenger;
+import rail380.app.LocalStation;
 import rail380.app.LiftMotion;
 import rail380.geometry.Route;
 import rail380.geometry.Route.Pose;
@@ -11,6 +14,18 @@ import rail380.geometry.Route.Pose;
 public final class Platform {
     private static final Platform client=new Platform(),server=new Platform();
     private Route route;
+    private RingDeck ring;
+    public static void syncFleet(boolean local,Circuit circuit,java.util.function.IntBinaryOperator dwell){
+        var p=local?client:server;
+        if(p.ring==null||p.ring.circuit!=circuit){
+            sync(local,circuit.axis,circuit.parallel,true,0,false);
+            p.deck=new Deck(circuit.axis,true);
+            p.spans=new StationCollision.Spans[]{new StationCollision.Spans(circuit.axis,true),new StationCollision.Spans(circuit.parallel,true)};
+            p.ring=new RingDeck(circuit);
+        }
+        for(int s=0;s<Circuit.STOPS;s++)for(int lane=0;lane<2;lane++)
+            p.ring.doors[2*s+lane]=dwell.applyAsInt(s,lane);
+    }
     private Bay[] bays;
     private Deck deck;
     private StationCollision.Spans[] spans;
@@ -25,6 +40,7 @@ public final class Platform {
     }
     public static void sync(boolean local,Route r,Route mate,boolean reverse,int dwell,boolean leg2){
         Platform p=local?client:server;
+        p.ring=null;
         if(r!=p.route){
             p.route=r;p.bays=null;p.deck=null;p.spans=null;
             if(!local)Arrays.fill(lifts,null);
@@ -54,15 +70,18 @@ public final class Platform {
         p.open=board?p.active:-1;
         p.other=board?p.opposite:-1;
     }
-    private boolean opened(Bay bay){return bay.index>=0&&(bay.end==open||bay.end==other);}
+    private boolean opened(Bay bay){
+        return bay.index>=0&&(ring!=null?Stations.boarding(ring.main(bay.end)):bay.end==open||bay.end==other);
+    }
     public static List<class_265> shapes(boolean local,class_238 swept,List<class_265> base){
         var layer=local?client:server;
         List<class_265> found=base;
+        if(layer.ring!=null)found=layer.ring.collect(swept,base,found);
         if(layer.deck!=null)found=layer.deck.collect(swept,base,found);
         if(layer.spans!=null)for(var spans:layer.spans)found=spans.collect(swept,base,found);
         if(layer.bays!=null)for(var bay:layer.bays)if(swept.method_994(bay.bounds)){
             found=bay.collect(swept,base,found);
-            double slide=bay.end==layer.active||bay.end==layer.opposite?layer.slide:0;
+            double slide=layer.ring!=null?Stations.opening(layer.ring.main(bay.end)):bay.end==layer.active||bay.end==layer.opposite?layer.slide:0;
             found=bay.moving(local,slide,swept,base,found);
         }
         return TrainCollision.shapes(local,swept,found);
@@ -144,7 +163,8 @@ public final class Platform {
      * an entire interval, so collision is independent of chunk and train range.
      * Dimensions match RailScene.Section, art/track.py and Terminal.tracks. */
     private static final class Deck extends Pieces{
-        Deck(Route r){
+        Deck(Route r){this(r,false);}
+        Deck(Route r,boolean loop){
             super(r.at(0));
             double end=r.length(),mid=end*.5;
             for(int station=0;station<3;station++){
@@ -160,8 +180,12 @@ public final class Platform {
                     double rail=lane+side*.754;
                     add(rail-.0365,-.315,0,rail+.0365,0,end);
                 }
-                span(lane,204,mid-102);
-                span(lane,mid+102,end-204);
+                if(loop){
+                    for(int i=1;i<Circuit.STOPS;i++)span(lane,Circuit.center(i-1)+102,Circuit.center(i)-102);
+                }else{
+                    span(lane,204,mid-102);
+                    span(lane,mid+102,end-204);
+                }
             }
         }
         private void span(double lane,double from,double to){
@@ -246,7 +270,11 @@ public final class Platform {
         }
     }
     static int entrance(class_3222 rider){
-        if(server.bays==null || server.open<0 || rider.method_5854()!=null || rider.method_7325())return 0;
+        if(server.bays==null || server.open<0&&server.ring==null || rider.method_5854()!=null || rider.method_7325())return 0;
+        if(server.ring!=null){
+            int st=server.ring.closest(rider);
+            if(!Circuit.main(st))return server.ring.branch(st).entrance(rider,server.ring.doors);
+        }
         for(Bay bay:server.bays)if(server.opened(bay)){
             double x=rider.method_23317()-bay.p.x(),z=rider.method_23321()-bay.p.z();
             double offset=bay.c*x+bay.s*z, pos=-bay.s*x+bay.c*z;
@@ -261,6 +289,10 @@ public final class Platform {
         var touch=new class_238(feet.field_1323,feet.field_1322-.10,feet.field_1321,
                 feet.field_1320,feet.field_1322+.10,feet.field_1324);
         if(TrainCollision.supports(false,touch))return true;
+        if(server.ring!=null){
+            List<class_265> empty=List.of();
+            if(!server.ring.collect(touch,empty,empty).isEmpty())return true;
+        }
         if(server.deck!=null&&server.deck.supports(touch))return true;
         if(server.spans!=null)for(var spans:server.spans)
             if(spans.supports(touch))return true;
@@ -291,6 +323,15 @@ public final class Platform {
     static boolean terminal(class_3222 player,class_3218 world,boolean outside,int back){
         if(server.bays==null || player.method_5854()!=null)return false;
         Route r=server.route;
+        if(server.ring!=null){
+            int st=back>=0&&back<Circuit.STOPS?back:server.ring.closest(player);
+            if(!Circuit.main(st)){
+                var local=server.ring.branch(st);
+                var mark=local.layout.anchor(outside?LocalStation.Spot.FORECOURT:LocalStation.Spot.ENTRY);
+                return local.land(player,world,mark.x(),mark.z(),back>=0?Double.POSITIVE_INFINITY:264);
+            }
+            back=back<0?-1:st/Circuit.MID;
+        }
         boolean restore=r.shuttle&&back>=0&&back<=2;
         Bay center=server.bays[r.shuttle?48+(restore?back:Stations.nearest(r,player.method_23317(),player.method_23321())):16];
         double dx=outside?167:76,z0=outside?6:0;
@@ -309,6 +350,15 @@ public final class Platform {
     }
     static boolean visit(class_3222 player,class_3218 world,int station,int lane,int index){
         if(server.bays==null)return false;
+        if(server.ring!=null){
+            if(station<0||station>=Circuit.STOPS||lane<0||lane>1||index<0||index>=8)return false;
+            if(!Circuit.main(station)){
+                var local=server.ring.branch(station);
+                double z=((index-3.5)*Stations.PITCH+(index==7?-5:5))*(lane==0?1:-1);
+                return local.land(player,world,lane==0?3.32:-18.32,z,58);
+            }
+            station/=Circuit.MID;
+        }
         Bay bay=server.bays[index+key(station,lane)*8];
         Pose p=bay.p;
         double lateral=lane==1?2.79:4.55;
@@ -321,5 +371,139 @@ public final class Platform {
         player.field_6017=0;
         player.method_14251(world,x,y,z,(float)p.yaw()+(index==7?157:23),1);
         return true;
+    }
+
+    static boolean localEntry(class_3222 p,class_3218 world,int st){
+        if(server.ring==null||Circuit.main(st))return false;
+        var b=server.ring.branch(st);
+        return b.land(p,world,b.layout.anchor(LocalStation.Spot.SECURITY).x()+2,0,140);
+    }
+    private static final class Local extends Pieces {
+        final LocalStation.Layout layout;
+        final class_238 bounds;
+        final Pieces[] gates=new Pieces[2];
+        final int[] prior={-1,-1};
+        Local(Circuit route,int st){
+            super(route.site(st));layout=route.layout(st);
+            bounds=box(-30,-81,-113,70,28,113);
+            for(var part:layout.boxes())if(part.solid())add(part.x0(),part.y0(),part.z0(),part.x1(),part.y1(),part.z1());
+            for(var gap:layout.screenGaps()){
+                double x=gap.platform()==0?1.43:-16.43;
+                add(x-.05,1.11,gap.z()-.81,x+.05,3.34,gap.z()+.81);
+            }
+            grid=new Grid(bounds,blocks);
+        }
+        List<class_265> gates(int[] doors,class_238 q,List<class_265> base,List<class_265> found){
+            for(int side=0;side<2;side++){
+                int time=doors[2*layout.index()+side];
+                double slide=Stations.opening(time);
+                int stamp=(int)Math.round(100000*slide);
+                if(prior[side]!=stamp){
+                    prior[side]=stamp;
+                    Pieces panels=gates[side]=new Pieces(p);
+                    for(var g:layout.screenGaps())if(g.platform()==side){
+                        for(int d:new int[]{-1,1}){
+                            double w=g.width()*.25,z=g.z()+d*w*(1+2*slide);
+                            panels.add(g.x()-.06,1.11,z-w,g.x()+.06,3.50,z+w);
+                        }
+                    }
+                }
+                found=gates[side].collect(q,base,found);
+            }
+            return found;
+        }
+        int entrance(class_3222 player,int[] doors){
+            var here=Passenger.local(p,player.method_23317(),player.method_23318(),player.method_23321());
+            if(Math.abs(here.y()-1.11)>.18)return 0;
+            for(var g:layout.screenGaps()){
+                if(!Stations.boarding(doors[2*layout.index()+g.platform()]))continue;
+                double x=g.platform()==0?here.x():-15-here.x();
+                if(x>1.70&&x<1.94&&Math.abs(here.z()-g.z())<.52)return g.platform()==0?8-g.car():1+g.car();
+            }
+            return 0;
+        }
+        boolean land(class_3222 player,class_3218 world,double u,double v,double max){
+            double x=p.x()+c*u-s*v,y=p.y()+1.112,z=p.z()+s*u+c*v;
+            if(Math.hypot(player.method_23317()-x,player.method_23321()-z)>max)return false;
+            int X=(int)Math.floor(x),Y=(int)Math.floor(y),Z=(int)Math.floor(z);
+            if(!Double.isInfinite(max)&&!world.method_37116(class_1923.method_8331(X>>4,Z>>4)))return false;
+            for(int j=0;j<3;j++)if(!world.method_8320(new class_2338(X,Y+j,Z)).method_26215())return false;
+            var body=new class_238(x-.299,y+.02,z-.299,x+.299,y+1.80,z+.299);
+            if(supports(body))return false;
+            player.field_6017=0;
+            player.method_14251(world,x,y,z,(float)p.yaw()+(u<0?-90:90),0);return true;
+        }
+    }
+
+    /** Only instantiate touched station grids and a small moving cache of
+     * curved slabs. Contact positions and the render mesh share chainage. */
+    private static final class RingDeck {
+        final Circuit circuit;
+        final int[] doors=new int[2*Circuit.STOPS];
+        final Local[] stations=new Local[Circuit.STOPS];
+        final Curve[] curves=new Curve[16];
+        RingDeck(Circuit c){circuit=c;}
+        int main(int key){return doors[2*(key%3)*Circuit.MID+key/3];}
+        int closest(class_3222 p){return circuit.nearest(p.method_23317(),p.method_23321());}
+        Local branch(int st){
+            if(stations[st]==null)stations[st]=new Local(circuit,st);
+            return stations[st];
+        }
+        Curve curve(Circuit.Span span){
+            int slot=span.index()%curves.length;
+            if(curves[slot]==null||curves[slot].tag!=span.index())curves[slot]=new Curve(circuit,span);
+            return curves[slot];
+        }
+        List<class_265> collect(class_238 q,List<class_265> base,List<class_265> found){
+            double x=(q.field_1323+q.field_1320)*.5,z=(q.field_1321+q.field_1324)*.5;
+            int i=circuit.nearest(x,z);
+            double da=circuit.path.along(x,z),du=circuit.path.across(x,z);
+            if(!Circuit.main(i)&&du>-32&&du<72&&Math.abs(da-Circuit.center(i))<116){
+                var l=branch(i);
+                if(l.bounds.method_994(q)){
+                    found=l.collect(q,base,found);
+                    found=l.gates(doors,q,base,found);
+                }
+            }
+            if(da>24&&da<Circuit.L-24)return found;
+            double radius=20+Math.min(400,.5*Math.max(q.field_1320-q.field_1323,q.field_1324-q.field_1321));
+            var spans=new ArrayList<Circuit.Span>(2);
+            circuit.nearby(x,z,radius,spans::add);
+            for(var span:spans){
+                var b=curve(span);
+                if(b.bounds.method_994(q))found=b.collect(q,base,found);
+            }
+            return found;
+        }
+    }
+    private static final class Curve extends Pieces {
+        final class_238 bounds;
+        final int tag;
+        Curve(Circuit route,Circuit.Span span){
+            super(span.pos());tag=span.index();
+            bounds=box(-4,-81,-19,4,8,19);
+            add(-1.88,-2.08,-1.43,1.88,-1.22,1.43);
+            add(-1.19,-80,-1.10,1.19,-2.08,1.10);
+            add(-2.449,-.70,-.156,-2.158,6.82,.156);
+            add(-2.31,6.18,-.09,.39,6.34,.09);
+            add(-.07,5.61,-.08,.07,6.19,.08);
+            for(double g=span.a();g<span.b();g+=.5){
+                Pieces t=new Pieces(route.path.at(g+.25));
+                double a=.251;
+                for(int d:new int[]{-1,1}){
+                    double rail=.754*d,wall=d*2.564;
+                    t.add(rail-.0365,-.315,-a,rail+.0365,0,a);
+                    t.add(wall-.095,-.70,-a,wall+.095,.53,a);
+                    double foot=d*2.07;
+                    t.add(foot-.356,-.70,-a,foot+.356,-.524,a);
+                }
+                t.add(-2.70,-1.35,-a,2.70,-.70,a);
+                t.add(-1.54,-.725,-a,1.54,-.55,a);
+                t.add(-1.25,-.55,-a,1.25,-.315,a);
+                t.add(-.018,5.582,-a,.018,5.621,a);
+                blocks.addAll(t.blocks);
+            }
+            grid=new Grid(bounds,blocks);
+        }
     }
 }

@@ -104,11 +104,13 @@ final class StationCollision {
         private static final int STEP=32;
         private final Route route;
         private final int count;
+        private final boolean loop;
         private final Pieces[] cache=new Pieces[32];
         private final int[] tags=new int[32];
         private final class_238 bounds;
-        Spans(Route route){
-            super(route.at(0));this.route=route;
+        Spans(Route route){this(route,false);}
+        Spans(Route route,boolean loop){
+            super(route.at(0));this.route=route;this.loop=loop;
             count=(int)Math.ceil(route.length()/STEP);
             bounds=box(-2.54,-80,-2,1.89,6.83,route.length()+2);
             add(-.018,5.582,0,.018,5.621,route.length());
@@ -119,7 +121,7 @@ final class StationCollision {
             if(tags[slot]==index)return cache[slot];
             double begin=STEP*index,mid=(begin+Math.min(route.length(),begin+STEP))*.5;
             Pieces p=new Pieces(route.at(mid));
-            if(mid>204 && mid<route.length()-204 && Math.abs(mid-route.length()*.5)>102){
+            if(loop?!rail380.app.Circuit.yard(mid):mid>204 && mid<route.length()-204 && Math.abs(mid-route.length()*.5)>102){
                 p.add(-1.88,-2.08,-1.43,1.88,-1.22,1.43);
                 p.add(-1.19,-80,-1.1,1.19,-2.08,1.1);
             }

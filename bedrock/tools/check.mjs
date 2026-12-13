@@ -314,7 +314,7 @@ assert(Math.abs(rider.offset-sitting(4)-.5)<1e-8);assert.equal(run.dwell,held);
 user.input.y=0;press();advance(1);cmd('go');
 assert.equal(rider.offset,sitting(4));
 console.log('Bedrock mirrored 04–05 vestibule, held doorway, turn, two independent doors, seat and audio PASS');
-until(()=>run.tick===95);assert.deepEqual(user.sounds.filter(s=>s.startsWith('h380.motor')),['h380.motor_c_in_00','h380.motor_c_in_01']);
+until(()=>run.tick===95);assert.deepEqual(user.sounds.filter(s=>s.startsWith('h380.motor')),['h380.motor_c_in_00','h380.motor_c_in_00']);
 const announcements=()=>user.sounds.filter(s=>s.startsWith('h380.pa_'));
 assert.deepEqual(announcements(),['h380.pa_sc']);
 const panelA=firstDoor.props['h380:panel'];
@@ -484,7 +484,7 @@ console.log('Bedrock interruption, refunded ticket, failed landing, one-time ret
 }
 
 // Isolate the mixer from boarding and exercise both cabins and the platform.
-// The outside listener follows a moving carriage to check all 26 exterior cues.
+// The outside listener follows a moving carriage to check the speed bands and old, slower timetable.
 for(const model of 'abcd')for(const rev of [false,true]){
     persist=undefined;
     users=['cab0','cab1','platform','distant'].map(id=>{
@@ -516,14 +516,21 @@ for(const model of 'abcd')for(const rev of [false,true]){
         line.tick++;test.traction();
         assert(users.every(p=>!p.sounds.length));
     };
-    for(let n=0;n<26;n++){
-        const num=String(n).padStart(2,'0');
-        checkCue(80*n,'motor_'+model+'_in_'+num,'motor_'+model+'_out_'+num);
+    let steady=0;
+    for(let n=0;n<=50;n++){
+        const speed=sample('shuttle',rev,80*n).kmh;
+        if(speed>=200){
+            checkCue(80*n,'rolling_in_'+n%3,'rolling_out_'+n%3);
+            steady++;
+        }else{
+            const num=String(Math.min(5,Math.floor(speed/35))).padStart(2,'0');
+            checkCue(80*n,'motor_'+model+'_in_'+num,'motor_'+model+'_out_'+num);
+        }
         assert(left.gain===right.gain&&left.gain>=.8&&left.gain<=.9);
     }
-    for(let n=0;n<4;n++)checkCue((26+n)*80,'rolling_in_'+n%3,'rolling_out_'+n%3);
+    assert(steady>=4,'never reached cruising phase');
     const full=left.gain,approach=Math.floor((duration('shuttle',rev)-240)/80);
-    checkCue(approach*80,'rolling_in_'+(approach-26)%3,'rolling_out_'+(approach-26)%3);
+    checkCue(approach*80,'rolling_in_'+approach%3,'rolling_out_'+approach%3);
     assert(left.gain<full*.5);
 }
-console.log('Bedrock A/B/C/D both directions, 208 startup mixes, 6 rolling cues, braking, distance and deduplication PASS');
+console.log('Bedrock A/B/C/D both directions, synthetic velocity bands, rolling cues, braking, distance and deduplication PASS');
