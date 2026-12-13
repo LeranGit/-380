@@ -5,6 +5,7 @@ from pathlib import Path
 
 # Curved end fairings are baked separately from the interior.
 from nose import CAB, TABLE
+from upholstery import seat_colors
 STRIPE = dict(A='1e5aa6',B='214f9a',C='224e99',D='184e86')
 WHITE, ICE, PEARL, SKY = 'e9eff1','d3dee4','fbfdfd','bccdd6'
 RIM, INK, CARBON, STEEL = '283e51','102432','354450','6a8393'
@@ -63,56 +64,59 @@ def vestibule(m,sign,waist):
     for h in (1.26,2.51):
         s(1.496,h,10.39,1.54,h+.052,10.47,STEEL)
     # Passenger information display, end partition, lintel and door handles.
-    s(.50,1.109,9.945,1.53,3.351,10.009,'c3d0d7')
-    s(.46,1.11,9.91,.506,3.203,10.05,STEEL)
-    b(.52,3.084,9.92,3.355,10.03,ICE)
-    b(.677,2.926,9.844,3.187,9.92,INK)
-    s(1.655,2.81,9.33,1.699,3.023,10.16,INK)
+    s(.50,1.109,8.345,1.53,3.351,8.409,'c3d0d7')
+    s(.46,1.11,8.31,.506,3.203,8.45,STEEL)
+    b(.52,3.084,8.32,3.355,8.43,ICE)
+    b(.677,2.926,8.244,3.187,8.32,INK)
+    s(1.655,2.81,9.33,1.699,3.023,10.149,INK)
     s(1.675,2.86,9.40,1.7,2.945,10.06,GOLD)
 
 
-def saloon(m,head,windows):
+def saloon(m,head,windows,kind):
+    pad,lower,shoulder,crown=seat_colors(kind,head)
     # Identical row pitch within a car. Offset the aisle to fit three seats on one side.
     rows=9 if head else 16
-    limit=2.73 if head else 9.84
-    pitch=(limit+9.86)/rows
+    limit=2.73 if head else 8.24
+    pitch=(limit+8.26)/rows
     groups=[(-1.47,-.46,2),(.46,1.47,2)] if head else [(-1.48,-.576,2),(.183,1.48,3)]
     for i in range(rows):
-        z=-9.86+i*pitch
+        z=-8.26+i*pitch
         for left,right,n in groups:
             width=(right-left)/n
-            m.box(left+.07,1.105,z+.21,right-.07,1.486,z+.61,MOTOR)
-            m.box(left,1.463,z+.095,right,1.605,z+.704,'446e91' if not head else 'a43b47')
-
+            # Each seat is an individual cushion. A recessed underframe runs under a pair or triple.
+            m.box(left+.124,1.105,z+.218,right-.124,1.478,z+.515,'565759')
             for j in range(n):
                 x=left+width*j
-                m.box(x+.012,1.56,z+.128,x+width-.012,2.158,z+.264,'1c345c' if not head else '6e2536')
-                m.box(x+.043,1.722,z+.102,x+width-.043,1.984,z+.129,'50718b' if not head else '9d5359')
-                m.box(x+.174,1.924,z+.088,x+width-.174,1.963,z+.104,'b0c4ca')
-                m.box(x+.059,1.616,z+.087,x+width-.059,1.674,z+.13,'243c50')
-                m.box(x+.017,1.595,z+.244,x+width-.017,2.122,z+.321,'274578' if not head else '932d41')
-                m.box(x+.046,2.047,z+.156,x+width-.046,2.242,z+.351,'e1edec')
+                m.box(x+.005,1.453,z+.119,x+width-.005,1.606,z+.729,pad)
+                m.box(x+.014,1.554,z+.114,x+width-.014,2.076,z+.298,lower)
+                m.box(x+.019,2.074,z+.080,x+width-.019,2.294,z+.255,shoulder)
+                m.box(x+.043,2.291,z+.098,x+width-.043,2.323,z+.24,crown)
             for j in range(n+1):
                 x=left+width*j
-                m.box(x-.021,1.55,z+.235,x+.021,1.776,z+.726,'637686')
+                m.box(x-.017,1.521,z+.202,x+.017,1.77,z+.319,'686a70')
+                m.box(x-.022,1.713,z+.275,x+.022,1.773,z+.708,'a5a6a3')
+            # Short grab handle on the aisle side of the backrest.
+            edge=right-.070 if left<0 else left+.070
+            m.box(edge-.017,2.295,z+.128,edge+.017,2.354,z+.176,'494943')
+            m.box(edge-.023,2.343,z+.119,edge+.023,2.369,z+.202,'93918a')
     # Recessed overhead racks with a retaining strip, reading lights and a few suitcases.
-    m.pair(.91,2.89,-9.90,1.555,2.96,limit,ICE)
-    m.pair(.88,2.875,-9.89,.929,2.997,limit-.01,STEEL)
-    m.pair(.956,2.859,-9.73,1.043,2.89,limit-.08,'fff3ca')
-    m.pair(.655,3.406,-9.827,.857,3.475,limit,'fff5d4')
-    m.pair(.791,3.334,-9.83,1.33,3.415,limit-.005,'dedfd8')
-    m.pair(.891,3.274,-9.824,1.423,3.339,limit,'ced6d7')
-    m.axle(.34,3.442,-9.82,3.475,limit,'b0bdc6')
+    m.pair(.91,2.89,-8.3,1.555,2.96,limit,ICE)
+    m.pair(.88,2.875,-8.29,.929,2.997,limit-.01,STEEL)
+    m.pair(.956,2.859,-8.13,1.043,2.89,limit-.08,'fff3ca')
+    m.pair(.655,3.406,-8.227,.857,3.475,limit,'fff5d4')
+    m.pair(.791,3.334,-8.23,1.33,3.415,limit-.005,'dedfd8')
+    m.pair(.891,3.274,-8.224,1.423,3.339,limit,'ced6d7')
+    m.axle(.34,3.442,-8.22,3.475,limit,'b0bdc6')
     for i in range(1,rows,3):
-        z=-9.88+i*pitch
+        z=-8.28+i*pitch
         m.pair(.952,2.96,z,1.54,3.424,z+.036,ALLOY)
         x=1.03 if i%2 else -1.442
         m.box(x,2.96,z+.21,x+.397,3.209,z+.901,['417582','975237','3e5165'][i//3%3])
         m.box(x+.142,3.209,z+.45,x+.239,3.25,z+.648,CARBON)
     # Floor runner and inset vestibule ends.
-    m.box(-.408 if head else -.56,1.11,-9.832,.408 if head else .171,1.118,limit,'4a6778')
+    m.box(-.408 if head else -.56,1.11,-8.232,.408 if head else .171,1.118,limit,'777879')
     for i in range(1,rows):
-        z=-9.8+pitch*i
+        z=-8.45+(windows+8.45)*i/rows
         m.pair(1.484,1.944,z-.028,1.543,2.875,z+.028,'a3bccb')
     if head:
         m.axle(.54,2.832,2.809,3.068,2.875,INK)
@@ -123,7 +127,7 @@ def saloon(m,head,windows):
 def coach(m,kind,head,panto):
     waist=STRIPE[kind]
     end=3 if head else 12.55
-    windows=2.80 if head else 10.24
+    windows=2.80 if head else 8.45
     m.axle(1.57,.84,-12.54,1.07,end-.01,ALLOY)
     m.axle(1.54,1.07,-12.33,1.11,end-.03,'748697')
     m.axle(1.49,.37,-6.20,.84,5.76 if not head else 3.,'687d8b')
@@ -136,18 +140,21 @@ def coach(m,kind,head,panto):
     for low,high,a,w,col in [(.89,1.2,1.52,1.64,ICE),(1.20,1.54,1.54,1.67,WHITE),
                             (1.54,1.71,1.54,1.675,waist),(1.71,1.82,1.54,1.67,WHITE)]:
         m.pair(a,low,-10.16,w,high,end if head else 10.16,col)
-    m.pair(1.54,1.82,-10.24,1.69,1.962,windows,RIM)
-    m.pair(1.54,2.864,-10.24,1.69,3.055,windows,RIM)
+    m.pair(1.54,1.82,-8.45,1.69,1.962,windows,RIM)
+    m.pair(1.54,2.864,-8.45,1.69,3.055,windows,RIM)
     m.pair(1.54,3.055,-10.16,1.66,3.316,end if head else 10.16,WHITE)
     m.pair(1.43,3.316,-12.55,1.57,3.505,end,WHITE)
     m.axle(1.43,3.475,-12.55,3.64,end,PEARL)
     m.axle(1.18,3.64,-12.49,3.711,end,ICE)
+    # Closed exterior panels behind the new service compartments.
+    for z,Z in ([(-10.16,-8.45)] if head else [(-10.16,-8.45),(8.45,10.16)]):
+        m.pair(1.535,1.817,z,1.663,3.058,Z,WHITE)
     n=9 if head else 16
-    dz=(windows+10.24)/n
+    dz=(windows+8.45)/n
     for i in range(n+1):
-        z=-10.24+i*dz
+        z=-8.45+i*dz
         m.pair(1.54,1.962,z-.102,1.69,2.864,z+.102,RIM)
-    saloon(m,head,windows)
+    saloon(m,head,windows,kind)
     vestibule(m,-1,waist)
     if not head:
         vestibule(m,1,waist)

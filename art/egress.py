@@ -38,6 +38,8 @@ def passage(t):
                 b(x,L+.25,q-.02,x+.035,-.966,q+.02,AL,False,71)
     for z in range(-20,24,5):
         b(47.52,-.949,z,52.48,-.84,z+.23,'fff9dd',False,90)
+    from posters import mount
+    mount(t,L)
     # Guide line runs just beside the walking axis, leaving the gate sill clear.
     for x,X,z in [(-21,49.48,-19.38),(49.48,74.32,20.62),(77.67,100.95,20.62),(104.37,116,20.62)]:
         b(x,L,z-.12,X,L+.014,z+.12,'e2a539',False,114)

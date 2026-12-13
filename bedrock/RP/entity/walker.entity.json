@@ -1,0 +1,1 @@
+{"format_version":"1.10.0","minecraft:client_entity":{"description":{"identifier":"h380:walker","materials":{"default":"entity_alphatest"},"textures":{"default":"textures/entity/carriage"},"geometry":{"default":"geometry.h380.walker"},"render_controllers":["controller.render.h380"]}}}

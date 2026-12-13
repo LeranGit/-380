@@ -1,0 +1,1325 @@
+{
+  "format_version": "1.14.0",
+  "sound_definitions": {
+    "h380.motor_a_in_00": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_00"
+      ]
+    },
+    "h380.motor_a_in_01": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_01"
+      ]
+    },
+    "h380.motor_a_in_02": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_02"
+      ]
+    },
+    "h380.motor_a_in_03": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_03"
+      ]
+    },
+    "h380.motor_a_in_04": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_04"
+      ]
+    },
+    "h380.motor_a_in_05": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_05"
+      ]
+    },
+    "h380.motor_a_in_06": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_06"
+      ]
+    },
+    "h380.motor_a_in_07": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_07"
+      ]
+    },
+    "h380.motor_a_in_08": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_08"
+      ]
+    },
+    "h380.motor_a_in_09": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_09"
+      ]
+    },
+    "h380.motor_a_in_10": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_10"
+      ]
+    },
+    "h380.motor_a_in_11": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_11"
+      ]
+    },
+    "h380.motor_a_in_12": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_12"
+      ]
+    },
+    "h380.motor_a_in_13": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_13"
+      ]
+    },
+    "h380.motor_a_in_14": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_14"
+      ]
+    },
+    "h380.motor_a_in_15": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_15"
+      ]
+    },
+    "h380.motor_a_in_16": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_16"
+      ]
+    },
+    "h380.motor_a_in_17": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_17"
+      ]
+    },
+    "h380.motor_a_in_18": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_18"
+      ]
+    },
+    "h380.motor_a_in_19": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_19"
+      ]
+    },
+    "h380.motor_a_in_20": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_20"
+      ]
+    },
+    "h380.motor_a_in_21": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_21"
+      ]
+    },
+    "h380.motor_a_in_22": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_22"
+      ]
+    },
+    "h380.motor_a_in_23": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_23"
+      ]
+    },
+    "h380.motor_a_in_24": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_24"
+      ]
+    },
+    "h380.motor_a_in_25": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_in_25"
+      ]
+    },
+    "h380.motor_a_out_00": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_00"
+      ]
+    },
+    "h380.motor_a_out_01": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_01"
+      ]
+    },
+    "h380.motor_a_out_02": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_02"
+      ]
+    },
+    "h380.motor_a_out_03": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_03"
+      ]
+    },
+    "h380.motor_a_out_04": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_04"
+      ]
+    },
+    "h380.motor_a_out_05": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_05"
+      ]
+    },
+    "h380.motor_a_out_06": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_06"
+      ]
+    },
+    "h380.motor_a_out_07": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_07"
+      ]
+    },
+    "h380.motor_a_out_08": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_08"
+      ]
+    },
+    "h380.motor_a_out_09": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_09"
+      ]
+    },
+    "h380.motor_a_out_10": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_10"
+      ]
+    },
+    "h380.motor_a_out_11": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_11"
+      ]
+    },
+    "h380.motor_a_out_12": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_12"
+      ]
+    },
+    "h380.motor_a_out_13": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_13"
+      ]
+    },
+    "h380.motor_a_out_14": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_14"
+      ]
+    },
+    "h380.motor_a_out_15": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_15"
+      ]
+    },
+    "h380.motor_a_out_16": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_16"
+      ]
+    },
+    "h380.motor_a_out_17": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_17"
+      ]
+    },
+    "h380.motor_a_out_18": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_18"
+      ]
+    },
+    "h380.motor_a_out_19": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_19"
+      ]
+    },
+    "h380.motor_a_out_20": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_20"
+      ]
+    },
+    "h380.motor_a_out_21": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_21"
+      ]
+    },
+    "h380.motor_a_out_22": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_22"
+      ]
+    },
+    "h380.motor_a_out_23": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_23"
+      ]
+    },
+    "h380.motor_a_out_24": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_24"
+      ]
+    },
+    "h380.motor_a_out_25": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_a_out_25"
+      ]
+    },
+    "h380.motor_b_in_00": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_00"
+      ]
+    },
+    "h380.motor_b_in_01": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_01"
+      ]
+    },
+    "h380.motor_b_in_02": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_02"
+      ]
+    },
+    "h380.motor_b_in_03": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_03"
+      ]
+    },
+    "h380.motor_b_in_04": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_04"
+      ]
+    },
+    "h380.motor_b_in_05": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_05"
+      ]
+    },
+    "h380.motor_b_in_06": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_06"
+      ]
+    },
+    "h380.motor_b_in_07": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_07"
+      ]
+    },
+    "h380.motor_b_in_08": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_08"
+      ]
+    },
+    "h380.motor_b_in_09": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_09"
+      ]
+    },
+    "h380.motor_b_in_10": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_10"
+      ]
+    },
+    "h380.motor_b_in_11": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_11"
+      ]
+    },
+    "h380.motor_b_in_12": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_12"
+      ]
+    },
+    "h380.motor_b_in_13": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_13"
+      ]
+    },
+    "h380.motor_b_in_14": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_14"
+      ]
+    },
+    "h380.motor_b_in_15": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_15"
+      ]
+    },
+    "h380.motor_b_in_16": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_16"
+      ]
+    },
+    "h380.motor_b_in_17": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_17"
+      ]
+    },
+    "h380.motor_b_in_18": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_18"
+      ]
+    },
+    "h380.motor_b_in_19": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_19"
+      ]
+    },
+    "h380.motor_b_in_20": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_20"
+      ]
+    },
+    "h380.motor_b_in_21": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_21"
+      ]
+    },
+    "h380.motor_b_in_22": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_22"
+      ]
+    },
+    "h380.motor_b_in_23": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_23"
+      ]
+    },
+    "h380.motor_b_in_24": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_24"
+      ]
+    },
+    "h380.motor_b_in_25": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_in_25"
+      ]
+    },
+    "h380.motor_b_out_00": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_00"
+      ]
+    },
+    "h380.motor_b_out_01": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_01"
+      ]
+    },
+    "h380.motor_b_out_02": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_02"
+      ]
+    },
+    "h380.motor_b_out_03": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_03"
+      ]
+    },
+    "h380.motor_b_out_04": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_04"
+      ]
+    },
+    "h380.motor_b_out_05": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_05"
+      ]
+    },
+    "h380.motor_b_out_06": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_06"
+      ]
+    },
+    "h380.motor_b_out_07": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_07"
+      ]
+    },
+    "h380.motor_b_out_08": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_08"
+      ]
+    },
+    "h380.motor_b_out_09": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_09"
+      ]
+    },
+    "h380.motor_b_out_10": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_10"
+      ]
+    },
+    "h380.motor_b_out_11": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_11"
+      ]
+    },
+    "h380.motor_b_out_12": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_12"
+      ]
+    },
+    "h380.motor_b_out_13": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_13"
+      ]
+    },
+    "h380.motor_b_out_14": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_14"
+      ]
+    },
+    "h380.motor_b_out_15": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_15"
+      ]
+    },
+    "h380.motor_b_out_16": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_16"
+      ]
+    },
+    "h380.motor_b_out_17": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_17"
+      ]
+    },
+    "h380.motor_b_out_18": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_18"
+      ]
+    },
+    "h380.motor_b_out_19": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_19"
+      ]
+    },
+    "h380.motor_b_out_20": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_20"
+      ]
+    },
+    "h380.motor_b_out_21": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_21"
+      ]
+    },
+    "h380.motor_b_out_22": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_22"
+      ]
+    },
+    "h380.motor_b_out_23": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_23"
+      ]
+    },
+    "h380.motor_b_out_24": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_24"
+      ]
+    },
+    "h380.motor_b_out_25": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_b_out_25"
+      ]
+    },
+    "h380.motor_c_in_00": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_00"
+      ]
+    },
+    "h380.motor_c_in_01": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_01"
+      ]
+    },
+    "h380.motor_c_in_02": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_02"
+      ]
+    },
+    "h380.motor_c_in_03": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_03"
+      ]
+    },
+    "h380.motor_c_in_04": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_04"
+      ]
+    },
+    "h380.motor_c_in_05": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_05"
+      ]
+    },
+    "h380.motor_c_in_06": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_06"
+      ]
+    },
+    "h380.motor_c_in_07": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_07"
+      ]
+    },
+    "h380.motor_c_in_08": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_08"
+      ]
+    },
+    "h380.motor_c_in_09": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_09"
+      ]
+    },
+    "h380.motor_c_in_10": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_10"
+      ]
+    },
+    "h380.motor_c_in_11": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_11"
+      ]
+    },
+    "h380.motor_c_in_12": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_12"
+      ]
+    },
+    "h380.motor_c_in_13": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_13"
+      ]
+    },
+    "h380.motor_c_in_14": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_14"
+      ]
+    },
+    "h380.motor_c_in_15": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_15"
+      ]
+    },
+    "h380.motor_c_in_16": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_16"
+      ]
+    },
+    "h380.motor_c_in_17": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_17"
+      ]
+    },
+    "h380.motor_c_in_18": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_18"
+      ]
+    },
+    "h380.motor_c_in_19": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_19"
+      ]
+    },
+    "h380.motor_c_in_20": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_20"
+      ]
+    },
+    "h380.motor_c_in_21": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_21"
+      ]
+    },
+    "h380.motor_c_in_22": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_22"
+      ]
+    },
+    "h380.motor_c_in_23": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_23"
+      ]
+    },
+    "h380.motor_c_in_24": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_24"
+      ]
+    },
+    "h380.motor_c_in_25": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_in_25"
+      ]
+    },
+    "h380.motor_c_out_00": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_00"
+      ]
+    },
+    "h380.motor_c_out_01": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_01"
+      ]
+    },
+    "h380.motor_c_out_02": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_02"
+      ]
+    },
+    "h380.motor_c_out_03": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_03"
+      ]
+    },
+    "h380.motor_c_out_04": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_04"
+      ]
+    },
+    "h380.motor_c_out_05": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_05"
+      ]
+    },
+    "h380.motor_c_out_06": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_06"
+      ]
+    },
+    "h380.motor_c_out_07": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_07"
+      ]
+    },
+    "h380.motor_c_out_08": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_08"
+      ]
+    },
+    "h380.motor_c_out_09": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_09"
+      ]
+    },
+    "h380.motor_c_out_10": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_10"
+      ]
+    },
+    "h380.motor_c_out_11": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_11"
+      ]
+    },
+    "h380.motor_c_out_12": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_12"
+      ]
+    },
+    "h380.motor_c_out_13": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_13"
+      ]
+    },
+    "h380.motor_c_out_14": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_14"
+      ]
+    },
+    "h380.motor_c_out_15": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_15"
+      ]
+    },
+    "h380.motor_c_out_16": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_16"
+      ]
+    },
+    "h380.motor_c_out_17": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_17"
+      ]
+    },
+    "h380.motor_c_out_18": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_18"
+      ]
+    },
+    "h380.motor_c_out_19": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_19"
+      ]
+    },
+    "h380.motor_c_out_20": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_20"
+      ]
+    },
+    "h380.motor_c_out_21": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_21"
+      ]
+    },
+    "h380.motor_c_out_22": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_22"
+      ]
+    },
+    "h380.motor_c_out_23": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_23"
+      ]
+    },
+    "h380.motor_c_out_24": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_24"
+      ]
+    },
+    "h380.motor_c_out_25": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_c_out_25"
+      ]
+    },
+    "h380.motor_d_in_00": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_00"
+      ]
+    },
+    "h380.motor_d_in_01": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_01"
+      ]
+    },
+    "h380.motor_d_in_02": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_02"
+      ]
+    },
+    "h380.motor_d_in_03": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_03"
+      ]
+    },
+    "h380.motor_d_in_04": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_04"
+      ]
+    },
+    "h380.motor_d_in_05": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_05"
+      ]
+    },
+    "h380.motor_d_in_06": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_06"
+      ]
+    },
+    "h380.motor_d_in_07": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_07"
+      ]
+    },
+    "h380.motor_d_in_08": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_08"
+      ]
+    },
+    "h380.motor_d_in_09": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_09"
+      ]
+    },
+    "h380.motor_d_in_10": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_10"
+      ]
+    },
+    "h380.motor_d_in_11": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_11"
+      ]
+    },
+    "h380.motor_d_in_12": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_12"
+      ]
+    },
+    "h380.motor_d_in_13": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_13"
+      ]
+    },
+    "h380.motor_d_in_14": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_14"
+      ]
+    },
+    "h380.motor_d_in_15": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_15"
+      ]
+    },
+    "h380.motor_d_in_16": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_16"
+      ]
+    },
+    "h380.motor_d_in_17": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_17"
+      ]
+    },
+    "h380.motor_d_in_18": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_18"
+      ]
+    },
+    "h380.motor_d_in_19": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_19"
+      ]
+    },
+    "h380.motor_d_in_20": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_20"
+      ]
+    },
+    "h380.motor_d_in_21": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_21"
+      ]
+    },
+    "h380.motor_d_in_22": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_22"
+      ]
+    },
+    "h380.motor_d_in_23": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_23"
+      ]
+    },
+    "h380.motor_d_in_24": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_24"
+      ]
+    },
+    "h380.motor_d_in_25": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_in_25"
+      ]
+    },
+    "h380.motor_d_out_00": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_00"
+      ]
+    },
+    "h380.motor_d_out_01": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_01"
+      ]
+    },
+    "h380.motor_d_out_02": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_02"
+      ]
+    },
+    "h380.motor_d_out_03": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_03"
+      ]
+    },
+    "h380.motor_d_out_04": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_04"
+      ]
+    },
+    "h380.motor_d_out_05": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_05"
+      ]
+    },
+    "h380.motor_d_out_06": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_06"
+      ]
+    },
+    "h380.motor_d_out_07": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_07"
+      ]
+    },
+    "h380.motor_d_out_08": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_08"
+      ]
+    },
+    "h380.motor_d_out_09": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_09"
+      ]
+    },
+    "h380.motor_d_out_10": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_10"
+      ]
+    },
+    "h380.motor_d_out_11": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_11"
+      ]
+    },
+    "h380.motor_d_out_12": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_12"
+      ]
+    },
+    "h380.motor_d_out_13": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_13"
+      ]
+    },
+    "h380.motor_d_out_14": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_14"
+      ]
+    },
+    "h380.motor_d_out_15": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_15"
+      ]
+    },
+    "h380.motor_d_out_16": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_16"
+      ]
+    },
+    "h380.motor_d_out_17": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_17"
+      ]
+    },
+    "h380.motor_d_out_18": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_18"
+      ]
+    },
+    "h380.motor_d_out_19": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_19"
+      ]
+    },
+    "h380.motor_d_out_20": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_20"
+      ]
+    },
+    "h380.motor_d_out_21": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_21"
+      ]
+    },
+    "h380.motor_d_out_22": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_22"
+      ]
+    },
+    "h380.motor_d_out_23": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_23"
+      ]
+    },
+    "h380.motor_d_out_24": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_24"
+      ]
+    },
+    "h380.motor_d_out_25": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/motor_d_out_25"
+      ]
+    },
+    "h380.rolling_in_0": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/rolling_in_0"
+      ]
+    },
+    "h380.rolling_in_1": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/rolling_in_1"
+      ]
+    },
+    "h380.rolling_in_2": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/rolling_in_2"
+      ]
+    },
+    "h380.rolling_out_0": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/rolling_out_0"
+      ]
+    },
+    "h380.rolling_out_1": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/rolling_out_1"
+      ]
+    },
+    "h380.rolling_out_2": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/rolling_out_2"
+      ]
+    },
+    "h380.door_open": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/door_open"
+      ]
+    },
+    "h380.door_close": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/door_close"
+      ]
+    },
+    "h380.pa_sc": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/pa_sc"
+      ]
+    },
+    "h380.pa_tc": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/pa_tc"
+      ]
+    },
+    "h380.pa_aq": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/pa_aq"
+      ]
+    },
+    "h380.pa_smoke": {
+      "category": "neutral",
+      "sounds": [
+        "sounds/h380/pa_smoke"
+      ]
+    }
+  }
+}

@@ -30,24 +30,36 @@ public final class PreviewFilm implements RailScene.Output {
     double ex,ey,ez;
     int count;
     double opacity=1;
-    private final int[] trackAtlas=readAtlas();
+    private final int[] infos=readAtlas("passenger_info");
+    private final int[] rails=readAtlas("track"),seats=readAtlas("seats"),cabin=readAtlas("cabin");
+    private final int[] posters=readAtlas("posters");
+    private int[] atlas=rails;
+    private int atlasHeight=1024;
     private double tu,tv;
     private boolean textured;
-    private static int[] readAtlas(){
-        try(var in=PreviewFilm.class.getResourceAsStream("/assets/harmony380/textures/track.png")){
-            return ImageIO.read(in).getRGB(0,0,1024,1024,null,0,1024);
+    private static int[] readAtlas(String key){
+        try(var in=PreviewFilm.class.getResourceAsStream("/assets/harmony380/textures/"+key+".png")){
+            var texture=ImageIO.read(in);
+            if(texture.getWidth()!=1024||texture.getHeight()!=(key.equals("passenger_info")?2048:key.equals("cabin")?512:1024))
+                throw new IOException("Unexpected texture dimensions: "+key);
+            return texture.getRGB(0,0,1024,texture.getHeight(),null,0,1024);
         }catch(IOException e){ throw new UncheckedIOException(e); }
     }
-    public void beginTrack(){textured=true;}
+    private void begin(int[] texture){atlas=texture;atlasHeight=texture.length/1024;textured=true;}
+    public void beginTrack(){begin(rails);}
+    public void beginSeats(){begin(seats);}
+    public void beginInfo(){begin(infos);}
+    public void beginCabin(){begin(cabin);}
+    public void beginPosters(){begin(posters);}
     public void endTrack(){textured=false;tu=tv=0;}
     public void tex(float x,float y,float z,int c,float u,float v){
-        tu=u*1024-.5;tv=v*1024-.5;vertex(x,y,z,c);
+        tu=u*1024-.5;tv=v*atlasHeight-.5;vertex(x,y,z,c);
     }
     private int surface(double u,double v,int c){
-        int a=Math.clamp((int)u,0,1022), b=Math.clamp((int)v,0,1022);
+        int a=Math.clamp((int)u,0,1022), b=Math.clamp((int)v,0,atlasHeight-2);
         int k=1024*b+a;
         double x=Math.clamp(u-a,0,1), y=Math.clamp(v-b,0,1);
-        int col=blend(blend(trackAtlas[k],trackAtlas[k+1],x),blend(trackAtlas[k+1024],trackAtlas[k+1025],x),y);
+        int col=blend(blend(atlas[k],atlas[k+1],x),blend(atlas[k+1024],atlas[k+1025],x),y);
         return ((col>>16&255)*(c>>16&255)/255<<16)|((col>>8&255)*(c>>8&255)/255<<8)|(col&255)*(c&255)/255;
     }
     record Vertex(double x,double y,double z,int rgb,double u,double v) {

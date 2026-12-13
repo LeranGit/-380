@@ -66,7 +66,9 @@ public final class Corridor {
         double sample=(dir>0?Math.ceil((s+6)/4):Math.floor((s-6)/4))*4;
         while(Math.abs(sample-s)<=horizon && sample>=8.35 && sample<=r.length()-8.35
                 && desired.size()<MAX_ACTIVE){
-            prev=add(r.at(sample),prev);
+            // The window seat can be across a chunk boundary from the centre line.
+            // Project the same offset as Seat.moveTo along the full reservation.
+            prev=add(r.shuttle?service.seatPose(highEnd,Math.clamp(sample,12.75,r.length()-12.75)):r.at(sample),prev);
             sample+=4*dir;
         }
         releaseOld();

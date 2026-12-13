@@ -27,6 +27,14 @@ public final class Pilot {
     /** compression C runs the same trajectory in 1/C the distance and time. */
     public Pilot(double lengthMeters, double maxKmh, double[] limitStarts, double[] limitKmh,
                  double compression) {
+        this(lengthMeters,maxKmh,limitStarts,limitKmh,compression,false);
+    }
+
+    /** Normal-time, level, eight-car service. Calibrated to the public 350 km/h benchmark. */
+    public static Pilot shuttle(double distance){
+        return new Pilot(distance,350,new double[]{0},new double[]{350},1,true);
+    }
+    private Pilot(double lengthMeters,double maxKmh,double[] limitStarts,double[] limitKmh,double compression,boolean shuttle){
         if (!(lengthMeters > 0 && lengthMeters <= 100_000_000)
                 || !(maxKmh >= 1 && maxKmh <= 380)
                 || !(compression >= 1 && compression <= 16)
@@ -35,7 +43,7 @@ public final class Pilot {
             throw new IllegalArgumentException("Invalid line, speed, limits or compression");
         length = lengthMeters;
         width = WINDOW / compression;
-        var plan = new Planner(length, maxKmh / 3.6, compression);
+        var plan = new Planner(length, maxKmh / 3.6, compression,shuttle);
         plan.build(limitStarts, limitKmh);
         phases = plan.motion.toArray(Phase[]::new);
         duration = plan.time + width;
@@ -148,7 +156,9 @@ public final class Pilot {
         final ArrayList<Phase> motion = new ArrayList<>();
         double x, u, time;
 
-        Planner(double length, double top, double scale) {
+        final boolean shuttle;
+        Planner(double length, double top, double scale,boolean shuttle) {
+            this.shuttle=shuttle;
             this.length = length;
             this.top = top;
             this.scale = scale;
@@ -201,6 +211,11 @@ public final class Pilot {
             // Upper sample speed bounds the force needed by the smoothed state.
             double v = Math.min(top, upper + BRAKE * WINDOW / 2);
             double k = 3.6 * v;
+            // Effective load and rolling resistance are simulator parameters, not measured vehicle constants.
+            if(shuttle){
+                double mass=435000, drag=(5.6+.036*k+.00099*k*k)*(mass/1000);
+                return (Math.min(200000,POWER/v)-drag)/(mass*INERTIA);
+            }
             double resistance = (5.6 + .036 * k + .00121 * k * k) * (MASS / 1000);
             return scale * (Math.min(THRUST, POWER / v) - resistance) / (MASS * INERTIA);
         }

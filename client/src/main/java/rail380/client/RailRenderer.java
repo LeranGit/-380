@@ -14,7 +14,35 @@ public final class RailRenderer {
 
     /** nose is measured in the original route coordinates even during the return trip. */
     public record Frame(Route route, double nose, boolean reverse, String variant, boolean inCab, boolean rearSeat,
-                        double dwell, double kmh) {
+                        double dwell, double kmh, Route mate,boolean second,int riderLane,
+                        double[] passage0,double[] passage1,double rideAlong,double legTick,long legDuration) {
+        public Frame(Route route,double nose,boolean reverse,String variant,boolean inCab,boolean rearSeat,
+                     double dwell,double kmh,Route mate,boolean second,int riderLane,double[] passage0,double[] passage1,double rideAlong){
+            this(route,nose,reverse,variant,inCab,rearSeat,dwell,kmh,mate,second,riderLane,passage0,passage1,rideAlong,-1,0);
+        }
+        public Frame(Route route,double nose,boolean reverse,String variant,boolean inCab,boolean rearSeat,
+                     double dwell,double kmh,Route mate,boolean second,int riderLane) {
+            this(route,nose,reverse,variant,inCab,rearSeat,dwell,kmh,mate,second,riderLane,null,null,-1);
+        }
+        public Frame(Route route,double nose,boolean reverse,String variant,boolean inCab,boolean rearSeat,
+                     double dwell,double kmh,Route mate,boolean second,int riderLane,double[] passage0,double[] passage1) {
+            this(route,nose,reverse,variant,inCab,rearSeat,dwell,kmh,mate,second,riderLane,passage0,passage1,-1);
+        }
+        /** Ends are numbered in physical track order, independently of which cab leads. */
+        double opening(int lane,int car,int end){
+            if(end<0?car<=0:car>=7)return 0;
+            int index=2*car-(end<0?1:0);
+            double[] state=lane==0?passage0:passage1;
+            return state==null||index>=state.length||!Double.isFinite(state[index])?
+                    0:Math.clamp(state[index],0,1);
+        }
+        public Frame(Route route,double nose,boolean reverse,String variant,boolean inCab,boolean rearSeat,double dwell,double kmh){
+            this(route,nose,reverse,variant,inCab,rearSeat,dwell,kmh,null,false,0);
+        }
+        Frame forTrack(int index){
+            return new Frame(index==0?route:mate,nose,reverse,variant,inCab&&index==riderLane,rearSeat,dwell,kmh,null,
+                    second,riderLane,passage0,passage1,index==riderLane?rideAlong:-1,legTick,legDuration);
+        }
         public Frame(Route route,double nose,boolean reverse,String variant,boolean inCab,boolean rearSeat) {
             this(route,nose,reverse,variant,inCab,rearSeat,0,0);
         }
@@ -27,12 +55,16 @@ public final class RailRenderer {
     }
 
     public static void install(Supplier<Frame> supplier) {
-        RailScene scene = new RailScene();
+        RailScene scene = new RailScene(),parallel=new RailScene(1);
         var layer=class_1921.method_23578(class_2960.method_60655("harmony380","textures/track.png"));
+        var seats=class_1921.method_23578(class_2960.method_60655("harmony380","textures/seats.png"));
+        var info=class_1921.method_23578(class_2960.method_60655("harmony380","textures/passenger_info.png"));
+        var cabin=class_1921.method_23578(class_2960.method_60655("harmony380","textures/cabin.png"));
+        var posters=class_1921.method_23578(class_2960.method_60655("harmony380","textures/posters.png"));
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
             Frame frame = supplier.get();
             if (frame == null) {
-                scene.clear();
+                scene.clear();parallel.clear();
                 return;
             }
             var stack = context.matrixStack();
@@ -42,10 +74,13 @@ public final class RailRenderer {
             var pos = camera.method_19326(); // Camera.getPos
             var frustum = context.frustum();
             var entry = stack.method_23760(); // MatrixStack.peek: same view transform as block entities
-            scene.draw(frame, pos.field_1352, pos.field_1351, pos.field_1350, !camera.method_19333(),
-                new RailScene.Output() {
+            var output=new RailScene.Output() {
                     class_4588 buffer;
                     @Override public void beginTrack(){buffer=consumers.getBuffer(layer);}
+                    @Override public void beginSeats(){buffer=consumers.getBuffer(seats);}
+                    @Override public void beginInfo(){buffer=consumers.getBuffer(info);}
+                    @Override public void beginCabin(){buffer=consumers.getBuffer(cabin);}
+                    @Override public void beginPosters(){buffer=consumers.getBuffer(posters);}
                     @Override public void endTrack(){buffer=consumers.getBuffer(class_1921.method_49042());}
                     @Override public void tex(float x,float y,float z,int c,float u,float v){
                         buffer.method_56824(entry,x,y,z).method_39415(c).method_22913(u,v)
@@ -57,7 +92,10 @@ public final class RailRenderer {
                     @Override public void vertex(float x, float y, float z, int argb) {
                         buffer.method_56824(entry, x, y, z).method_39415(argb);
                     }
-                });
+                };
+            scene.draw(frame.forTrack(0),pos.field_1352,pos.field_1351,pos.field_1350,!camera.method_19333(),output);
+            if(frame.mate()!=null)parallel.draw(frame.forTrack(1),pos.field_1352,pos.field_1351,pos.field_1350,!camera.method_19333(),output);
+            else parallel.clear();
         });
     }
 }

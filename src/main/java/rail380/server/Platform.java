@@ -12,26 +12,43 @@ public final class Platform {
     private static final Platform client=new Platform(),server=new Platform();
     private Route route;
     private Bay[] bays;
-    private int open=-1;
-
-    public static void sync(boolean local, Route r, boolean reverse, int dwell){
+    private int open=-1,other=-1;
+    private static int key(int station,int lane){return station+lane*3;}
+    public static void sync(boolean local,Route r,boolean rev,int dwell){
+        sync(local,r,null,rev,dwell,false);
+    }
+    public static void sync(boolean local,Route r,Route mate,boolean reverse,int dwell,boolean leg2){
         Platform p=local?client:server;
         if(r!=p.route){
             p.route=r;p.bays=null;
             if(r!=null && Stations.valid(r)){
-                p.bays=new Bay[17];
-                p.bays[16]=new Bay(r.at(102),-1,2);
-                for(int i=0;i<16;i++)p.bays[i]=new Bay(Stations.bay(r,i>=8,i%8),i%8,i>=8?1:0);
+                if(r.shuttle){
+                    p.bays=new Bay[51];
+                    for(int st=0;st<3;st++){
+                        p.bays[48+st]=new Bay(Stations.site(r,st),-1,-2);
+                        for(int i=0;i<8;i++){
+                            p.bays[8*st+i]=new Bay(Stations.bay(r,st,i),i,st,true);
+                            p.bays[8*(3+st)+i]=new Bay(Stations.bay(mate,2-st,i),i,st+3,true);
+                        }
+                    }
+                }else{
+                    p.bays=new Bay[17];
+                    p.bays[16]=new Bay(r.at(102),-1,-2);
+                    for(int i=0;i<16;i++)p.bays[i]=new Bay(Stations.bay(r,i>=8,i%8),i%8,i>=8?1:0);
+                }
             }
         }
-        p.open=Stations.boarding(dwell)?(reverse?0:1):-1;
+        boolean board=Stations.boarding(dwell),dual=r!=null&&r.shuttle;
+        p.open=!board?-1:dual?Stations.stop(leg2,reverse,0):reverse?0:1;
+        p.other=board&&dual?3+Stations.stop(leg2,reverse,1):-1;
     }
+    private boolean opened(Bay bay){return bay.index>=0&&(bay.end==open||bay.end==other);}
     public static List<class_265> shapes(boolean local,class_238 swept,List<class_265> base){
         var layer=local?client:server;
         List<class_265> found=base;
         if(layer.bays!=null)for(var bay:layer.bays)if(swept.method_994(bay.bounds)){
             for(Block b:bay.blocks){
-                if(b.shutter && layer.open==bay.end || !swept.method_994(b.box))continue;
+                if(b.shutter && layer.opened(bay) || !swept.method_994(b.box))continue;
                 if(found==base)found=new ArrayList<>(base);
                 found.add(b.shape);
             }
@@ -45,18 +62,41 @@ public final class Platform {
         final int index,end;
         final class_238 bounds;
         final List<Block> blocks=new ArrayList<>();
-        Bay(Pose p,int index,int end){
+        Bay(Pose p,int index,int end){this(p,index,end,false);}
+        Bay(Pose p,int index,int end,boolean dual){
             this.p=p;this.index=index;this.end=end;
             c=Math.cos(Math.toRadians(p.yaw()));s=Math.sin(Math.toRadians(p.yaw()));
             if(index<0){
                 bounds=box(-27,-5.2,-113,178,28,113);
                 for(var part:Terminal.EAST.pieces)if(part.solid())
                     add(part.x(),part.y(),part.z(),part.X(),part.Y(),part.Z(),false);
+                // Each landing opens for a reserved ride only. The rider
+                // travels on a carrier. Unmounted players always see a
+                // collision barrier behind the sliding landing leaves.
+                for(double z:new double[]{-5.5,5.5})for(double y:new double[]{1.11,8.61})
+                    add(44.65,y,z-.94,44.78,y+2.55,z+.94,false);
                 return;
             }
             bounds=box(1,-1,-13,8.4,5.8,13);
+            if(dual&&end>=3){
+                // Platform 2 already has a slab, stairs and canopy in Terminal.
+                // Only the facing, thresholds and movable leaves belong here.
+                add(1.70,.8,-12.77,1.86,1.11,12.77,false);
+                add(1.91,1.11,-10.45,2.04,3.34,10.45,false);
+                for(int d:new int[]{-1,1}){
+                    double pos=d*Stations.GAP;
+                    if(!Stations.gate(index,d)){
+                        add(1.91,1.11,d*10.40,2.04,3.34,d*12.76,false);
+                    }else{
+                        add(1.91,1.11,d*11.90,2.04,3.34,d*12.76,false);
+                        add(1.84,1.11,pos-.753,1.97,3.34,pos+.753,true);
+                        add(1.37,1.11,pos-.81,1.48,3.34,pos+.81,false);
+                    }
+                }
+                return;
+            }
             add(1.68,.34,-12.77,7.95,1.11,12.77,false);
-            add(7.78,1.11,end==0&&index==4?-8.75:-12.77,7.95,2.30,end==0&&index==3?8.75:12.77,false);
+            add(7.78,1.11,(dual||end==0)&&index==4?-8.75:-12.77,7.95,2.30,(dual||end==0)&&index==3?8.75:12.77,false);
             add(1.83,5.31,-12.77,8.24,5.61,12.77,false);
             add(1.91,1.11,-10.45,2.04,3.34,10.45,false);
             for(int dir:new int[]{-1,1}){
@@ -88,7 +128,7 @@ public final class Platform {
     }
     static int entrance(class_3222 rider){
         if(server.bays==null || server.open<0 || rider.method_5854()!=null || rider.method_7325())return 0;
-        for(Bay bay:server.bays)if(server.open==bay.end){
+        for(Bay bay:server.bays)if(server.opened(bay)){
             double x=rider.method_23317()-bay.p.x(),z=rider.method_23321()-bay.p.z();
             double offset=bay.c*x+bay.s*z, pos=-bay.s*x+bay.c*z;
             if(offset>1.70 && offset<1.938 && Math.abs(rider.method_23318()-bay.p.y()-1.11)<.18
@@ -124,26 +164,32 @@ public final class Platform {
         }
         return false;
     }
-    static boolean terminal(class_3222 player,class_3218 world,boolean outside){
+    static boolean terminal(class_3222 player,class_3218 world,boolean outside,int back){
         if(server.bays==null || player.method_5854()!=null)return false;
-        Bay center=server.bays[16];
+        Route r=server.route;
+        boolean restore=r.shuttle&&back>=0&&back<=2;
+        Bay center=server.bays[r.shuttle?48+(restore?back:Stations.nearest(r,player.method_23317(),player.method_23321())):16];
         double dx=outside?167:76,z0=outside?6:0;
         double x=center.p.x()+center.c*dx-center.s*z0,z=center.p.z()+center.s*dx+center.c*z0;
         double y=center.p.y()+(outside?-4.388:1.112);
         int X=(int)Math.floor(x),Z=(int)Math.floor(z);
-        if(Math.hypot(player.method_23317()-x,player.method_23321()-z)>264)return false;
-        if(!world.method_37116(class_1923.method_8331(X>>4,Z>>4))&&!player.method_7337())return false;
+        if(!restore&&Math.hypot(player.method_23317()-x,player.method_23321()-z)>264)return false;
+        if(!restore&&!world.method_37116(class_1923.method_8331(X>>4,Z>>4))&&!player.method_7337())return false;
         for(int j=0;j<3;j++)if(!world.method_8320(new class_2338(X,(int)Math.floor(y)+j,Z)).method_26215())return false;
         player.field_6017=0;
         player.method_14251(world,x,y,z,(float)center.p.yaw()+90,0);
         return true;
     }
     static boolean visit(class_3222 player,class_3218 world,boolean end,int index){
+        return visit(player,world,end?1:0,0,index);
+    }
+    static boolean visit(class_3222 player,class_3218 world,int station,int lane,int index){
         if(server.bays==null)return false;
-        Bay bay=server.bays[index+(end?8:0)];
+        Bay bay=server.bays[index+key(station,lane)*8];
         Pose p=bay.p;
-        double x=p.x()+bay.c*4.55-bay.s*(index==7?-5:5),y=p.y()+1.112;
-        double z=p.z()+bay.s*4.55+bay.c*(index==7?-5:5);
+        double lateral=lane==1?2.79:4.55;
+        double x=p.x()+bay.c*lateral-bay.s*(index==7?-5:5),y=p.y()+1.112;
+        double z=p.z()+bay.s*lateral+bay.c*(index==7?-5:5);
         if(Math.hypot(Math.hypot(player.method_23317()-x,player.method_23321()-z),player.method_23318()-y)>58)return false;
         int X=(int)Math.floor(x),Y=(int)Math.floor(y),Z=(int)Math.floor(z);
         if(!world.method_37116(class_1923.method_8331(X>>4,Z>>4)))return false;

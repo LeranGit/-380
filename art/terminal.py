@@ -12,7 +12,7 @@ def art_labels(label):
        ('check','检票口 1    Check in',16,165),('g2','检票口 2    Check in',16,165),
        ('entry','进站口    Entrance',16,162),('ticket','票务服务中心',16,123),('kiosk','自助售票',14,76),
        ('back','桐城东站欢迎您',16,155),('lift','无障碍电梯',16,100),('p2','2  站台',19,88),
-       ('return','出站口    Exit',19,155),('screen','桐城东   →   安庆西',16,168),('help','六尺巷雷锋服务站',15,142),('atm','自动售票',13,76),
+       ('Fare','12306  自助购票',19,155),('screen','桐城东   →   安庆西',16,168),('help','六尺巷雷锋服务站',15,142),('Scan','进站安检',17,76),
        ('p1','1 站台    Platform 1',16,172),('service','站内服务区',16,118),('go1','↑  1 站台',18,96),('go2','↑  检票口 2',18,108),
        ('priority','重点旅客候车室',16,141),('baby','母婴候车室',16,108),('shop','便利店',16,80),
        ('info','综合服务台',15,104),('first','1 站台   请直行',16,140),('upper','2 站台   请走天桥',16,149),
@@ -29,7 +29,7 @@ def art_labels(label):
 
 class Terminal:
     def __init__(self):
-        self.boxes=[];self.signs=[]
+        self.boxes=[];self.signs=[];self.posters=[]
         from forecourt import plaza
         from facade import exterior
         from hall import interior
@@ -108,12 +108,9 @@ class Terminal:
                 b(50.86,h,z-.23,76.27,h+w,z+.23,INK,False,93)
             for x in range(51,77,2):
                 b(x,9.6,z-.226,x+.079,13.38,z+.226,INK,False,83)
-            # Lift door surrounds and status display.
-            x=38.4;z=s*49.1
-            b(x,F,z-1.95,x+1.69,7.82,z+1.95,'788f99',True)
-            for t in [-1,1]:b(x+1.7,F,z+t*.07,x+1.81,4.23,z+t*1.12,'b9c4c7',False,74)
-            b(x+1.72,4.29,z-1.57,x+1.84,5.02,z+1.57,INK)
-            self.label('lift',x+1.85,4.65,z,3.1,1.11)
+        # Two full-height passenger lifts between the main hall and gallery.
+        from lift07 import install
+        install(self)
         # Top and bottom of the square. Vertical supports under the elevated road.
         for z in range(-78,79,6):
             if 15<z<26:continue
@@ -239,4 +236,7 @@ class Terminal:
         return zlib.compress(data,9)
 if __name__=='__main__':
     obj=Terminal();(OUT/'terminal.bin').write_bytes(obj.encode())
+    from posters import save
+    save(obj,OUT)
+    print(len(obj.posters),'illuminated posters')
     print(len(obj.boxes),'parts',sum(b[-2] for b in obj.boxes),'collisions',len(obj.signs),'signs')

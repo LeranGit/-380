@@ -1,0 +1,48 @@
+package rail380.client;
+
+import java.nio.ByteBuffer;
+import net.minecraft.*;
+import rail380.app.*;
+import static rail380.app.Passenger.*;
+
+/** Separate, short one-shots: an alarm cannot stay on after a player walks away. */
+final class TravelUI {
+    private boolean pressed;
+    private rail380.geometry.Route route;
+    private rail380.geometry.Route.Pose east;
+    void clear(){route=null;east=null;pressed=false;GateLight.until=0;LiftMotion.clear();}
+    boolean accept(byte[] packet){
+        if(packet.length==0)return true;
+        if(packet[0]==Protocol.CLEAR){clear();return false;}
+        if(LiftMotion.receive(packet))return true;
+        var client=class_310.method_1551();
+        if(packet[0]==PANEL){
+            if(packet.length!=9 || packet[8]!=0 && !(client.field_1755 instanceof TicketScreen))return true;
+            TicketScreen.show(ByteBuffer.wrap(packet).getInt(1),packet[5],packet[6],"CRH380"+(char)packet[7]);
+            return true;
+        }
+        if(packet[0]!=FLASH)return false;
+        if(packet.length!=2)return true;
+        int code=packet[1];
+        if(code==ALARM||code==PASS||code==NO_TICKET){
+            GateLight.lamp=code;GateLight.until=System.nanoTime()+(code==ALARM?525000000L:1600000000L);
+        }
+        if(code>0&&code<sounds.length&&!sounds[code].isEmpty()){
+            var sound=class_3414.method_47908(class_2960.method_60655("harmony380",sounds[code]));
+            client.method_1483().method_4873(class_1109.method_4757(sound,1f,.72f));
+        }
+        return true;
+    }
+    void tick(class_310 client,rail380.geometry.Route current){
+        if(current!=route){route=current;east=route!=null&&Stations.valid(route)?route.at(102):null;}
+        var p=client.field_1724;
+        boolean use=client.field_1690.field_1904.method_1434();
+        boolean next=use&&!pressed;pressed=use;
+        if(!next||east==null||p==null||client.field_1755!=null||p.method_5854()!=null
+            ||!p.method_6047().method_7960()||p.method_7325())return;
+        if(route.shuttle)east=Stations.site(route,Stations.nearest(route,p.method_23317(),p.method_23321()));
+        var loc=local(east,p.method_23317(),p.method_23318(),p.method_23321());
+        if(loc.kiosk())p.field_3944.method_45730("h380 12306");
+        else if(loc.lift())p.field_3944.method_45730("h380 lift");
+    }
+}

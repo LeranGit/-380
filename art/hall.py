@@ -464,6 +464,8 @@ def amenities(t):
         for d in (-1,1):b(37.22,4.93,z+d*2.03,37.28,8.03,z+d*2.079,AL,False,96)
 
 def interior(t):
+    from booking import install
+    install(t)
     gallery(t)
     gates(t)
     seating(t)

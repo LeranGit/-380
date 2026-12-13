@@ -1,0 +1,1 @@
+{"format_version":"1.10.0","minecraft:client_entity":{"description":{"identifier":"h380:aq_track","materials":{"default":"entity_alphablend"},"textures":{"default":"textures/entity/aq_track"},"geometry":{"default":"geometry.h380.pair_track"},"render_controllers":["controller.render.h380"]}}}

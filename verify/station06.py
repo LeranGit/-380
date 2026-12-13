@@ -25,7 +25,7 @@ def check():
     # looking at P2 reads numbers in the other direction. Its door grid is scenery.
     with ZipFile(downloads/f'harmony380-{version}.jar') as jar:
         assert jar.testzip() is None
-        for name in ('letters.txt', 'fittings.json', 'terminal.bin'):
+        for name in ('letters.txt', 'fittings.json', 'terminal.bin', 'seats.txt', 'cabin.txt', 'textures/cabin.png', 'textures/seats.png'):
             assert jar.read('assets/harmony380/'+name)==(assets/name).read_bytes()
         assert jar.read('assets/harmony380/terminal.bin')==t.encode()
     for side in (2,-2):
@@ -92,6 +92,18 @@ def check():
                                     v=face['uv'][i]
                                     w=face['uv_size'][i]
                                     assert 0<=v<=desc[dim] and 0<=v+w<=desc[dim],(name,dim,face)
-    print('Bedrock pack content, manifests and all texture bounds PASS')
+    from PIL import Image
+    with ZipFile(downloads/f'Harmony380-Bedrock-{version}.mcaddon') as z:
+        with ZipFile(BytesIO(z.read('Harmony380-BP.mcpack'))) as bp:
+            assert 'scripts/water.js' in bp.namelist()
+        with ZipFile(BytesIO(z.read('Harmony380-RP.mcpack'))) as rp:
+            fabric=Image.open(assets/'textures/seats.png').convert('RGB').tobytes()
+            cabin=Image.open(assets/'textures/cabin.png').convert('RGB').crop((0,0,1024,496)).tobytes()
+            for sheet in ('carriage','cab_a','cab_b','cab_c','cab_d'):
+                atlas=Image.open(BytesIO(rp.read('textures/entity/'+sheet+'.png'))).convert('RGB')
+                assert atlas.size==(1024,2048)
+                assert atlas.crop((0,512,1024,1536)).tobytes()==fabric
+                assert atlas.crop((0,1536,1024,2032)).tobytes()==cabin
+    print('Bedrock pack content, manifests, matching textures and all bounds PASS')
 
 if __name__=='__main__':check()

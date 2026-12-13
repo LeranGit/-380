@@ -104,18 +104,17 @@ def platform_details(t):
             if i==0 and d<0 or i==7 and d>0:continue
             z=z0+11.18*d
             t.label('Mark'+str(8-i),3.474,F+.032,z,1.124,.503,WHITE,2,31)
-            # The opposite platform has no screen doors. Keep the car number
-            # on the coping and the entire island beside the stairs unobstructed.
-            b(-16.88,F+.017,z-.634,-17.516,F+.022,z+.634,WHITE,False,75)
-            b(-16.904,F+.022,z-.607,-17.492,F+.027,z+.607,FLOOR,False,75)
-            t.label('Mark'+str(i+1),-17.198,F+.032,z,1.109,.49,WHITE,-2,31)
+            # Keep markings behind the attention strip on the waiting side.
+            b(-18.13,F+.017,z-.634,-18.766,F+.022,z+.634,WHITE,False,75)
+            b(-18.154,F+.022,z-.607,-18.742,F+.027,z+.607,FLOOR,False,75)
+            t.label('Mark'+str(i+1),-18.448,F+.032,z,1.109,.49,WHITE,-2,31)
             for a in range(6):
                 for j in range(4):
                     x=-17.661-j*.106
                     q=z-.34+.136*a
                     b(x,F+.029,q-.034,x-.069,F+.038,q+.034,'ffd365',False,63)
         # One set of inlaid warnings per coach, clear of the doors.
-        for x,s in [(3.51,1),(-17.202,-1)]:
+        for x,s in [(3.51,1),(-18.452,-1)]:
             b(x-.188,F+.019,z0-1.75,x+.188,F+.027,z0+1.75,'f7c14c',False,91)
             t.label('Stay',x,F+.034,z0,1.97,.315,'222a37',s*2,26)
             for a in (-1,1):

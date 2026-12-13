@@ -1,6 +1,7 @@
 package rail380.client;
 
 import rail380.client.RailRenderer.Frame;
+import rail380.client.Cabin.Side;
 import rail380.geometry.Route;
 import rail380.app.Stations;
 import rail380.app.Terminal;
@@ -11,6 +12,10 @@ final class RailScene {
     interface Output {
         boolean visible(double x, double y, double z, double radius, double below);
         default void beginTrack() {}
+        default void beginSeats() {}
+        default void beginInfo() {}
+        default void beginCabin() {}
+        default void beginPosters() {}
         default void endTrack() {}
         default void tex(float x,float y,float z,int c,float u,float v){vertex(x,y,z,c);}
         default boolean sector(double x,double y,double z,double r){return visible(x,y,z,r,r);}
@@ -19,8 +24,14 @@ final class RailScene {
 
     private static final int SPAN = 32;
     private static final double RANGE = 288;
+    private final int lane;
+    private int currentSite;
+    RailScene(){this(0);}
+    RailScene(int lane){this.lane=lane;}
     private final PermanentWay track = new PermanentWay();
     private final RollingStock stock = new RollingStock();
+    private final Tray.Sink tableVertices=this::point;
+    private final Cabin.Piece[] panels=new Cabin.Piece[Cabin.CAPACITY];
     private Route active;
     private Section[] sections;
     private double eyeX, eyeY, eyeZ;
@@ -46,11 +57,15 @@ final class RailScene {
         this.eyeY = eyeY;
         this.eyeZ = eyeZ;
         out = output;
+        if(platforms&&active.shuttle&&lane==0){
+            currentSite=Stations.nearest(active,eyeX,eyeZ);
+            terminal=new Basis(Stations.site(active,currentSite),false);
+        }
         try {
             out.beginTrack();
             // Detect an eye inside the consist even before the first rider flag arrives.
             // Underfloor fasteners are hidden by the bogies and the opaque cab console.
-            boolean inside=firstPerson && frame.inCab();
+            boolean inside=firstPerson && (frame.inCab()||frame.rideAlong()>=0);
             if(firstPerson && !inside){
                 double from=frame.nose()-(frame.reverse()?0:204);
                 for(int j=0;j<8;j++){
@@ -72,14 +87,19 @@ final class RailScene {
     /** Invert the actual camera's seat pose, rather than moving a train independently under the rider. */
     static double alignNose(Frame frame, double x, double y, double z) {
         int travel = frame.reverse() ? -1 : 1;
-        int heading = frame.rearSeat() ? -travel : travel;
         double offset = travel * (frame.rearSeat() ? 191.25 : 12.75);
+        double depth = (frame.rearSeat() ? -travel : travel)*4.4;
+        // A passenger can change coaches during a tick. Bind the car to the actual
+        // interpolated eye, preventing a one-tick (4.86 m at 350 km/h) door offset.
+        if(frame.rideAlong()>=0 && frame.rideAlong()<=204){
+            double center=(Math.min(7,(int)(frame.rideAlong()/25.5))+.5)*25.5;
+            offset=(frame.reverse()?0:204)-center;
+            depth=frame.rideAlong()-center;
+        }
         double s = frame.nose();
         for (int j=0; j<3; j++) {
             Basis b = new Basis(frame.route().car(s-offset, 17.5), false);
-            // The passenger eye at local (0, 2.55, 4.4) has zero displacement along the
-            // car's axis from its height. This remains so on a grade or when crouching.
-            double correction = b.forward(x-b.x, y-b.y, z-b.z) - heading * 4.4;
+            double correction = b.forward(x-b.x, y-b.y, z-b.z) - depth;
             if (Math.abs(correction) > 128) return frame.nose(); // stale ride flag / detached camera
             double next = Math.clamp(s + correction, travel > 0 ? 204 : 0,
                     frame.route().length() - (travel > 0 ? 0 : 204));
@@ -90,16 +110,16 @@ final class RailScene {
     }
 
     private final Labels labels=new Labels();
-    private final Basis[][] bays=new Basis[2][8];
+    private final Basis[][] bays=new Basis[3][8];
     private boolean platforms;
     private final Pose[] windowCars=new Pose[8];
-    private final boolean[][] windowBays=new boolean[2][8];
+    private final boolean[][] windowBays=new boolean[3][8];
     private Basis terminal;
     private void setupPlatforms(){
         platforms=Stations.valid(active);
-        terminal=platforms?new Basis(active.at(102),false):null;
-        if(platforms)for(int end=0;end<2;end++)for(int i=0;i<8;i++)
-            bays[end][i]=new Basis(Stations.bay(active,end==1,i),false);
+        terminal=platforms&&lane==0?new Basis(active.at(102),false):null;
+        if(platforms)for(int end=0;end<(active.shuttle?3:2);end++)for(int i=0;i<8;i++)
+            bays[end][i]=new Basis(active.shuttle?Stations.bay(active,end,i):Stations.bay(active,end==1,i),false);
     }
     // A sign facing either along track (z) or across it (x). Choose the visible face and correct the reading order.
     private void sign(String key,boolean across,double x,double y,double z,double half,double width,double height,int rgb){
@@ -147,6 +167,58 @@ final class RailScene {
         if(f.dwell()>260)return "tcOpen";
         return f.dwell()>=60?"tcReady":"tcShut";
     }
+    private boolean here(Frame f,int end){
+        return f.dwell()>0&&(active.shuttle?Stations.stop(f.second(),f.reverse(),0)==end:(end==0)==f.reverse());
+    }
+    private int localEnd(int side){return side==0?currentSite:2-currentSite;}
+    private String signal(Frame f,int side){
+        int end=localEnd(side);
+        if(here(f,end)){
+            if(f.dwell()>260)return "tcOpen";
+            return f.dwell()>=60?"tcReady":"tcShut";
+        }
+        double nose=f.nose()+(f.reverse()?102:-102);
+        return f.dwell()==0&&Stations.stop(f.second(),f.reverse(),0)==end&&
+            Math.abs(nose-Stations.center(active,end))<500?"tcNear":"tcWait";
+    }
+    private int direction(Frame f,int side){
+        if(currentSite!=1)return currentSite==0?2:0;
+        return Stations.platform(1,0,f.reverse(),f.second(),(int)Math.ceil(f.dwell()))==side?0:2;
+    }
+    private int hallLane(Frame f){
+        if(currentSite==1)return 0;
+        if(f.second()&&f.dwell()>0)return Stations.stop(true,f.reverse(),0)==currentSite?0:1;
+        return Stations.platform(currentSite,1,f.reverse(),f.second(),(int)Math.ceil(f.dwell()));
+    }
+    private String label(Frame f,Terminal.Sign p){
+        String k=p.key();
+        if(!active.shuttle)return k;
+        int st=currentSite;
+        return switch(k){
+            case "tcroof","tcName","tcwall","tcins","tcback","tcHallAqua","tcHallBlue","tchelp","tcverseL","tcverseR" ->
+                st==1?k:"line"+st+k;
+            case "tcTrain","tcTrain2" -> "toward"+direction(f,k.equals("tcTrain")?0:1);
+            case "tcTrial" -> "C3801";
+            case "tcPhoto" -> "C3802";
+            case "tcTime" -> "tcCars";
+            case "tcDemo" -> "tcBlue";
+            case "tcOct" -> signal(f,1);
+            case "tcBoard" -> signal(f,p.x()>30?hallLane(f):0);
+            case "tcHallRoute","tcscreen" -> "hall"+direction(f,0)+direction(f,1);
+            case "tcHallP1" -> st==1?"both":"check"+hallLane(f);
+            default -> k;
+        };
+    }
+    private int accent(int c){
+        if(!active.shuttle||currentSite==1)return c;
+        boolean north=currentSite==0;
+        return switch(c){
+            case 0x884731,0x682f25,0x995034,0x88472f -> north?0x295b57:0x2b537b;
+            case 0xa75c3c,0xa4643b,0xcb8541 -> north?0x427f72:0x517697;
+            case 0x155383,0x103a84 -> north?0x116961:0x304780;
+            default -> c;
+        };
+    }
     private void concourse(Frame f){
         if(terminal==null)return;
         local(terminal);
@@ -161,9 +233,13 @@ final class RailScene {
                 double x=cameraX-Math.clamp(cameraX,p.x(),p.X()),y=cameraY-Math.clamp(cameraY,p.y(),p.Y());
                 double z=cameraZ-Math.clamp(cameraZ,p.z(),p.Z());
                 if(x*x+y*y+z*z>p.range()*p.range())continue;
-                box(p.x(),p.y(),p.z(),p.X(),p.Y(),p.Z(),p.rgb());
+                if(active.shuttle&&p.x()<0&&p.y()>5.56&&p.y()<5.58&&p.Z()-p.z()>200)continue;
+                if(active.shuttle&&p.x()==-12.65f&&p.y()<0)continue;
+                if(active.shuttle&&p.x()==-15.4f&&p.y()>6)continue;
+                box(p.x(),p.y(),p.z(),p.X(),p.Y(),p.Z(),accent(p.rgb()));
             }
         }
+        for(int i=0;i<2;i++)liftFrame(rail380.app.LiftMotion.view(currentSite*2+i));
         for(var p:Terminal.EAST.signs){
             double x=cameraX-p.x(),y=cameraY-p.y(),z=cameraZ-p.z();
             if(x*x+y*y+z*z>p.range()*p.range())continue;
@@ -172,10 +248,10 @@ final class RailScene {
                 continue;
             }
             if(x*p.side()<0)continue;
-            String key=p.key();
+            String key=label(f,p);
             int rgb=p.rgb();
-            if(key.equals("tcBoard")){
-                key=boardingKey(f);
+            if(p.key().equals("tcBoard")||active.shuttle&&p.key().equals("tcOct")){
+                if(!active.shuttle)key=boardingKey(f);
                 rgb=switch(key){
                     case "tcReady" -> 0x57e79a;
                     case "tcShut" -> 0xff8664;
@@ -184,11 +260,94 @@ final class RailScene {
             }
             sign(key,p.side()!=0,p.x(),p.y(),p.z(),p.side()==0?.124:0,p.w(),p.h(),rgb);
         }
+        // One atlas switch for the entire concourse. Posters are fully
+        // illuminated, set clear of the metal housing and read from one side.
+        if(cameraY<1 && cameraY> -8 && cameraX> -42 && cameraX<118 && Math.abs(cameraZ)<38){
+            out.beginPosters();
+            for(var p:ExitPosters.ALL){
+                double x=cameraX-p.x(), z=cameraZ-p.z();
+                if(z*p.dx()-x*p.dz()<=0 || x*x+z*z>96*96)continue;
+                double l=p.x()-p.dx(), r=p.x()+p.dx(), a=p.z()-p.dz(), h=p.z()+p.dz();
+                double y=p.y()-p.hh(), top=p.y()+p.hh();
+                texturePoint(l,y,a,-1,p.u(),p.V());
+                texturePoint(r,y,h,-1,p.U(),p.V());
+                texturePoint(r,top,h,-1,p.U(),p.v());
+                texturePoint(l,top,a,-1,p.u(),p.v());
+            }
+            out.endTrack();
+        }
+    }
+    private void liftFrame(rail380.app.LiftMotion.Frame f) {
+        double z=f.z();
+        if(Math.abs(cameraX-43)>110||Math.abs(cameraZ-z)>110||Math.abs(cameraY)>105)return;
+        double y=f.height(), top=y+2.67;
+        int silver=0xc1cacc,ink=0x263846,light=0xfaf3d5;
+        // Open central windows in the car frame let passengers see each
+        // floor pass behind the fixed transparent shaft glazing.
+        box(41.49,y-.136,z-1.52,44.47,y+.011,z+1.52,0x8b979b);
+        box(41.59,y+.011,z-1.42,44.41,y+.017,z+1.42,0xd8d7ce);
+        box(41.49,top,z-1.52,44.47,top+.15,z+1.52,silver);
+        box(41.83,top-.043,z-1.19,44.14,top,z+1.19,light);
+        box(41.49,y,z-1.52,41.58,y+.89,z+1.52,silver);
+        box(41.49,y+2.15,z-1.52,41.58,top,z+1.52,silver);
+        box(41.58,y+.94,z-1.39,41.69,y+1.01,z+1.39,ink);
+        for(int d:new int[]{-1,1}){
+            double a=z+d*1.475;
+            box(41.58,y,a-.045,44.47,y+.89,a+.045,silver);
+            box(41.58,y+2.15,a-.045,44.47,top,a+.045,silver);
+            box(41.64,y+.94,a-.12,44.24,y+1.01,a+.12,ink);
+            box(41.49,y,a-.045,41.66,top,a+.045,ink);
+            box(44.34,y,a-.045,44.47,top,a+.045,ink);
+            double s=z+d*1.23;
+            box(44.37,y,s-.29,44.47,top,s+.29,silver);
+        }
+        box(44.37,y+2.55,z-.95,44.47,top,z+.95,silver);
+        liftDoors(44.475,y,z,f.door(false)+f.door(true),true);
+        // The landing doors stay closed at the other floor.
+        for(int floor=0;floor<2;floor++){
+            double landing=floor==0?1.11:8.61;
+            double slide=f.door(floor==1);
+            liftDoors(44.67,landing,z,slide,false);
+            int led=slide>.99?0x44ff97:f.mount()>0?0xffc144:0x7dbddd;
+            box(44.865,landing+1.285,z-1.37,44.884,landing+1.35,z-1.24,led);
+            box(44.802,landing+1.218,z+1.10,44.864,landing+1.864,z+1.58,ink);
+            if(cameraX>44.87)sign(floor==0?"n2":"n3",true,44.876,landing+1.54,z+1.34,0,.31,.47,light);
+        }
+        // Display on the rear wall, facing the boarding passenger.
+        box(41.583,y+2.16,z-.62,41.65,y+2.64,z+.62,ink);
+        if(cameraX>41.66){
+            sign(y<4.86?"n2":"n3",true,41.662,y+2.40,z+.21,0,.243,.35,0x7ef4dc);
+            if(f.moving())for(int j=0;j<5;j++){
+                double a=y+2.4+(j-2)*(f.ascending()?.044:-.044),w=.155-.031*j;
+                box(41.65,a,z-.20-w,41.67,a+.044,z-.20+w,0x6ff4ba);
+            }
+        }
+    }
+    private void liftDoors(double x,double y,double z,double slide,boolean cabin) {
+        for(int d:new int[]{-1,1}){
+            // Slide into the door pockets, clipping the hidden outer ends.
+            double a=z+d*.94*slide,b=z+d*Math.min(1.50,.94+.94*slide);
+            double u=Math.min(a,b),v=Math.max(a,b);
+            box(x,y+.018,u,x+.055,y+2.55,v,cabin?0xa0adb3:0xbac6c9);
+            box(x-.005,y+.018,a-.012,x+.061,y+2.54,a+.012,0x394e5e);
+            double q=a+.29*d;
+            box(x-.006,y+1.47,q-.104,x+.063,y+1.93,q+.104,0x375565);
+            box(x-.008,y+1.504,q-.079,x+.066,y+1.896,q+.079,0x7fa3b0);
+        }
     }
     private void stations(Frame f){
         if(!platforms)return;
         concourse(f);
-        for(int end=0;end<2;end++)for(int i=0;i<8;i++){
+        // Keep the lane feedback local to the player. Neighbours can be in different states.
+        if(lane==0&&Math.abs(cameraX-70.6)<46 && Math.abs(cameraZ)<45){
+            int lamp=GateLight.light();
+            for(int side:new int[]{-1,1}){
+                double z=side*1.48;
+                box(70.806,1.25,z-.055,70.842,3.59,z+.055,lamp);
+            }
+            box(70.885,3.811,-1.56,70.913,3.88,1.56,lamp);
+        }
+        for(int end=0;end<(active.shuttle?3:2);end++)for(int i=0;i<8;i++){
             Basis b=bays[end][i];
             double x=b.x-eyeX,y=b.y-eyeY,z=b.z-eyeZ;
             double d=x*x+y*y+z*z;
@@ -196,10 +355,18 @@ final class RailScene {
             if(d>RANGE*RANGE || !out.visible(b.x,b.y,b.z,17,18))continue;
             windowBays[end][i]=d<106*106;
             local(b);
-            boolean here=(end==0)==f.reverse() && f.dwell()>0;
+            boolean here=here(f,end);
             double open=here?Stations.opening(f.dwell()):0;
             int light=here?(open>=.999 && f.dwell()>=60?0x26f6a1:open>0?0xffb22c:0xf46151):0xef5140;
-            if(end==0 && (i==3||i==4)){
+            if(lane==1){
+                // Reuse only the platform-edge components. The island already has a canopy and a stairwell.
+                var kit=stock.kit.get(i==0?"low":i==7?"high":"bay");
+                for(var p:d>91*91?kit.far():kit.near()){
+                    if(p.x0()<1.68||p.x1()>2.09||p.y0()<1||p.y1()>3.70)continue;
+                    box(p.x0(),p.y0(),p.z0(),p.x1(),p.y1(),p.z1(),p.color());
+                }
+                box(1.70,.8,-12.75,1.858,1.11,12.75,0x9cabb4);
+            }else if((end==0||active.shuttle) && (i==3||i==4)){
                 var kit=stock.kit.get("bay");
                 for(var p:d>91*91?kit.far():kit.near()){
                     if(i==3 && p.y1()<0 && p.z0()<0)continue; // No support column inside the lower exit.
@@ -210,7 +377,7 @@ final class RailScene {
                     }else box(p.x0(),p.y0(),p.z0(),p.x1(),p.y1(),p.z1(),p.color());
                 }
             }else piece(i==0?"low":i==7?"high":"bay",0,0,d>91*91);
-            if(end==1)for(int j=-1;j<=1;j+=2){
+            if(end==1&&!active.shuttle)for(int j=-1;j<=1;j+=2){
                 double t=j*6.375;
                 box(5.858,1.46,t-.245,6.328,5.168,t+.245,0x315a7d);
                 box(5.822,4.137,t-.26,6.359,4.223,t+.26,0x758fa6);
@@ -223,7 +390,7 @@ final class RailScene {
                 box(1.905,3.528,pos+.482,2.081,3.607,pos+.73,light);
                 if(d<38*38){
                     sign("car"+(8-i),true,1.988,3.538,pos,.085,.892,.215,0xffffff);
-                    if(end==0)continue; // Origin labels are already in Terminal.EAST.
+                    if(end==0||active.shuttle)continue; // Origin labels are already in Terminal.EAST.
                     var glyph=labels.signs.get("n"+(8-i));
                     int[] runs=glyph.spans();
                     for(int k=0;k<runs.length;k+=3){
@@ -232,9 +399,9 @@ final class RailScene {
                     }
                 }
             }
-            if(d<53*53){
-                String name=end==0?"A":"B";
-                if(end==1){
+            if(d<53*53&&lane==0){
+                String name=active.shuttle?"station"+end:end==0?"A":"B";
+                if(end==1&&!active.shuttle){
                     sign(name,false,4.78,3.914,0,.122,2.99,.794,0xf5ffff);
                     sign("one",false,2.848,3.924,0,.126,.451,.634,0xffffff);
                 }
@@ -268,8 +435,25 @@ final class RailScene {
             for(int t=j;t<j+4;t++)point(p[t*3],p[t*3+1],p[t*3+2],c[t]);
         }
     }
+    private void information(Frame f,boolean head){
+        int station=rail380.app.PassengerInfo.destination(f.route().shuttle,f.second(),f.reverse(),lane);
+        double tile=rail380.app.PassengerInfo.tile(f.dwell()>0?-1:f.legTick(),f.legDuration(),station,f.dwell()>0?0:f.kmh());
+        int row=(int)(tile/1024);
+        float u=(float)(tile/1024-row),U=u+160/1024f;
+        float v=(row*30+2)/2048f,V=v+26/2048f;
+        out.beginInfo();
+        // Front and back walls are viewed from opposite sides.
+        for(int d=-1;d<=1;d+=2){
+            if((d==1&&head)||d*cameraZ>=8.237)continue;
+            double a=d*.643,z=d*8.237;
+            texturePoint(a,2.947,z,-1,u,V);texturePoint(-a,2.947,z,-1,U,V);
+            texturePoint(-a,3.161,z,-1,U,v);texturePoint(a,3.161,z,-1,u,v);
+        }
+        out.endTrack();
+    }
     private void train(Frame frame, boolean firstPerson) {
-        double nose = frame.inCab() && firstPerson ? alignNose(frame, eyeX, eyeY, eyeZ) : frame.nose();
+        double nose = (frame.inCab()||frame.rideAlong()>=0) && firstPerson
+                ? alignNose(frame, eyeX, eyeY, eyeZ) : frame.nose();
         var train = stock.get(frame.variant());
         // Use the same physical indexing for platforms, carriages and the two mirrored cabs.
         double left=nose-(frame.reverse()?0:204);
@@ -284,6 +468,18 @@ final class RailScene {
             local(new Basis(p,i<4));
             if(head)shell(frame,d2,i==(frame.reverse()?7:0));
             var mesh=train.car(i);
+            if(d2<24*24){
+                out.beginSeats();
+                for(var chair:mesh.seats())for(var seat:chair.level(cameraX,cameraZ)){
+                    if(!seat.visible(cameraX,cameraY,cameraZ))continue;
+                    float[] v=seat.v();
+                    for(int j=0;j<20;j+=5)texturePoint(v[j],v[j+1],v[j+2],seat.rgb(),v[j+3],v[j+4]);
+                }
+                out.endTrack();
+                int table=frame.rideAlong()<0?0:Tray.LOCAL.position(active,lane,8-i);
+                Tray.draw(tableVertices,mesh.seats(),head,table,cameraX,cameraY,cameraZ);
+                fittings(head?Cabin.HEAD:Cabin.COACH,11);
+            }
             for(var part:d2<24*24?mesh.near():d2<76*76?mesh.middle():mesh.far()){
                 int color=part.color();
                 if(i==(frame.reverse()?7:0) && (color==0xfff6b8||color==0xfffadc))
@@ -303,8 +499,13 @@ final class RailScene {
                         sign("type"+frame.variant(),true,0,1.376,-2.81,1.68,1.36,.215,0x182636);
                     }
                 }
-                if(cameraZ>-9.82)sign(frame.reverse()?"nextA":"nextB",false,0,3.053,-9.841,.002,1.245,.207,0xffbc58);
-                if(!head&&cameraZ<9.82)sign(frame.reverse()?"nextA":"nextB",false,0,3.053,9.841,.002,1.245,.207,0xffbc58);
+                information(frame,head);
+            }
+            // End doors use the physical route axis. Coach 04 faces the opposite
+            // way to coach 05, but each interior partition is 8.37 m from centre.
+            if(d2<45*45)for(int end=-1;end<=1;end+=2)if(Stations.gate(i,end)){
+                local(new Basis(p,end<0));
+                vestibule(frame.opening(lane,i,end),8-i,8-i-end);
             }
             // Each flank has its own local outward normal. Only the platform side unlocks.
             for(int side=-1;side<=1;side+=2){
@@ -320,11 +521,126 @@ final class RailScene {
             }
             if(i<7){
                 local(new Basis(active.at(s+12.75),false));
-                box(-1.21,.88,-.39,-.48,3.22,.39,0x303945);
-                box(.48,.88,-.39,1.21,3.22,.39,0x303945);
-                box(-.48,.88,-.39,.48,1.11,.39,0x465966);
-                box(-.48,3.10,-.39,.48,3.22,.39,0x303945);
+                gangway();
             }
+        }
+    }
+
+    private static final int SEAL=0x1a3343, ALUMINIUM=0xb8c9cf;
+    private double localRange2(double z){
+        double dy=cameraY-2.2,dz=cameraZ-z;
+        return cameraX*cameraX+dy*dy+dz*dz;
+    }
+
+    // Mirrored fixed trim on the vestibule and bridge.
+    private void half(int side,double x,double y,double z,double X,double Y,double Z,int c){
+        if(x>=X)return;
+        if(side<0)box(-X,y,z,-x,Y,Z,c);
+        else box(x,y,z,X,Y,Z,c);
+    }
+    // The entire panel translates into the +X pocket, to the passenger's
+    // left when looking out of a saloon. The local basis flips at the other end.
+    private static final double JAMB=.46, TRAVEL=.94, STILE=.042;
+    private static final double PANE_BASE=1.509, PANE_TOP=2.772;
+    private void leafPart(double shift,double x,double y,double z,double X,double Y,double Z,int c){
+        x+=shift;
+        X=Math.min(X+shift,JAMB);
+        if(x<X)box(x,y,z,X,Y,Z,c);
+    }
+    // A vertical decal or pane viewed from either side. Clip the trailing edge
+    // at the pocket without stretching the marking or moving its centre.
+    private void leafFace(double shift,double x,double y,double X,double Y,double depth,int argb){
+        x+=shift;
+        X=Math.min(X+shift,JAMB);
+        if(x>=X)return;
+        boolean inside=cameraZ<8.37;
+        double z=8.37+(inside?-depth:depth);
+        double a=inside?X:x,b=inside?x:X;
+        point(a,y,z,argb);point(b,y,z,argb);point(b,Y,z,argb);point(a,Y,z,argb);
+    }
+    private void saloonDoor(double open,boolean near){
+        double shift=TRAVEL*open;
+        if(shift>=2*JAMB)return;
+        double edge=JAMB-STILE;
+        // One continuous kick plate with a brushed sill, one window and two
+        // perimeter stiles. No mullion at the centre of the clear opening.
+        leafPart(shift,-JAMB,1.12,8.349,JAMB,1.485,8.391,0xe6e8e4);
+        leafPart(shift,-JAMB,1.485,8.348,-edge,2.843,8.392,SEAL);
+        leafPart(shift,edge,1.485,8.348,JAMB,2.843,8.392,SEAL);
+        leafPart(shift,-edge,1.485,8.348,edge,PANE_BASE,8.392,SEAL);
+        leafPart(shift,-edge,PANE_TOP,8.348,edge,2.843,8.392,SEAL);
+        leafFace(shift,-edge,2.085,edge,2.17,.007,0xffdeeaed);
+        if(!near)return;
+        leafPart(shift,-JAMB,1.12,8.346,-.447,2.843,8.394,0x152431);
+        leafPart(shift,-.447,1.485,8.347,-.432,2.843,8.393,ALUMINIUM);
+        leafPart(shift,.432,1.485,8.347,.447,2.843,8.393,ALUMINIUM);
+        leafPart(shift,-.447,1.12,8.347,JAMB,1.249,8.393,0xa6b7c0);
+        leafFace(shift,-edge,2.062,edge,2.076,.007,0xff3676a9);
+        leafFace(shift,-.092,2.118,.054,2.137,.011,0xff245876);
+        for(int k=0;k<6;k++){
+            double x=.041+.009*k,h=.034-.005*k;
+            leafFace(shift,x,2.1275-h,x+.009,2.1275+h,.011,0xff245876);
+        }
+    }
+    private void vestibule(double open,int coach,int next){
+        double r=localRange2(8.37);
+        if(r>33*33)return;
+        int status=open<=0?0x69a0be:open<1?0xffb13f:0x4debb5;
+        box(-.462,2.843,8.324,.462,2.928,8.441,SEAL);
+        saloonDoor(open,r<=11*11);
+        if(r<14*14){
+            fittings(Cabin.END,11);
+            fittings(coach>next?Cabin.WATER:Cabin.WASH,11);
+        }
+        if(r>11*11)return;
+        for(int side=-1;side<=1;side+=2){
+            if(cameraZ<8.324||cameraZ>8.441) {
+                // Flush LED strips retain their own colour on both faces.
+                int led=0xff000000|status;
+                double z=cameraZ<8.324?8.32:8.445;
+                double x=.126*side,X=.403*side;
+                if((cameraZ<z)==(side>0)){double t=x;x=X;X=t;}
+                point(x,2.865,z,led);point(X,2.865,z,led);
+                point(X,2.905,z,led);point(x,2.905,z,led);
+            }
+            half(side,.511,1.114,8.331,.531,3.314,8.425,0xe6edf0);
+        }
+        box(-.088,2.851,8.292,.088,2.921,8.464,0x102332);
+        box(-.036,2.865,8.286,.036,2.907,8.47,0x345265);
+        box(-.009,2.875,8.281,.009,2.894,8.475,status);
+        // The fixed floor guide and door label remain visible when the leaf retracts.
+        box(-.46,1.109,8.286,.46,1.119,8.482,0xc9d7db);
+        box(-.46,1.117,8.351,.46,1.121,8.389,0x475867);
+        if(cameraZ<8.31||cameraZ>8.45){
+            double x=cameraZ<8.31?-.746:.746;
+            box(x-.196,2.404,8.318,x+.196,2.561,8.43,0x294e6a);
+            sign("autoDoor",false,x,2.483,8.374,.059,.331,.104,0xf2f8fb);
+        }
+        if(cameraZ>8.45){
+            box(-.461,2.934,8.431,.461,3.143,8.456,0x193956);
+            sign("car"+coach,false,0,3.038,8.459,.001,.618,.155,0xe2fbff);
+        }
+        bridgeEntry(next);
+    }
+
+    private void bridgeEntry(int next){
+        // Short silver trim and the illuminated number at the actual car end.
+        box(-.385,3.119,12.169,.385,3.295,12.222,0x2b3136);
+        if(cameraZ<12.16)sign("car"+next,false,0,3.209,12.165,.001,.537,.128,0xffe3aa);
+    }
+
+    private void gangway(){
+        // The exterior bellows stay behind the smooth inner panels.
+        box(-1.21,.88,-.286,-.506,3.22,.286,0x313133);
+        box(.506,.88,-.286,1.21,3.22,.286,0x313133);
+        box(-.51,.88,-.40,.51,1.11,.40,0x54575a);
+        box(-.51,3.13,-.286,.51,3.22,.286,0x303439);
+        if(localRange2(0)>12*12)return;
+        box(-.468,1.108,-.37,.468,1.119,.37,0x838483);
+        for(int j=-3;j<=3;j++){
+            double z=j*.071;
+            for(int side:new int[]{-1,1})half(side,.555,.926,z-.017,1.224,3.224,z+.017,0x4d5155);
+            box(-.55,3.145,z-.017,.55,3.224,z+.017,0x4d5155);
         }
     }
 
@@ -332,6 +648,11 @@ final class RailScene {
     private void pane(double x,double y,double z,double Y,double Z,int c) {
         if(cameraX<x){double t=z;z=Z;Z=t;}
         point(x,y,Z,c);point(x,y,z,c);point(x,Y,z,c);point(x,Y,Z,c);
+    }
+    private void passageGlass(double open){
+        if(localRange2(8.37)>33*33)return;
+        double edge=JAMB-STILE;
+        leafFace(TRAVEL*open,-edge,PANE_BASE,edge,PANE_TOP,0,0x6731576a);
     }
     private double distanceToTerminal(){
         double x=eyeX-terminal.x,z=eyeZ-terminal.z;
@@ -355,11 +676,11 @@ final class RailScene {
                 }
             }
         }
-        if(platforms)for(int e=0;e<2;e++)for(int i=0;i<8;i++){
+        if(platforms)for(int e=0;e<(active.shuttle?3:2);e++)for(int i=0;i<8;i++){
             var b=bays[e][i];
             if(!windowBays[e][i])continue;
             local(b);
-            double open=(e==0)==frame.reverse()?Stations.opening(frame.dwell()):0;
+            double open=here(frame,e)?Stations.opening(frame.dwell()):0;
             for(int j=0;j<10;j++){
                 double z=-10.42+2.084*j;
                 pane(1.969,1.65,z+.04,3.20,z+2.045,0x3067abbe);
@@ -378,10 +699,10 @@ final class RailScene {
             local(new Basis(p,i<4));
             boolean head=i==0 || i==7;
             int n=head?9:16;
-            double pitch=(head?13.04:20.48)/n;
+            double pitch=(head?11.25:16.90)/n;
             for(int side:new int[]{-1,1}){
                 for(int j=0;j<n;j++){
-                    double z=-10.24+j*pitch;
+                    double z=-8.45+j*pitch;
                     pane(1.637*side,1.961,z+.10,2.867,z+pitch-.10,
                           Math.abs(cameraX)<1.6 && Math.abs(cameraZ)<12.55?0x17225870:0x89122e44);
                 }
@@ -397,6 +718,10 @@ final class RailScene {
                 int col=cameraZ<top&&Math.abs(cameraX)<1.46?0x132f5575:0xb8153349;
                 point(-.91,2.31,foot-.09,col);point(.91,2.31,foot-.09,col);
                 point(1.09,3.054,top,col);point(-1.09,3.054,top,col);
+            }
+            for(int end=-1;end<=1;end+=2)if(Stations.gate(i,end)){
+                local(new Basis(p,end<0));
+                passageGlass(frame.opening(lane,i,end));
             }
         }
     }
@@ -417,6 +742,9 @@ final class RailScene {
     }
 
     /** Cache only sections near the camera. Far sections keep a single midpoint. */
+    private boolean atStation(double s){
+        return s<=204||s>=active.length()-204||Math.abs(s-active.length()*.5)<=102;
+    }
     private final class Section {
         final int index;
         final double start, end;
@@ -444,7 +772,7 @@ final class RailScene {
             for(int j=0;j<slabs.length-1;j++){
                 Basis a=slabs[j], b=slabs[j+1];
                 tile(a,b,j&1,0,riding);
-                if(platforms && index<7 && start+j*PermanentWay.LENGTH<204){
+                if(platforms && !active.shuttle && index<7 && start+j*PermanentWay.LENGTH<204){
                     double fraction=Math.min(1,(204-start)/PermanentWay.LENGTH-j);
                     for(int k=1;k<=3;k++)tile(a,b,fraction<.99?2:(j&1),-5*k,riding);
                 }
@@ -465,12 +793,12 @@ final class RailScene {
             for (int j=0; j<count; j+=4) {
                 Basis a=samples[j], b=samples[Math.min(j+4, count)];
                 double s=start+j;
-                boolean yard=platforms && s<204;
+                boolean yard=platforms && (active.shuttle?atStation(s+2):s<204);
                 // Platform faces on the right and parallel tracks on the left.
                 if(!yard)beam(a,b,-2.70,-1.35,2.70,-.70,0x979591);
                 else beam(a,b,-2.49,-1.35,2.70,-.725,0x898a88);
                 if(!yard)beam(a,b,-2.66,-.70,-2.47,.48,0xc1c4c0);
-                if(!platforms || s>=204&&s<active.length()-204)
+                if(!platforms || !yard&&s<active.length()-204)
                     beam(a,b,2.47,-.70,2.66,.48,0xc1c4c0);
                 beam(a,b,-.018,5.582,.018,5.621,0x494843);
                 if(near && !yard){
@@ -497,7 +825,8 @@ final class RailScene {
             // Pier, catenary mast, insulator and cantilever. Fixed to the world, not the train.
             local(new Basis(mid, false, true));
             // The first station has its own spans over the pedestrian passage (s = 78..86).
-            if(!platforms || (start+end)*.5<76 || (start+end)*.5>88){
+            double midS=(start+end)*.5;
+            if(!platforms || (active.shuttle?!atStation(midS):midS<76||midS>88)){
                 box(-1.88,-2.08,-1.43, 1.88,-1.22,1.43,0x8996a0);
                 box(-1.19,-80,-1.1,1.19,-2.08,1.1,0xa4aeb6);
             }
@@ -568,26 +897,88 @@ final class RailScene {
         cameraZ=b.forward(x,y,z);
     }
 
+    // Work in metres until after camera subtraction. Draw the solids first,
+    // omitting their textured side, then submit all visible decals in one pass.
+    private void fittings(Cabin.Section[] parts,double range){
+        int count=0;
+        Basis b=basis;
+        for(var section:parts){
+            double x=section.x(),y=section.y(),z=section.z(),r=section.radius();
+            if(Math.abs(cameraZ-z)>range+r || !out.sector(
+                    b.x+b.rx*x+b.ux*y+b.fx*z,b.y+b.uy*y+b.fy*z,b.z+b.rz*x+b.uz*y+b.fz*z,r))continue;
+            for(var p:section.pieces()){
+                double dx=cameraX-Math.clamp(cameraX,p.x(),p.X());
+                double dy=cameraY-Math.clamp(cameraY,p.y(),p.Y());
+                double dz=cameraZ-Math.clamp(cameraZ,p.z(),p.Z());
+                if(dx*dx+dy*dy+dz*dz>range*range)continue;
+                box(p.x(),p.y(),p.z(),p.X(),p.Y(),p.Z(),p.rgb(),p.side());
+                if(p.facing(cameraX,cameraY,cameraZ))panels[count++]=p;
+            }
+        }
+        if(count==0)return;
+        out.beginCabin();
+        for(int i=0;i<count;i++)cabinPanel(panels[i]);
+        out.endTrack();
+    }
+
+    // Order corners bottom left, bottom right, top right, top left as seen
+    // from outside each face. Text on opposite bulkheads must remain readable.
+    private void cabinPanel(Cabin.Piece p){
+        double x=p.x(),y=p.y(),z=p.z(),X=p.X(),Y=p.Y(),Z=p.Z();
+        float u=p.u(),v=p.v(),U=p.U(),V=p.V();
+        int c=0xffffffff;
+        switch(p.side()){
+            case NORTH -> {
+                texturePoint(X,y,z,c,u,V);texturePoint(x,y,z,c,U,V);
+                texturePoint(x,Y,z,c,U,v);texturePoint(X,Y,z,c,u,v);
+            }
+            case SOUTH -> {
+                texturePoint(x,y,Z,c,u,V);texturePoint(X,y,Z,c,U,V);
+                texturePoint(X,Y,Z,c,U,v);texturePoint(x,Y,Z,c,u,v);
+            }
+            case WEST -> {
+                texturePoint(x,y,z,c,u,V);texturePoint(x,y,Z,c,U,V);
+                texturePoint(x,Y,Z,c,U,v);texturePoint(x,Y,z,c,u,v);
+            }
+            case EAST -> {
+                texturePoint(X,y,Z,c,u,V);texturePoint(X,y,z,c,U,V);
+                texturePoint(X,Y,z,c,U,v);texturePoint(X,Y,Z,c,u,v);
+            }
+            case UP -> {
+                texturePoint(x,Y,Z,c,u,V);texturePoint(X,Y,Z,c,U,V);
+                texturePoint(X,Y,z,c,U,v);texturePoint(x,Y,z,c,u,v);
+            }
+            case DOWN -> {
+                texturePoint(x,y,z,c,u,V);texturePoint(X,y,z,c,U,V);
+                texturePoint(X,y,Z,c,U,v);texturePoint(x,y,Z,c,u,v);
+            }
+            case NONE -> throw new IllegalStateException("Untextured panel");
+        }
+    }
+
     /** Emit only sides facing the eye. Use doubles until the camera translation has cancelled. */
     private void box(double x,double y,double z,double X,double Y,double Z,int rgb) {
-        if (cameraX < x) {
+        box(x,y,z,X,Y,Z,rgb,Side.NONE);
+    }
+    private void box(double x,double y,double z,double X,double Y,double Z,int rgb,Side textured) {
+        if (cameraX < x && textured!=Side.WEST) {
             int c=shade(rgb, .81);
             point(x,y,z,c); point(x,y,Z,c); point(x,Y,Z,c); point(x,Y,z,c);
-        } else if (cameraX > X) {
+        } else if (cameraX > X && textured!=Side.EAST) {
             int c=shade(rgb, .89);
             point(X,y,Z,c); point(X,y,z,c); point(X,Y,z,c); point(X,Y,Z,c);
         }
-        if (cameraY < y) {
+        if (cameraY < y && textured!=Side.DOWN) {
             int c=shade(rgb, .55);
             point(x,y,z,c); point(X,y,z,c); point(X,y,Z,c); point(x,y,Z,c);
-        } else if (cameraY > Y) {
+        } else if (cameraY > Y && textured!=Side.UP) {
             int c=0xff000000 | rgb;
             point(x,Y,Z,c); point(X,Y,Z,c); point(X,Y,z,c); point(x,Y,z,c);
         }
-        if (cameraZ < z) {
+        if (cameraZ < z && textured!=Side.NORTH) {
             int c=shade(rgb, .71);
             point(X,y,z,c); point(x,y,z,c); point(x,Y,z,c); point(X,Y,z,c);
-        } else if (cameraZ > Z) {
+        } else if (cameraZ > Z && textured!=Side.SOUTH) {
             int c=shade(rgb, .91);
             point(x,y,Z,c); point(X,y,Z,c); point(X,Y,Z,c); point(x,Y,Z,c);
         }
@@ -598,6 +989,12 @@ final class RailScene {
                 | ((int)((color>>8 & 255)*multiplier)<<8) | (int)((color & 255)*multiplier);
     }
 
+    private void texturePoint(double x,double y,double z,int c,float u,float v){
+        Basis b=basis;
+        out.tex((float)((b.x-eyeX)+b.rx*x+b.ux*y+b.fx*z),
+                (float)((b.y-eyeY)+b.uy*y+b.fy*z),
+                (float)((b.z-eyeZ)+b.rz*x+b.uz*y+b.fz*z),c,u,v);
+    }
     private void point(double x,double y,double z,int c) {
         Basis b=basis;
         out.vertex((float)((b.x-eyeX) + b.rx*x + b.ux*y + b.fx*z),

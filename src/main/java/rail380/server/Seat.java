@@ -2,6 +2,7 @@ package rail380.server;
 
 import net.minecraft.*;
 import rail380.app.Service;
+import rail380.app.Dispenser;
 import rail380.geometry.Route;
 import rail380.geometry.Route.Point;
 
@@ -11,6 +12,30 @@ final class Seat extends class_1531 {
     final boolean highEnd;
     private final Point origin;
     private double lift=-.1;
+    final Dispenser water=new Dispenser();
+    static void exchange(Dispenser water,class_1661 bag,double walk,long tick){
+        var hand=bag.method_7391();
+        int bottles=hand.method_31574(class_1802.field_8469)?hand.method_7947():0;
+        water.fill(tick,walk,bottles,bag.field_7545,bag.method_7376(),(slot,drink)->{
+            var potion=class_1844.method_57400(class_1802.field_8574,switch(drink){
+                case SWIFTNESS -> class_1847.field_9005;
+                case NIGHT_VISION -> class_1847.field_8968;
+                case WATER_BREATHING -> class_1847.field_8994;
+                case HEALING -> class_1847.field_8963;
+                case LEAPING -> class_1847.field_8979;
+                case FIRE_RESISTANCE -> class_1847.field_8987;
+            });
+            bag.method_5447(slot,potion);
+            if(bottles>1)hand.method_7934(1);
+        });
+        bag.method_5431();
+    }
+    void fill(Service train,long tick){
+        exchange(water,rider.method_31548(),train.walking()?train.along():-1,tick);
+        rider.field_7512.method_7623();
+        rider.method_17356(class_3417.field_14779,class_3419.field_15248,.5f,1f);
+        rider.method_7353(class_2561.method_43470(water.hint(tick,train.along())),true);
+    }
     Seat(class_3218 world, class_3222 rider, boolean highEnd, Route.Pose p){
         super(world,p.x(),p.y()-.1,p.z());
         this.rider=rider;this.highEnd=highEnd;
@@ -54,11 +79,11 @@ final class Seat extends class_1531 {
         }
         return origin;
     }
-    void close(class_3218 w,boolean stopped,Service train){
+    void close(class_3218 w,boolean stopped,Service train,int lane){
         if(rider.method_5854()==this)rider.method_5848();
         if(rider.method_5805() && rider.method_51469()==w && !rider.method_7325()
               && rider.method_5854()==null && rider.method_5682().method_3760().method_14571().contains(rider)){
-            if(stopped && train.dwell()>0 && Platform.visit(rider,w,!train.reverse(),
+            if(stopped && train.dwell()>0 && Platform.visit(rider,w,train.route.shuttle?train.station(lane):train.reverse()?0:1,lane,
                     train.coach()==0?(highEnd?7:0):8-train.coach())){method_31472();return;}
             if(rider.method_7337()){method_31472();return;}
             Point dst=stopped?landing(w):origin;

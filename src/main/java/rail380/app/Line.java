@@ -6,7 +6,27 @@ import rail380.geometry.Route.Point;
 import rail380.sim.Pilot;
 
 /** Waypoints refer to track ends. At departure the leading nose is 204 m into the track. */
-public record Line(String variant, int cap, int compression, List<Point> points) {
+public record Line(String variant, int cap, int compression, List<Point> points,boolean shuttle) {
+    public Line(String variant,int cap,int compression,List<Point> points){this(variant,cap,compression,points,false);}
+    public static final int SPACING=70000;
+    public static Line shuttle(String variant,double x,double y,double z,float yaw){
+        double angle=Math.rint(yaw/90.)*Math.PI/2;
+        double dx=-Math.rint(Math.sin(angle)),dz=Math.rint(Math.cos(angle));
+        var pts=new ArrayList<Point>();
+        for(int k:new int[]{-1,1}){
+            double s=k*(SPACING+102);
+            pts.add(new Point(x+s*dx+7*dz,Math.min(286,y+7),z+s*dz-7*dx));
+        }
+        return new Line(variant,350,1,pts,true);
+    }
+    /** Reverse the second physical track so the platform is on the same local side. */
+    public Line opposite(){
+        if(!shuttle)throw new IllegalStateException("Single track");
+        var a=points.getFirst();var b=points.getLast();
+        double dx=-(b.z()-a.z())*15/(2*SPACING+204),dz=(b.x()-a.x())*15/(2*SPACING+204);
+        return new Line(variant,cap,compression,List.of(new Point(b.x()+dx,b.y(),b.z()+dz),
+                new Point(a.x()+dx,a.y(),a.z()+dz)),true);
+    }
     public static final int MAX_POINTS = 128;
     public static final double LENGTH = Route.TRAIN_LENGTH;
     public Line {
@@ -26,7 +46,11 @@ public record Line(String variant, int cap, int compression, List<Point> points)
                 total+=d;
             }
         }
-        if(total>120_000) throw new IllegalArgumentException("线路过长");
+        if(shuttle&&(points.size()!=2||Math.abs(total-2*SPACING-204)>.00001
+              ||points.get(0).y()!=points.get(1).y()||
+              points.get(0).x()!=points.get(1).x()&&points.get(0).z()!=points.get(1).z()))
+            throw new IllegalArgumentException("Invalid shuttle");
+        if(total>(shuttle?140_205:120_000)) throw new IllegalArgumentException("线路过长");
     }
 
     public static Line demo(String variant, double x, double y, double z, float yaw, boolean real, boolean curve) {
@@ -43,8 +67,8 @@ public record Line(String variant, int cap, int compression, List<Point> points)
     }
 
     public Route route() {
-        var r = new Route(points);
-        if (r.minRadius()<250 || r.length()<300 || r.length()>125000)
+        var r = new Route(points,shuttle);
+        if (r.minRadius()<250 || r.length()<300 || r.length()>(shuttle?140205:125000))
             throw new IllegalArgumentException("线路长度需 300–125000 米且最小半径至少 250 米");
         for (int i=0; i<=Math.ceil(r.length()/32);i++) {
             var pose = r.at(Math.min(i*32,r.length()));
@@ -56,6 +80,7 @@ public record Line(String variant, int cap, int compression, List<Point> points)
     }
 
     public Pilot plan(Route r, boolean reverse) {
+        if(shuttle)return Pilot.shuttle(SPACING);
         double[][] zones = r.speedLimits(cap,reverse);
         int at=0;
         while (at+1<zones[0].length && zones[0][at+1]<=LENGTH) at++;

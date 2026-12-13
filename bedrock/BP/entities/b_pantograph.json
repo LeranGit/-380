@@ -15,6 +15,51 @@
           ],
           "default": 0.0,
           "client_sync": true
+        },
+        "h380:tray": {
+          "type": "float",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "h380:panel": {
+          "type": "int",
+          "range": [
+            0,
+            69631
+          ],
+          "default": 4,
+          "client_sync": true
+        },
+        "h380:gang_front": {
+          "type": "float",
+          "range": [
+            0.0,
+            1.0
+          ],
+          "default": 0.0,
+          "client_sync": true
+        },
+        "h380:gang_back": {
+          "type": "float",
+          "range": [
+            0.0,
+            1.0
+          ],
+          "default": 0.0,
+          "client_sync": true
+        },
+        "h380:car": {
+          "type": "int",
+          "range": [
+            1,
+            8
+          ],
+          "default": 1,
+          "client_sync": true
         }
       }
     },

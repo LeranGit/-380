@@ -136,7 +136,10 @@ def leaf(gate,sign):
         # Single plug door. The two halves share one displacement and form one oval window.
         for y,Y,c in [(1.117,1.54,'d5e1e8'),(1.54,1.664,'20569b'),(1.664,1.85,SNOW),
                       (1.85,1.911,NIGHT),(2.85,2.91,NIGHT),(2.91,3.254,'e4edf0')]:
-            strip(1.615,y,0,1.692,Y,.628,c)
+            # End the dark lintel/sill at the window cutout. Extending under
+            # the white cheek left coincident inner faces, shimmering at speed.
+            extent=.338 if c==NIGHT else .628
+            strip(1.615,y,0,1.692,Y,extent,c)
         strip(1.615,1.85,.338,1.693,2.91,.628,SNOW)
         strip(1.614,1.912,.271,1.694,2.85,.338,NIGHT)
         for i,w in enumerate([.165,.098,.058,.021]):
@@ -178,6 +181,45 @@ def panels(terminal=False):
         art_labels(label)
     return images
 
+def line_panels():
+    images=panels(True)
+    path=os.environ.get('H380_FONT','/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc')
+    def stamp(key,txt,w=160,h=36,size=19,sub=None):
+        im=Image.new("L",(w,h));g=ImageDraw.Draw(im)
+        for word,y,s in [(txt, h/2 if not sub else h*.32,size)]+([(sub,h*.8,10)] if sub else []):
+            while True:
+                f=ImageFont.truetype(path,s,index=2)
+                l,t,r,b=g.textbbox((0,0),word,font=f)
+                if r-l<w-2:break
+                s-=1
+            g.text(((w-l-r)//2,round(y-(t+b)/2)),word,font=f,fill=255)
+        images[key]=im.point(lambda v:255 if v>=104 else 0)
+    for i,(name,roman) in enumerate([('舒城东','Shuchengdong'),('桐城东','Tongchengdong'),('安庆西','Anqingxi')]):
+        spaced=' '.join(name)+' 站'
+        stamp('station'+str(i),spaced,163,40,22,roman+' Railway Station')
+        stamp('next'+str(i),'下一站  '+name,106,19,15)
+        stamp('here'+str(i),'本站  '+name,100,19,15)
+        stamp('toward'+str(i),'开往  '+name,148,23,18)
+        if i==1:continue
+        root='line'+str(i)+'tc'
+        stamp(root+'Name',spaced,164,46,27,roman+' Railway Station')
+        stamp(root+'roof',spaced,163,36,29)
+        for k in ['back','HallAqua','HallBlue']:stamp(root+k,name+'站欢迎您',162,36,20)
+        stamp(root+'help','旅客服务中心',142,36,16)
+        for k in ['wall','ins']:stamp(root+k,('舒 城 东 站' if i==0 else '安 庆 西 站'),150,36,26)
+        for k,word in [('verseL','一路平安行'),('verseR','旅途常顺意')]:
+            im=Image.new('L',(22,110));g=ImageDraw.Draw(im)
+            for j,han in enumerate(word):g.text((11,11+j*22),han,font=ImageFont.truetype(path,18,index=2),fill=255,anchor='mm')
+            images[root+k]=im.point(lambda v:255 if v>=104 else 0)
+    stamp('autoDoor','自动门',52,17,15)
+    for i in ['C3801','C3802']:stamp(i,i,60,20,16)
+    for a,b in [(0,0),(0,2),(2,0),(2,2)]:
+        n=['舒城东','桐城东','安庆西']
+        stamp('hall'+str(a)+str(b),'1 '+n[a]+'   2 '+n[b] if a!=b else '经桐城东 → '+n[a],184,36,18)
+    stamp('both','双线往返',86,36,19)
+    for lane in range(2):stamp('check'+str(lane),str(lane+1)+' 站台',86,36,19)
+    return images
+
 def main():
     OUT.mkdir(parents=True,exist_ok=True)
     kit={'bay':bay(False,False),'low':bay(True,False),'high':bay(False,True)}
@@ -186,7 +228,7 @@ def main():
         kit['door'+name]=leaf(False,s)
     (OUT/'fittings.json').write_text(json.dumps({'kit':kit},separators=(',',':'))+'\n')
     with (OUT/'letters.txt').open('w') as out:
-        for key,im in panels(True).items():
+        for key,im in line_panels().items():
             runs=[]
             for y in range(im.height):
                 start=-1

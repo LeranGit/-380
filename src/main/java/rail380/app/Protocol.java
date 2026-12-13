@@ -13,7 +13,7 @@ public final class Protocol {
     private static final int MAGIC=0x48333802;
     public static byte[] route(Line line,int revision) {
         ByteBuffer b=ByteBuffer.allocate(13+24*line.points().size());
-        b.put(MAP).putInt(revision).put((byte)line.variant().charAt(0)).putShort((short)line.cap())
+        b.put(MAP).putInt(revision).put((byte)line.variant().charAt(0)).putShort((short)(line.shuttle()?-line.cap():line.cap()))
             .put((byte)line.compression()).putInt(line.points().size());
         for(Point p:line.points()) b.putDouble(p.x()).putDouble(p.y()).putDouble(p.z());
         return b.array();
@@ -28,20 +28,42 @@ public final class Protocol {
         if(count<2 || count>Line.MAX_POINTS || b.remaining()!=count*24)throw new IllegalArgumentException("Invalid line size");
         List<Point> points=new ArrayList<>();
         for(int i=0;i<count;i++)points.add(new Point(b.getDouble(),b.getDouble(),b.getDouble()));
-        return new Line(variant,cap,compression,points);
+        return new Line(variant,Math.abs(cap),compression,points,cap<0);
     }
-    public static byte[] state(Sample s) {
-        return ByteBuffer.allocate(25).put(UPDATE).putInt(s.revision()).putLong(s.sequence())
+    private static final int BASE=25, EXTENDED=BASE+8+2*Gangway.COUNT;
+    public static byte[] state(Sample s) {return state(s,null,null);}
+    /** The live aisle extension is omitted from saves and from ordinary idle updates. */
+    public static byte[] state(Sample s,Gangway a,Gangway b) {
+        boolean extended=s.walk()>=0 || a!=null&&a.active() || b!=null&&b.active();
+        var out=ByteBuffer.allocate(extended?EXTENDED:BASE);
+        out.put(UPDATE).putInt(s.revision()).putLong(s.sequence())
                 .putInt(Math.toIntExact(s.tick())).putShort((short)s.dwell()).put((byte)s.state().ordinal())
-                .put((byte)((s.reverse()?1:0)|(s.highEnd()?4:0)|(s.coach()<<3))).putInt(s.mount()).array();
+                .put((byte)((s.reverse()?1:0)|(s.highEnd()?4:0)|(s.coach()<<3)|(s.second()?2:0)|(s.lane()<<7))).putInt(s.mount());
+        if(extended){
+            out.putDouble(s.walk());
+            for(int i=0;i<Gangway.COUNT;i++)out.put((byte)(a==null?0:a.progress(i)));
+            for(int i=0;i<Gangway.COUNT;i++)out.put((byte)(b==null?0:b.progress(i)));
+        }
+        return out.array();
     }
     public static Sample readState(byte[] packet) {
         ByteBuffer b=open(packet,UPDATE);
-        if(packet.length!=21 && packet.length!=25)throw new IllegalArgumentException("Invalid sample size");
-        int rev=b.getInt();long seq=b.getLong();int tick=b.getInt(), dwell=b.getShort(), phase=b.get(), flags=b.get();
-        if(tick<0||dwell<0||dwell>Service.DWELL||phase<0||phase>=State.values().length||flags<0||(flags>>3)>8)
+        if(packet.length!=21 && packet.length!=BASE && packet.length!=EXTENDED)throw new IllegalArgumentException("Invalid sample size");
+        int rev=b.getInt();long seq=b.getLong();int tick=b.getInt(), dwell=b.getShort(), phase=b.get(), flags=b.get()&255;
+        int coach=(flags>>3)&15,mount=b.remaining()>=4?b.getInt():0;
+        double walk=b.hasRemaining()?b.getDouble():-1;
+        if(tick<0||dwell<0||dwell>Service.LONG_DWELL||phase<0||phase>=State.values().length||coach>8)
             throw new IllegalArgumentException("Invalid sample");
-        return new Sample(rev,seq,(flags&1)!=0,tick,dwell,State.values()[phase],b.remaining()==4?b.getInt():0,(flags&4)!=0,flags>>3);
+        if(walk!=-1 && (!Double.isFinite(walk)||mount==0||walk<Gangway.END||walk>Line.LENGTH-Gangway.END||Gangway.coachAt(walk)!=coach))
+            throw new IllegalArgumentException("Invalid passenger position");
+        while(b.hasRemaining())if((b.get()&255)>Gangway.FULL)throw new IllegalArgumentException("Invalid passage opening");
+        return new Sample(rev,seq,(flags&1)!=0,tick,dwell,State.values()[phase],mount,(flags&4)!=0,coach,(flags&2)!=0,flags>>7,walk);
+    }
+    static double[] readPassage(byte[] packet,int lane) {
+        var doors=new double[Gangway.COUNT];
+        if(packet.length==EXTENDED)for(int i=0;i<doors.length;i++)
+            doors[i]=Gangway.opening(packet[BASE+8+lane*Gangway.COUNT+i]);
+        return doors;
     }
     public static byte[] save(Service s) {
         byte[] line=route(s.line,0), sample=state(s.sample(0,0,false,false));
@@ -56,7 +78,7 @@ public final class Protocol {
         ByteBuffer b=open(Arrays.copyOfRange(bytes,start,bytes.length),MAP);
         b.getInt();Service service=new Service(readLine(b));
         service.restore(sample.reverse(),sample.tick(),sample.dwell(),
-            sample.state()!=State.PAUSED && sample.state()!=State.READY);
+            sample.state()!=State.PAUSED && sample.state()!=State.READY,sample.second());
         return service;
     }
 }

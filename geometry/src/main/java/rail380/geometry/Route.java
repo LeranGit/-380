@@ -36,7 +36,10 @@ public final class Route {
     private final double length;
     private final double minRadius;
 
-    public Route(List<Point> points) {
+    public final boolean shuttle;
+    public Route(List<Point> points) {this(points,false);}
+    public Route(List<Point> points,boolean shuttle) {
+        this.shuttle=shuttle;
         List<Point> p = List.copyOf(points);
         int n = p.size();
         if (n < 2) throw new IllegalArgumentException("Need at least two waypoints");

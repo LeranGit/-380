@@ -92,5 +92,65 @@ public class VoxelWalk {
         }
         if(opened!=14*8||closed!=14*8)throw new AssertionError("door count");
         System.out.printf(Locale.ROOT,"PASS Minecraft VoxelShapes + Platform.shapes: 4 orientations × 2 layers, %d routes, %d accepted + %d blocked door approaches, %d steps, max rise/drop %.6f m%n",tested,opened,closed,count,maxRise);
+            escalators();shuttle();
+    }
+    private static void shuttle(){
+        var line=Line.shuttle("A",0,80,0,0);
+        var r=line.route();var mate=line.opposite().route();int ok=0;
+        for(boolean client:new boolean[]{false,true}){
+            local=client;
+            for(int st=0;st<3;st++)for(int lane=0;lane<2;lane++)for(boolean open:new boolean[]{false,true}){
+                boolean rev=(st==0&&lane==0)||(st==2&&lane==1);
+                Platform.sync(local,r,mate,rev,open?100:0,st!=1);
+                for(int i=0;i<8;i++)for(int d:new int[]{-1,1}){
+                    if(!rail380.app.Stations.gate(i,d))continue;
+                    x=7+(lane==0?4.55:-17.79);y=88.111;
+                    z=(st-1)*70000.+(lane==0?1:-1)*((i-3.5)*25.5+d*11.18);
+                    if(!move(0,0))throw new AssertionError("invalid shuttle platform");
+                    double target=7+(lane==0?1.84:-16.84);
+                    boolean walk=true;
+                    for(int j=30;j>0;j--)if(!move((target-x)/j,0)){walk=false;break;}
+                    if(walk!=open)throw new AssertionError("station "+st+" lane "+lane+" bay "+i+" sign "+d+" open "+open+" blocked at "+x+" "+y+" "+z);
+                    ok++;
+                }
+            }
+        }
+        if(ok!=336)throw new AssertionError(ok);
+        System.out.println("PASS 84 gates x open/closed x server/client: "+ok);
+    }
+    private static void escalators()throws Exception {
+        int checks=0;count=0;maxRise=0;
+        for(int yaw=0;yaw<360;yaw+=90){
+            var route=Line.demo("A",0,80,0,yaw,false,false).route();
+            double angle=Math.toRadians(yaw), s=Math.rint(Math.sin(angle)),c=Math.rint(Math.cos(angle));
+            for(boolean client:new boolean[]{false,true}){
+                local=client;
+                Platform.sync(local,route,true,65);
+                for(boolean plaza:new boolean[]{true,false}){
+                    var f=Class.forName("rail380.server.Escalators").getDeclaredField(plaza?"PLAZA":"HALL"); f.setAccessible(true);
+                    var flight=f.get(null);
+                    var supports=flight.getClass().getDeclaredMethod("supports",double.class,double.class,double.class);
+                    supports.setAccessible(true);
+                    double centre=plaza?89.4:54.3,lo=plaza?-4.39:1.11,hi=plaza?1.11:8.61;
+                    double begin=plaza?28.8:16.72,end=plaza?41.95:34.2;
+                    if((boolean)supports.invoke(flight,centre,lo,(begin+end)/2))throw new AssertionError("lower floor");
+                    if((boolean)supports.invoke(flight,centre-3.3,lo,begin))throw new AssertionError("ordinary stairs");
+                    for(double offset:new double[]{0,-.36,.36})for(int sign:new int[]{-1,1}){
+                        x=c*(7+centre+offset)-s*(begin*sign-89.25);
+                        z=s*(7+centre+offset)+c*(begin*sign-89.25);
+                        y=87+lo+.001;
+                        if(!move(0,0))throw new AssertionError("cannot initialise");
+                        double at=begin;int tick=0;
+                        while((boolean)supports.invoke(flight,centre+offset,y-87,at)){
+                            if(!move(-s*sign*.07,c*sign*.07))throw new AssertionError("step blocked "+at);
+                            at+=.07;if(++tick>300)throw new AssertionError("overshoot");
+                        }
+                        if(Math.abs(y-87-hi)>EPS || at<end-.001 || at>end+.071)throw new AssertionError("lost traction "+at+" at y="+y);
+                        checks++;
+                    }
+                }
+            }
+        }
+        System.out.printf(Locale.ROOT,"AutoCheck PASS: %d rides, %d movements; max %.6f m%n",checks,count,maxRise);
     }
 }

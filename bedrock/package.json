@@ -2,5 +2,5 @@
   "private":true,
   "type":"module",
   "scripts":{"typecheck":"tsc --allowJs --checkJs --noEmit --skipLibCheck --target ES2021 --module esnext --moduleResolution node BP/scripts/main.js","test":"node tools/check.mjs"},
-  "devDependencies":{"@minecraft/server":"2.0.0","@minecraft/common":"1.1.0","@minecraft/vanilla-data":"1.21.90","typescript":"5.8.3"}
+  "devDependencies":{"@minecraft/server":"2.0.0","@minecraft/server-ui":"2.0.0","@minecraft/common":"1.1.0","@minecraft/vanilla-data":"1.21.90","typescript":"5.8.3"}
 }

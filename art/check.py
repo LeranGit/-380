@@ -3,6 +3,7 @@
 from pathlib import Path
 import json, re
 from build import generate
+from upholstery import INDEX, ASSETS as SHARED, fabric_uv
 
 def components(mesh):
     parts=[{i} for i in range(len(mesh))]
@@ -28,9 +29,20 @@ if __name__=='__main__':
     base=Path(__file__).parent
     models=json.loads((base/'models.json').read_text())
     assert models==generate()
+    assert models==json.loads((SHARED/'models.json').read_text())
+    uvs=(SHARED/'seats.txt').read_text().splitlines()
+    assert len(uvs)==len(INDEX)==32
+    for row in uvs:
+        tag,k,*values=row.split()
+        coords=fabric_uv([tag])
+        assert int(k)==INDEX[tag][1]
+        assert list(map(int,values))==[q for side in ('north','south','east','up') for q in coords[side]]
     for kind,cars in models.items():
         for name,m in cars.items():
             assert 0 < len(m) < 950
+            tags=[INDEX[b[6]] for b in m if b[6] in INDEX]
+            assert tags==[('ABCD'.index(kind)+(4 if name=='head' else 0),k)
+                          for seat in range(36 if name=='head' else 80) for k in range(4)]
             assert len(components(m))==1, (kind,name, 'disconnected components')
             assert not list(overlaps(m)), (kind,name,'coplanar faces of different colours')
             assert max(box[5] for box in m) == 12.55 if name!="head" else 6 < max(box[5] for box in m)<9
@@ -50,6 +62,11 @@ if __name__=='__main__':
                     assert x>=.47 or X<=-.47 or Z<=4.4 or Y<=2.41 or y>=3.00
             print(f'{kind} {name:11s} {len(m):3d} boxes    PASS')
 
+    kit=json.loads((SHARED/'fittings.json').read_text())['kit']
+    for key in ('doorL','doorR'):
+        # Test both inner and outer panel faces for overlapping surface colours.
+        assert not [p for p in overlaps(kit[key]) if p[2] in (0,3)],key
+    print("Seat layout, atlas tags and boarding panel faces PASS")
     from terminal import Terminal
     from nose import Skin,ASSETS,encode
     from contextlib import redirect_stdout

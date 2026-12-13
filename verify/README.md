@@ -6,7 +6,7 @@
 python3 verify/build.py
 ```
 
-Windows 安装了 Python 启动器时可用 `py -3 verify/build.py`。成功后打印 SHA-256 和文件位置，当前版本为 `build/verified/harmony380-0.6.1-alpha.7.jar`。每次构建以退出码为准，依赖下载失败不会覆盖此前的产物。
+Windows 安装了 Python 启动器时可用 `py -3 verify/build.py`。成功后打印 SHA-256 和文件位置，当前版本为 `build/verified/harmony380-0.8.6-alpha.15.jar`。每次构建以退出码为准，依赖下载失败不会覆盖此前的产物。
 
 ## 依赖和边界
 
@@ -40,7 +40,7 @@ python3 -B verify/compare_prefetch.py
 python3 -B verify/compat.py --smoke
 ```
 
-基岩端还要执行 [基岩构建和脚本测试](../bedrock/README.md)。[工作流示例](ci.example.yml) 汇总了两端的检查命令。它保存在 verify 文件夹中，默认不会启动 GitHub Actions。Java 游戏内乘车结果和服务端、网络及基岩端的测试范围见 [试验记录](../docs/experiments.md)。
+基岩端还要执行 [基岩构建和脚本测试](../bedrock/README.md)。[工作流示例](ci.example.yml) 汇总了两端的检查命令。它保存在 verify 文件夹中，默认不会启动 GitHub Actions。Java 游戏内乘车结果和服务端、网络及基岩端的测试范围见 [本版验证范围](../README.md)。
 
 ## 站内引导与碰撞
 
@@ -51,3 +51,6 @@ python3 -B verify/voxel_walk.py
 python3 -B verify/voxel_walk.py --mc 1.21
 python3 -B verify/station06.py
 ```
+
+
+使用 `python3 -B verify/tap_inventory.py` 验证 1.21.1 的药水和背包交换。加 `--mc 1.21` 可复测旧版。运行 `python3 -B art/check_traction.py` 可单独复算四种车型的音量变化，依赖见 [音效说明](../art/SOUND.md)。

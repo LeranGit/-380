@@ -20,13 +20,14 @@ final class RollingStock {
         // Keep the shell, nose, stripe, large bogie pieces and contact shoe. Drop seats and small fittings.
         boolean distant() {
             if (y0 >= 4) return true;
+            if (y0>=1.105 && y1<2.4 && x0>-1.51 && x1<1.51 && z0>-9.9 && z1<9.9) return false;
             if (x0 > -1.5 && x1 < 1.5 && y0 > 1 && y1 < 3.45 && z1 < 3) return false;
             double x = x1 - x0, y = y1 - y0, z = z1 - z0;
             return Math.max(x*y, Math.max(y*z, z*x)) >= .15;
         }
     }
 
-    record Mesh(Part[] near, Part[] middle, Part[] far) {}
+    record Mesh(Part[] near, Part[] middle, Part[] far,Upholstery.Seat[] seats) {}
     record Variant(Mesh head, Mesh coach, Mesh pantograph) {
         Mesh car(int i) {
             return i == 0 || i == 7 ? head : i == 2 || i == 5 ? pantograph : coach;
@@ -80,8 +81,10 @@ final class RollingStock {
             expect(s, ']');
             parts.add(new Part(x0, y0, z0, x1, y1, z1, rgb));
         } while (more(s, ']'));
-        return new Mesh(parts.toArray(Part[]::new), parts.stream().filter(p->p.distant()
-                || p.y0()>=2.85 || p.x1()-p.x0()>.42 || p.y1()-p.y0()>.45).toArray(Part[]::new),parts.stream().filter(Part::distant).toArray(Part[]::new));
+        return new Mesh(parts.stream().filter(p->!Upholstery.fabric(p)).toArray(Part[]::new),
+                parts.stream().filter(p->p.distant()||p.y0()>=2.85||p.x1()-p.x0()>.42
+                    ||p.y1()-p.y0()>.45||Upholstery.fabric(p)).toArray(Part[]::new),
+                parts.stream().filter(Part::distant).toArray(Part[]::new),Upholstery.panels(parts));
     }
 
     private static String key(StreamTokenizer s) throws IOException {
