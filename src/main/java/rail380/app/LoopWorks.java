@@ -208,7 +208,7 @@ public final class LoopWorks {
         if(along>=-24 && along<=Circuit.L+24 && across>=-385 && across<=400){
             int s=works.chainage(worldX,worldZ),u=works.lateral(worldX,worldZ);
             int st=circuit.nearest(worldX,worldZ),v=s-Circuit.center(st);
-            if(Math.abs(v)<=200&&u>=-82&&u<=224){
+            if(Math.abs(v)<=200&&u>=-82&&u<=StationAccess.FRONT){
                 if(Circuit.main(st))works.station(st/Circuit.MID,u,v);
                 else smallStation(st,u,v);
             }
@@ -231,9 +231,10 @@ public final class LoopWorks {
      * origin; the computational grid is centred on world voxels instead.
      */
     private final class StationPatch {
-        private static final int BASE=-10;
+        // One or more 64-cell slices per column. A low station, a tall tower
+        // or both in the same building need not share a fixed rail-relative cap.
         private static final double EPS=1e-7;
-        final int ox,oz,x0,z0,width,depth,entrance,forecourt;
+        final int ox,oz,x0,z0,width,depth,entrance,entryZ,forecourt,plazaZ,base,layers;
         final double du,dv,height;
         final long[] mask;
         final BitSet pending;
@@ -247,30 +248,46 @@ public final class LoopWorks {
             dv=dx*(ox+.5-site.x())+dz*(oz+.5-site.z());
             height=site.y()-y;
             var layout=circuit.layout(st);
-            entrance=(int)Math.round(layout.anchor(LocalStation.Spot.ENTRY).x()-du);
-            forecourt=(int)Math.round(layout.anchor(LocalStation.Spot.FORECOURT).x()-du);
+            var entry=layout.anchor(LocalStation.Spot.ENTRY);
+            var plaza=layout.anchor(LocalStation.Spot.FORECOURT);
+            entrance=(int)Math.round(entry.x()-du);entryZ=(int)Math.round(entry.z()-dv);
+            forecourt=(int)Math.round(plaza.x()-du);plazaZ=(int)Math.round(plaza.z()-dv);
             int lo=Integer.MAX_VALUE,hi=Integer.MIN_VALUE,back=lo,front=hi;
+            int bottom=320-y,top=-64-y;
             for(var p:layout.clearances()){
                 lo=Math.min(lo,left(p.x0()-du));hi=Math.max(hi,right(p.x1()-du));
                 back=Math.min(back,left(p.z0()-dv));front=Math.max(front,right(p.z1()-dv));
+                bottom=Math.min(bottom,(int)Math.floor(height+p.floor()+EPS));
+                top=Math.max(top,(int)Math.ceil(height+p.top()-EPS));
             }
             x0=lo;z0=back;width=hi-lo;depth=front-back;
-            mask=new long[Math.multiplyExact(width,depth)];
-            pending=new BitSet(mask.length);
+            base=Math.max(bottom,-64-y);top=Math.min(top,320-y);
+            layers=Math.max(1,(top-base+63)/64);
+            int area=Math.multiplyExact(width,depth);
+            mask=new long[Math.multiplyExact(layers,area)];
+            pending=new BitSet(area);
             for(var p:layout.clearances()){
-                int first=(int)Math.floor(height+p.floor()+EPS)-BASE;
-                int last=(int)Math.ceil(height+p.top()-EPS)-BASE;
-                if(first<0||last>64||first>=last)throw new IllegalStateException("invalid station clearance height: "+p);
-                long bits=(-1L<<first)&(-1L>>>(64-last));
+                int first=Math.max(0,(int)Math.floor(height+p.floor()+EPS)-base);
+                int last=Math.min(top,(int)Math.ceil(height+p.top()-EPS))-base;
+                if(first>=last)continue;
                 int u0=left(p.x0()-du)-x0,u1=right(p.x1()-du)-x0;
                 int v0=left(p.z0()-dv)-z0,v1=right(p.z1()-dv)-z0;
-                for(int v=v0;v<v1;v++){
-                    int j=v*width;
-                    pending.set(j+u0,j+u1);
-                    for(int i=j+u0;i<j+u1;i++)mask[i]|=bits;
+                for(int layer=first/64;layer*64<last;layer++){
+                    int low=Math.max(0,first-layer*64),high=Math.min(64,last-layer*64);
+                    long bits=(-1L<<low)&(-1L>>>(64-high));
+                    for(int v=v0;v<v1;v++){
+                        int j=v*width;
+                        pending.set(j+u0,j+u1);
+                        for(int i=j+u0;i<j+u1;i++)mask[i*layers+layer]|=bits;
+                    }
                 }
             }
             cursor=Math.max(0,-z0*width);
+        }
+        int cell(int u,int h,int v){
+            if(u<x0||u>=x0+width||v<z0||v>=z0+depth||h<base||h>=base+64*layers)return -1;
+            int j=(v-z0)*width+u-x0,k=h-base;
+            return (mask[j*layers+k/64]&(1L<<(k%64)))==0?-1:j;
         }
         void near(int u,int v){
             if(u<x0||u>=x0+width||v<z0||v>=z0+depth)return;
@@ -281,20 +298,23 @@ public final class LoopWorks {
             int u=j%width+x0,v=j/width+z0;
             int x=ox+dz*u+dx*v,z=oz-dx*u+dz*v;
             if(!world.loaded(x,z))return;
-            long bits=mask[j];
-            while(bits!=0){
-                int a=Long.numberOfTrailingZeros(bits);
-                int n=Long.numberOfTrailingZeros(~(bits>>>a));
-                if(!works.rowBudget(n))return;
-                int low=BASE+a,high=low+n-1;
-                boolean prune=false;
-                for(int h=Math.max(low,-64-y);h<=Math.min(high,319-y);h++){
-                    var k=works.inspect(x,y+h,z);
-                    if(k==TRUNK||k==LEAVES){prune=true;continue;}
-                    if(Earthworks.natural(k)&&!works.excavate(x,y+h,z,AIR))return;
+            for(int layer=0;layer<layers;layer++){
+                long bits=mask[j*layers+layer];
+                while(bits!=0){
+                    int a=Long.numberOfTrailingZeros(bits);
+                    int n=Long.numberOfTrailingZeros(~(bits>>>a));
+                    if(!works.rowBudget(n))return;
+                    int low=base+layer*64+a,high=low+n-1;
+                    boolean prune=false;
+                    for(int h=low;h<=high;h++){
+                        var k=works.inspect(x,y+h,z);
+                        if(k==TRUNK||k==LEAVES){prune=true;continue;}
+                        if(Earthworks.natural(k)&&!works.excavate(x,y+h,z,AIR))return;
+                    }
+                    // Earthworks' tree mask is at most one slice wide.
+                    if(prune&&!works.clearTree(x,z,low,high))return;
+                    bits=a+n==64?0:bits&(-1L<<(a+n));
                 }
-                if(prune&&!works.clearTree(x,z,low,high))return;
-                bits=a+n==64?0:bits&(-1L<<(a+n));
             }
             // A missing chunk or incomplete write stays pending, not "finished".
             pending.clear(j);
@@ -314,6 +334,28 @@ public final class LoopWorks {
             }
         }
     }
+    /**
+     * The custom architectural boxes participate in entity, not vanilla liquid,
+     * collision. Seal just the exterior faces of a built below-grade district.
+     * The voxel map is exactly the one used for excavation. Do not fill lakes,
+     * touch neighbouring chunks, or affect a bucket poured inside a finished hall.
+     */
+    public boolean exteriorFlow(int fx,int fy,int fz,int tx,int ty,int tz){
+        if(ty>=y||ty<y-32)return false;
+        int u=works.lateral(tx+.5,tz+.5);
+        if(u<=StationAccess.BACK||u>=StationAccess.FRONT)return false;
+        int s=works.chainage(tx+.5,tz+.5);
+        if(s<0||s>Circuit.L)return false;
+        int i=circuit.nearest(tx+.5,tz+.5),v=s-Circuit.center(i);
+        if(Circuit.main(i)||Math.abs(v)>=StationAccess.HALF||!StationAccess.below(circuit.layout(i)))return false;
+        var patch=stations[i];
+        if(patch==null)stations[i]=patch=new StationPatch(i);
+        int into=patch.cell(u,ty-y,v);
+        if(into<0)return false;
+        int from=patch.cell(works.lateral(fx+.5,fz+.5),fy-y,works.chainage(fx+.5,fz+.5)-Circuit.center(i));
+        return from<0||patch.pending.get(from)&&!patch.pending.get(into);
+    }
+
     private void smallStation(int st,int u,int v){
         StationPatch p=stations[st];
         if(p==null)stations[st]=p=new StationPatch(st);
@@ -322,8 +364,8 @@ public final class LoopWorks {
             for(int i=-d;i<=d&&works.space();i++)for(int j=-d;j<=d&&works.space();j++){
                 if(Math.max(Math.abs(i),Math.abs(j))!=d)continue;
                 p.near(u+i,v+j);
-                p.near(p.entrance+i,j);
-                p.near(p.forecourt+i,j);
+                p.near(p.entrance+i,p.entryZ+j);
+                p.near(p.forecourt+i,p.plazaZ+j);
             }
         p.sweep();
     }

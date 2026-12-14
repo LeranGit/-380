@@ -235,23 +235,18 @@ final class Booking {
     }
     private void localGate(class_3222 p,class_3218 world,long seq,Service t,Place v,boolean arrived){
         int station=station(p);double x=v.x(),z=v.z();
-        if(Math.abs(z)>160||v.y()< -8||v.y()>48||x< -25||x>224)return;
-        // Public approaches, tower galleries and ticket halls are outside
-        // the secured area. Do not re-run station prompts across the plaza.
-        if(x>62){
-            p.method_5738(CHECKED);p.method_5738(ARRIVED);
-            notices.remove(p.method_5667());return;
-        }
-        if(Math.abs(z)>104||v.y()<.92||v.y()>11)return;
+        if(!StationAccess.vicinity(x,z,0))return;
         var layout=circle.layout(station);var gate=layout.anchor(LocalStation.Spot.SECURITY);
-        if(x>gate.x()+3.2&&v.y()<3.5){
+        boolean level=StationAccess.level(v,gate);
+        if(x>gate.x()+3.2){
             p.method_5738(CHECKED);p.method_5738(ARRIVED);
-            if(Math.abs(z)<12)notify(p,seq,IDLE,paid(p)?"请从中央安检门入站":"右键售票机或 /h380 12306 选站");
+            if(level&&Math.abs(z-gate.z())<12&&x<=layout.anchor(LocalStation.Spot.ENTRY).x()+3.2)
+                notify(p,seq,IDLE,paid(p)?"请从安检门入站":"右键售票机或 /h380 12306 选站");
+            else notices.remove(p.method_5667());
             return;
         }
         if(arrived)return;
-        boolean atGate=Math.abs(z)<2.2&&Math.abs(x-gate.x())<1.9&&v.y()<3.3;
-        if(atGate){
+        if(StationAccess.gate(v,gate)){
             byte decision=decision(paid(p)&&origin(p)==station,flagged(p));
             if(decision==PASS){
                 if(x<=gate.x()+.15)allow(p,seq);
@@ -262,8 +257,9 @@ final class Booking {
                 if(x<gate.x()-.28)Platform.localEntry(p,world,station);
             }
         }else if(passed(p)){
-            notify(p,seq,IDLE,guide(p,t)+(advice(p,t)==0?" · 沿检票口直行":" · 经天桥到对侧"));
-        }else if((x<9||x<gate.x()-2.1&&Math.abs(z)<2.2)&&Platform.standing(p)){
+            if(level||StationAccess.level(v,layout.anchor(LocalStation.Spot.PLATFORM_0)))
+                notify(p,seq,IDLE,guide(p,t)+" · "+StationAccess.shortWay(layout,advice(p,t)));
+        }else if(StationAccess.restricted(v,layout)&&Platform.standing(p)){
             refuse(p,seq,flagged(p)?ALARM:NO_TICKET);Platform.localEntry(p,world,station);
         }
     }

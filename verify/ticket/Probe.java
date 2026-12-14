@@ -16,6 +16,44 @@ import rail380.server.Harmony;
 
 /** Runs vanilla Fabric passenger actions on the built mod. Only clock, mock movement and handshake are fixtures. */
 public final class Probe implements FabricGameTest,class_2165 {
+    private static final int UNDER=5;
+    private LocalStation.Point mark(LocalStation.Spot key){return fleet.route.layout(UNDER).anchor(key);}
+    private void placeUnder(double x,double y,double z){
+        var p=station(UNDER);
+        double a=Math.toRadians(p.yaw());
+        player.method_5808(p.x()+x*Math.cos(a)-z*Math.sin(a),p.y()+y+.002,
+                           p.z()+x*Math.sin(a)+z*Math.cos(a),(float)p.yaw()+90,0);
+        player.field_6017=0;
+    }
+    private void atMark(LocalStation.Spot key,String label){
+        var p=where(UNDER);var to=mark(key);
+        must(Math.abs(p.y()-to.y())<.012&&Math.hypot(p.x()-to.x(),p.z()-to.z())<.012,label+" landed at "+p+", expected "+to);
+    }
+    // A real Minecraft water source, not a predicate called in isolation.
+    // Cover four sides so the only possible outlet is straight down.
+    private void drop(double u,double v,boolean sealed){
+        var a=block(UNDER,u,v);
+        int x=a.method_10263(),z=a.method_10260(),y=(int)Math.floor(station(UNDER).y())-7;
+        var from=new class_2338(x,y,z);var to=new class_2338(x,y-1,z);
+        var air=class_7923.field_41175.method_10223(class_2960.method_60655("minecraft","air")).method_9564();
+        var water=class_7923.field_41175.method_10223(class_2960.method_60655("minecraft","water")).method_9564();
+        var glass=class_7923.field_41175.method_10223(class_2960.method_60655("minecraft","glass")).method_9564();
+        for(int side:new int[]{-1,1}){
+            world.method_8652(new class_2338(x+side,y,z),glass,2);
+            world.method_8652(new class_2338(x,y,z+side),glass,2);
+        }
+        world.method_8652(to,air,2);
+        world.method_8652(from,water,2);
+        must(world.method_8320(from).method_26204()==water.method_26204(),"no water source");
+        world.method_8316(from).method_15770(world,from);
+        must(world.method_8320(to).method_26204()==(sealed?air:water).method_26204(),
+            "water transition "+from+" -> "+to+" sealed="+sealed+" actually "+world.method_8320(to));
+        world.method_8652(to,air,2);world.method_8652(from,air,2);
+        for(int side:new int[]{-1,1}){
+            world.method_8652(new class_2338(x+side,y,z),air,2);
+            world.method_8652(new class_2338(x,y,z+side),air,2);
+        }
+    }
     private static final int ORIGIN=Circuit.MID, DEST=Circuit.MID-1;
     private static final class_2960 CHANNEL=class_2960.method_60655("harmony380","train_v1");
     private final PassengerInfo.Speaker speaker=new PassengerInfo.Speaker();
@@ -384,6 +422,73 @@ public final class Probe implements FabricGameTest,class_2165 {
                 if(mounted()){waitFor("tour final alighting",45);break;}
                 must(where(DEST).lane()==0&&!ticket()&&!checked()&&balance()==0,"tour ended at wrong platform or reused fare");
                 out("TOUR same-station fare, no premature exit at boarding or opposite call; exited at original platform after clock jumps");
+                if(fleet.running())command("h380 pause");
+                phase(phaseAtStop(UNDER,1,206));warm(UNDER);
+                loadAt(UNDER,-6,0);loadAt(UNDER,-6,12);loadAt(UNDER,65.5,0);
+                when(19);
+            }
+            case 19 -> {
+                if(!ready(UNDER)||!loaded(UNDER,-6,0)||!loaded(UNDER,-6,12)||!loaded(UNDER,65.5,0)){
+                    waitFor("underground crossover and entry",380);break;
+                }
+                var p=mark(LocalStation.Spot.FORECOURT);
+                placeUnder(p.x(),p.y(),p.z());when(20);
+            }
+            case 20 -> {
+                var g=mark(LocalStation.Spot.SECURITY);
+                must(g.y()<-7&&StationAccess.below(fleet.route.layout(UNDER)),"site is not a sunken station");
+                command("h380 hall");atMark(LocalStation.Spot.ENTRY,"hall");
+                command("h380 plaza");atMark(LocalStation.Spot.FORECOURT,"plaza");
+                command("h380 hall");atMark(LocalStation.Spot.ENTRY,"hall-again");
+                must(command("h380 guide").contains("地下"),"incorrect above-ground direction");
+                command("h380 platform 2",false);
+                placeUnder(g.x()-.42,g.y(),g.z());when(21);
+            }
+            case 21 -> {
+                var g=mark(LocalStation.Spot.SECURITY);
+                if(Math.abs(where(UNDER).x()-g.x()-2)>.012){waitFor("no-ticket return to public side",36);break;}
+                must(!ticket()&&!checked()&&Math.abs(where(UNDER).y()-g.y())<.012,"refusal changed floor or granted fare");
+                var t=mark(LocalStation.Spot.TICKET);
+                placeUnder(t.x(),t.y(),t.z());
+                must(StationAccess.ticket(where(UNDER),fleet.route.layout(UNDER)),"underground machine unreachable");
+                command("h380 12306");giveFare();
+                must(command("h380 buy "+(ORIGIN+1)).contains("出票成功")&&ticket()&&!checked()&&balance()==0,"underground ticket");
+                placeUnder(g.x()-.1,LocalStation.PLATFORM_Y,g.z());when(22);
+            }
+            case 22 -> {
+                must(!checked()&&ticket(),"wrong floor validated ticket");
+                if(ctx.method_36045()-entered<4)break;
+                var g=mark(LocalStation.Spot.SECURITY);
+                placeUnder(g.x()-.1,g.y(),g.z());when(23);
+            }
+            case 23 -> {
+                if(!checked()){waitFor("deep gate",48);break;}
+                var g=mark(LocalStation.Spot.SECURITY);
+                placeUnder(g.x()-1.18,g.y(),g.z());when(24);
+            }
+            case 24 -> {
+                must(checked()&&ticket(),"cleared validated fare in deep hall");
+                if(ctx.method_36045()-entered<5)break;
+                // Same roof-edge drop just outside the covered passage must
+                // still flow. After terrain off even the formerly sealed edge must.
+                drop(-6,0,true);drop(-6,12,false);
+                var g=mark(LocalStation.Spot.SECURITY);
+                placeUnder(31,g.y(),g.z());when(25);
+            }
+            case 25 -> {
+                must(checked()&&ticket(),"lost fare before cross-passage");
+                command("h380 platform 2");
+                must(where(UNDER).lane()==1&&Math.abs(where(UNDER).y()-LocalStation.PLATFORM_Y)<.012,
+                     "did not emerge on far platform at track level");
+                when(26);
+            }
+            case 26 -> {
+                if(!boarding(UNDER,1)){waitFor("underground boarding window",85);break;}
+                command("h380 coach 4");confirmConsumed();
+                command("h380 leave");must(!mounted()&&!ticket(),"did not alight from deep station");
+                command("h380 terrain off");
+                drop(-6,0,false);
+                out("SPATIAL PASS: different entry and plaza floors, refusal, valid and wrong-level checks, paid boarding and real liquid inside/outside/off");
                 for(long k:forced)world.method_17988((int)(k>>32),(int)k,false);
                 out("PASS ALL TICKETS: Emerald, portal, boarding, jump, selected seat, walk sensor, auto-destination exit and opposite paid boarding");
                 ctx.method_36036();return;

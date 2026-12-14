@@ -12,26 +12,26 @@ import rail380.app.LocalStation.*;
 final class StationDistrict {
     private StationDistrict(){}
     private static final Design[] PLANS={
-        new Design("青石田陌","低坡长屋和可避雨的集市廊围着一条通站大道。",98),
-        new Design("晓岭层阁","地面、折廊和可登的望岭台形成三层，空透木廊让出山景。",141),
-        new Design("桃坞双廊","两个偏轴小院分隔果亭、候车附厅和桥廊，视线穿过树影。",127),
-        new Design("白马重门","两翼进深不对称，悬山式大门对准出入口，开敞南台收束礼序。",137),
-        new Design("石桥折巷","白墙连廊绕成折线，短屋、小花池和开敞支巷各有方位。",119),
-        new Design("清川水院","通站中轴夹在前后水院之间，水平长廊有高低两排檐口。",153),
-        new Design("龙眠观山","多柱厅、登楼和通高跨庭门楼构成山前大体量，南北展开。",171),
-        new Design("疏林列院","两条梳齿式木廊引出不同进深的小厅，不用硬墙切断林景。",113),
-        new Design("文华三进","由开敞前场、下沉感天井、内庭与正厅逐进收放。",157),
-        new Design("孔城会馆","砖台、会馆、门楼和有幽廊的侧院组成紧凑而可穿行的街区。",136),
-        new Design("双港对殿","两座长脊大殿对置，偏轴亭阁和横穿大门组织两翼。",166),
-        new Design("练潭月廊","夹水板桥通站，月形层叠廊折向有灯榭的偏院。",139),
-        new Design("桐荫书苑","同轴序厅与双侧深廊通往两间展厅，檐下视野连续。",124),
-        new Design("朱阙广场","多重门、中央广场和八座错落厅楼围合，最外两翼留下开放观景空间。",193),
-        new Design("宜台三湾","三片不同跨度的低屋伸向各自天井，屋架与砖柱层次轻重各异。",126),
-        new Design("红岩台馆","粗砖基座托着包围厅与开放高台，沿外阶可登临。",160),
-        new Design("新城五进","前后五重门把超大站苑分成交通前庭、接待院、中心堂和两节式内街。",195),
-        new Design("临水远亭","架起的步廊从通站大道伸至水边登高亭，后方是一间封闭的暖厅。",129),
-        new Design("长原棋庭","两横一纵的矩形厅组成大尺度棋盘，中央留出受控采光内院。",161),
-        new Design("大观回廊","双侧绕庭廊、分段峰脊和通顶高门共同围成可步行的大站苑。",190)
+        new Design("青石田陌","街阶半腰接低台集场；木梁横越通透候车棚，沿田陌回廊进站。",98),
+        new Design("晓岭层阁","高侧台接望岭折廊，三个错高坡屋依山势排开；进站厅从高窗见山。",141),
+        new Design("桃坞双廊","半坡落座处回望桃庭；双候车翼错开成夹巷，长天窗把两院接成穿堂。",127),
+        new Design("白马重门","面向南台的重门之后，白墙夹住宽顶候车大殿；横向抬梁让中轴有全宽视野。",137),
+        new Design("石桥折巷","低阶驳岸连折巷，乌瓦与升阶白墙围住两个不同尺度的候车间。",119),
+        new Design("清川水院","低部临水台和上部双池不等高；青瓦水殿下穿过庭院，候车厅的双脊与水面相望。",153),
+        new Design("龙眠观山","山侧台、可登望山楼、候车厅偏置重阁从低到高展开，而非一排同高的柱廊。",171),
+        new Design("疏林列院","候车与休息分在三座梳齿长屋，进站檐口留缝；半坡小座台朝向疏林。",113),
+        new Design("文华三进","从石台入前庭，过横向天窗厅再转入候车间，三个不同高度的屋顶对应三进。",157),
+        new Design("孔城会馆","砖台、内街与木会馆前后相接，进站厅取暖、候车，靠砖墙收住横廊。",136),
+        new Design("双港对殿","低码头、对置双殿和上部桥脊；两条不同候车翼各有天光，中轴不被排柱切断。",166),
+        new Design("练潭月廊","先到潭边低岸，过月门与错向候车厅；月窗顶与横铺雨廊相接。",139),
+        new Design("桐荫书苑","书院低廊拥抱两间静室，通站厅纵脊高起；阶上小坐台向内院望树。",124),
+        new Design("朱阙广场","石台远望双阙，入双重礼厅再到大梁候车殿；暖灯和层门纵向组织公共空间。",193),
+        new Design("宜台三湾","半阶眺台连接三个不同进深的候车凹间，台边放低，中心开高。",126),
+        new Design("红岩台馆","砖台贴地盘起，侧阶可休停；用厚垣和大斜顶统领可登红岩馆和运营厅。",160),
+        new Design("新城五进","沿街侧下台回看白墙城阙，五进由两间可入城房展开至最后一重大殿。",195),
+        new Design("临水远亭","从低水台望向临水挑廊与可登远亭；进站暖厅和通风候车廊并排而不重样。",129),
+        new Design("长原棋庭","半阶棋台、四个错顶院格和中央过厅串成十字动线，候车区沿两侧展开。",161),
+        new Design("大观回廊","错层前台引到大回廊；通高十字天窗让两翼厅与站台方向都清楚可见。",190)
     };
     private static int plan(int station){
         if(station>=1&&station<=9)return station; // 晓、桃溪、白马…孔城
@@ -82,9 +82,26 @@ final class StationDistrict {
             piers(ca+4,cb-4,-width+1.1,width-1.1,12);
         }
         void piers(double x,double X,double z,double Z,double pitch){
-            for(double p=x;p<=X;p+=pitch)for(double q:new double[]{z,Z}){
-                put(p-.69,-80,q-.69,p+.69,-1.29,q+.69,brick,true,Part.COLUMN);
-                put(p-1.06,-1.30,q-1.01,p+1.06,-.26,q+1.01,PILASTER,true,Part.COLUMN);
+            if(X<x||Z<z)return;
+            // Below the path these are revetments, not single thin legs.
+            // Stone courses only control collision in their own footprint;
+            // terrain clearance still uses the walking surface/headroom.
+            boolean pond=b.terrain==Terrain.WATER||plan(b.index)==5||plan(b.index)==11||plan(b.index)==17;
+            boolean hill=b.terrain==Terrain.HILLS||plan(b.index)==6||plan(b.index)==15;
+            for(double q:new double[]{z,Z}){
+                double w=hill?1.15:pond?.78:.98;
+                if(X-x>2){
+                    put(x-.74,-1.45,q-w-.18,X+.74,-.28,q+w+.18,brick,true,Part.WALL);
+                    if(hill||!pond)put(x-.71,-3.9,q-w,X+.71,-1.43,q+w,brick-0x0A0906,true,Part.WALL);
+                    put(x-.87,-.76,q-w-.31,X+.87,-.38,q+w+.31,PILASTER,true,Part.EAVE);
+                }
+                double spacing=pond?pitch*.87:pitch*1.22;
+                for(double p=x;p<=X+.12;p+=spacing){
+                    double n=hill?Math.max(1.7,Math.min(3.1,spacing*.23)):pond?1.45:2.49;
+                    put(p-n,-80,q-w,p+n,-1.40,q+w,brick-0x080602,true,Part.WALL);
+                    put(p-n-.27,-5.48,q-w-.19,p+n+.27,-4.66,q+w+.22,PILASTER,true,Part.WALL);
+                    if(hill||!pond)put(p-n-1.08,-6.96,q-w-.40,p+n+1.08,-5.45,q+w+.40,brick,true,Part.WALL);
+                }
             }
         }
         void add(double x,double z){tour.add(new Point(x,1.11,z));}
@@ -123,7 +140,7 @@ final class StationDistrict {
             put(x,1.11,z-.16,X,sill,z+.17,brick,true,Part.WALL);
             put(x,sill,z-.086,X,h-1.09,z+.087,GLASS,true,Part.GLASS);
             put(x,h-1.09,z-.155,X,h-.44,z+.151,PLASTER,true,Part.WALL);
-            double reach=style==Shell.GLAZED?4.18:3.20;
+            double reach=style==Shell.GLAZED?8.6:5.15;
             for(double p=x+.22;p<X-.20;p+=reach){
                 put(p-.052,sill,z-.12,p+.065,h-1.09,z+.12,ka,true,Part.WALL);
             }
@@ -138,7 +155,7 @@ final class StationDistrict {
             if(style!=Shell.BRICK){
                 put(x-.07,2.17,z,x+.073,h-.98,Z,GLASS,true,Part.GLASS);
                 put(x-.17,h-.98,z,x+.17,h-.44,Z,PLASTER,true,Part.WALL);
-                for(double q=z+.32;q<Z-.19;q+=2.55)
+                for(double q=z+1.18;q<Z-.19;q+=6.65)
                     put(x-.11,2.17,q-.055,x+.11,h-.98,q+.055,ka,true,Part.WALL);
             }
             put(x-.20,1.11,z,x+.20,1.48,Z,brick,true,Part.WALL);
@@ -160,21 +177,29 @@ final class StationDistrict {
             connector(x-.9,near-side*1.0);
             connector(X+.9,near-side*1.0);
             piers(x+1.3,X-1.2,z+1.1,Z-1.1,11.8);
+            double door=principalHall(x,X)?Math.min(4.78,(X-x)*.165):2.30;
             wallLong(x,X,far,h,shell);
-            wallLong(x,t-2.30,near,h,shell);
-            wallLong(t+2.30,X,near,h,shell);
+            wallLong(x,t-door,near,h,shell);
+            wallLong(t+door,X,near,h,shell);
             wallShort(x,z,Z,h,shell);
             wallShort(X,z,Z,h,shell);
             if(shell!=Shell.OPEN){
-                cheek(t-2.38,t-2.22,near,h);
-                cheek(t+2.22,t+2.38,near,h);
-                put(t-2.3,4.31,near-.135,t+2.3,h-.39,near+.135,brick,true,Part.WALL);
-                put(t-2.19,3.52,near-.13,t+2.19,3.79,near+.13,ka,true,Part.EAVE);
+                cheek(t-door-.08,t-door+.08,near,h);
+                cheek(t+door-.08,t+door+.08,near,h);
+                boolean formal=door>2.31;
+                double lintel=formal?Math.min(6.40,h-1.28):4.31;
+                put(t-door,lintel,near-.135,t+door,h-.39,near+.135,brick,true,Part.WALL);
+                put(t-door+.11,formal?lintel-.44:3.52,near-.13,t+door-.11,formal?lintel-.15:3.79,near+.13,ka,true,Part.EAVE);
+                if(formal){
+                    Dress material=SIGNATURE[plan(b.index)].color();
+                    for(double k:new double[]{t-door,t+door})joinery(k,near,lintel-.30,.68,material);
+                    put(t-door-.12,lintel+.15,near-.26,t+door+.12,lintel+.27,near+.26,material.color,true,Part.EAVE);
+                }
             }
             // Columns support a pair of visible beams, never the door’s throat.
-            double step=(X-x)/Math.max(2,Math.round((X-x)/((X-x)>38?9.2:6.6)));
+            double step=(X-x)/Math.max(2,Math.round((X-x)/((X-x)>38?14.2:10.6)));
             for(double p=x+.75;p<X;p+=step){
-                if(Math.abs(p-t)>2.8)pillar(p,near,h,.41);
+                if(Math.abs(p-t)>door+.49)pillar(p,near,h,.41);
                 pillar(p,far,h,.49);
             }
             pillar(X-.45,near,h,.41);pillar(X-.45,far,h,.49);
@@ -182,20 +207,22 @@ final class StationDistrict {
                 put(x-.41,h-.58,q-.19,X+.41,h-.34,q+.19,WALNUT,true,Part.EAVE);
                 put(x-.42,h-.35,q-.25,X+.42,h-.12,q+.25,ka,true,Part.EAVE);
             }
-            for(double p=x+1.24;p<X-.24;p+=Math.max(4.1,step)){
+            for(double p=x+Math.min(5.25,step*.5);p<X-.24;p+=Math.max(6.9,step)){
                 put(p-.14,h-.28,z-.33,p+.14,h-.008,Z+.33,JASPER,true,Part.EAVE);
             }
             // A long building's ridge must follow its longer dimension, so the
             // transverse rise is over the short span, not a nearly flat long shed.
             boolean cross=(Z-z)<(X-x)*.98;
             double visualRise=Math.max(rise,Math.min((38-h)*.58,Math.min(X-x,Z-z)*.228));
-            modeRoof(x-1.10,X+1.10,z-1.07,Z+1.07,h,visualRise,r,cross);
+            if(!signatureHall(x,X,z,Z,h,visualRise,cross))
+                modeRoof(x-1.10,X+1.10,z-1.07,Z+1.07,h,visualRise,r,cross);
             if(shell==Shell.BRICK)horsehead(x,X,z,Z,h,visualRise,cross);
             routineLights(x,X,z,Z,h-.42,X-x>30?14:9);
             for(double p=x+2.6;p<X-1.5;p+=6.4){
                 if(Math.abs(p-t)<2.9)continue;
                 b.bench(p,far-side*1.58,p<t?1:-1);
             }
+            if(principalHall(x,X))craftInterior(x,X,near,far,h,side);
             b.clear(x-.72,z-.72,X+.72,Z+.72,-.28,h+.19);
             String use=switch(shell){
                 case OPEN->"休憩亭";
@@ -204,7 +231,8 @@ final class StationDistrict {
                 case GLAZED->"候车附厅";
             };
             b.rooms.add(new Room(use,b.ground(t,near),b.ground(t,near+side*1.80)));
-            if(shell!=Shell.OPEN)b.sign(Spot.GALLERY,t,3.65,near-side*.172,0,-side,3.56,.45,use);
+            if(shell!=Shell.OPEN)b.sign(Spot.GALLERY,t,door>2.31?Math.min(6.40,h-1.28)-.28:3.65,
+                                  near-side*.276,0,-side,3.56,.45,use);
             return t;
         }
         void horsehead(double x,double X,double z,double Z,double h,double rise,boolean cross){
@@ -277,8 +305,397 @@ final class StationDistrict {
             // Clear the roof's actual footprint through its peak. Do not fill below it.
             b.clear(x,z,X,Z,y-.13,y+rise+.32);
         }
+        // Face proportions and construction layers for the four demonstration
+        // districts. Every visible post, floor, roof and bracket here is real
+        // station geometry, not a special render path.
+        private record Dress(int wood,int dark,int tile,int seam,int color,int footing){}
+        private static final Dress WATER_DRESS=new Dress(0x755751,0x3B3436,0x345C63,0x436E72,0xA9CCBB,0x919F98);
+        private static final Dress MOUNTAIN_DRESS=new Dress(0x8E4B36,0x54382C,0x3E4840,0x536352,0xD5A76C,0x8B8174);
+        private static final Dress CEREMONY_DRESS=new Dress(0x9D3E36,0x693029,0x304E58,0x456B70,0xD3A463,0xB7AC98);
+        private static final Dress CITY_DRESS=new Dress(0x873C39,0x492D30,0x494456,0x605169,0xBF8977,0xAC9B92);
+
+        void crest(double x,double X,double z,double Z,double e,double r,double sweep, Dress m){
+            // Segmented concave flank; outer ends ramp upward and fan outward.
+            // Roof is closed with a thin deck, not a solid invisible wedge.
+            double h=(X-x)*.5, mid=(x+X)*.5, q=(Z-z)*.135;
+            put(x+.06,e-.13,z+.08,X-.06,e+.01,Z-.08,m.dark,true,Part.ROOF);
+            for(int i=0;i<11;i++){
+                double u=i/11.0,v=(i+1)/11.0;
+                double a=e+r*(.19*u+.81*u*u),c=e+r*(.19*v+.81*v*v);
+                double end=q*Math.pow(u,.78);
+                int shade=i%4==1?m.seam:m.tile;
+                put(x+h*u,a,z+end,x+h*v+.024,c+.125,Z-end,shade,true,Part.ROOF);
+                put(X-h*v-.024,a,z+end,X-h*u,c+.125,Z-end,shade,true,Part.ROOF);
+                // Sloping exposed hip ends, instead of floating rectangular corners.
+                double j=q*Math.pow(v,.78);
+                put(x+h*v-.03,a,z+end,X-h*v+.03,c+.124,z+j+.02,shade,true,Part.ROOF);
+                put(x+h*v-.03,a,Z-j-.02,X-h*v+.03,c+.124,Z-end,shade,true,Part.ROOF);
+            }
+            for(double a:new double[]{x,X}){
+                boolean toward=a==X;
+                put(a-.23,e-.26,z+.09,a+.23,e+.045,Z-.09,m.dark,true,Part.EAVE);
+                put(a-.18,e+.03,z+.12,a+.18,e+.135,Z-.12,m.color,true,Part.EAVE);
+                put(a-.29,e+.132,z+.15,a+.29,e+.29,Z-.15,m.seam,true,Part.EAVE);
+                for(int side:new int[]{-1,1}){
+                    double t=side<0?z:Z;
+                    for(int i=0;i<6;i++){
+                        double f=i/6.0,g=(i+1)/6.0,a1=t+side*1.62*f,a2=t+side*1.62*g;
+                        double ex=a+(toward?1:-1)*.59*g;
+                        double y1=e+.27+sweep*f*f,y2=e+.48+sweep*g*g;
+                        put(Math.min(a,ex)-.21,y1,Math.min(a1,a2)-.07,Math.max(a,ex)+.21,y2,Math.max(a1,a2)+.07,m.seam,true,Part.EAVE);
+                        put(ex-.18,y2-.06,Math.min(a1,a2)-.06,ex+.18,y2+.08,Math.max(a1,a2)+.06,m.color,true,Part.EAVE);
+                    }
+                }
+            }
+            put(mid-.18,e+r-.03,z+q-.64,mid+.18,e+r+.35,Z-q+.64,m.dark,true,Part.EAVE);
+            put(mid-.11,e+r+.35,z+q-.58,mid+.11,e+r+.45,Z-q+.58,m.color,true,Part.EAVE);
+            for(double s:new double[]{z+q-.60,Z-q+.60}){
+                put(mid-.29,e+r+.12,s-.34,mid+.29,e+r+.56,s+.34,m.seam,true,Part.EAVE);
+                put(mid-.17,e+r+.53,s-.21,mid+.17,e+r+.94,s+.21,m.color,true,Part.EAVE);
+            }
+            b.clear(x-.87,z-1.67,X+.87,Z+1.67,e-.28,e+Math.max(r+.98,sweep+.59));
+        }
+
+        void curved(double x,double X,double z,double Z,double e,double r,double sweep,Dress m,boolean ridgeX){
+            if(!ridgeX){crest(x,X,z,Z,e,r,sweep,m);return;}
+            // Make the identical carpentry run along the other building axis.
+            // Only this batch and its excavation records are transformed.
+            int start=b.boxes.size(),cuts=b.clearances.size();
+            crest(z,Z,x,X,e,r,sweep,m);
+            for(int j=start;j<b.boxes.size();j++){
+                Box p=b.boxes.get(j);
+                b.boxes.set(j,new Box(p.z0(),p.y0(),p.x0(),p.z1(),p.y1(),p.x1(),p.rgb(),p.solid(),p.part()));
+            }
+            for(int j=cuts;j<b.clearances.size();j++){
+                Clearance p=b.clearances.get(j);
+                b.clearances.set(j,new Clearance(p.z0(),p.x0(),p.z1(),p.x1(),p.floor(),p.top()));
+            }
+        }
+        private record Character(double x,int profile,double lift,double flare,Dress color){}
+        // Indexed by authored district rather than by generated place name.
+        // Each specification points to an actual commissioned hall in that plan.
+        private static final Character[] SIGNATURE={
+            new Character(61,0,1.19,.61,MOUNTAIN_DRESS),  // market: low ridge with ventilated ends
+            new Character(72,1,1.05,.79,MOUNTAIN_DRESS),  // mountains: tall daylight lantern
+            new Character(61,2,1.07,.93,CITY_DRESS),     // orchards: two crossing pavilions
+            new Character(63,1,1.15,1.08,CEREMONY_DRESS),// white horse: formal raised hall
+            new Character(76,0,1.08,.30,WATER_DRESS),    // lime walls, suppressed dark eaves
+            new Character(63,3,1.29,.98,WATER_DRESS),    // parallel reflected ridges
+            new Character(62,4,1.16,1.33,MOUNTAIN_DRESS),// split profile echoes hill
+            new Character(65,0,1.22,.63,MOUNTAIN_DRESS), // compressed roof in open forest
+            new Character(119,1,1.19,.97,CITY_DRESS),    // civic portal below daylight roof
+            new Character(62,0,1.23,.40,CITY_DRESS),     // dominance of stepped lime walls
+            new Character(76,3,1.20,1.23,WATER_DRESS),   // pavilion one of opposite harbor halves
+            new Character(93,2,1.05,.99,WATER_DRESS),    // moon court: perpendicular turn
+            new Character(63,0,1.28,.55,MOUNTAIN_DRESS), // academy: high single quiet ridge
+            new Character(126,1,1.11,1.39,CEREMONY_DRESS), // interior hall behind arrival
+            new Character(70,2,1.14,.80,CITY_DRESS),     // three bays follow different directions
+            new Character(79,0,1.09,.78,MOUNTAIN_DRESS), // low line above the brick base
+            new Character(109,1,1.23,.96,CITY_DRESS),    // fifth-court formal hall
+            new Character(95,2,1.12,.72,WATER_DRESS),    // out over water
+            new Character(99,3,1.19,.96,MOUNTAIN_DRESS), // equal offset ridge squares
+            new Character(127,4,1.17,1.48,CEREMONY_DRESS)// grand return: crest on crest
+        };
+        boolean principalHall(double x,double X){
+            int type=plan(b.index);
+            return Math.abs(x-SIGNATURE[type].x())<.001 && (type!=16||Math.abs(X-159)<.01);
+        }
+
+        void craftInterior(double x,double X,double near,double far,double h,int side){
+            int ord=plan(b.index);
+            Dress m=SIGNATURE[ord].color();
+            double t=(x+X)*.5, interior=near+(far-near)*.55;
+            double y=h-1.32;
+            // The quiet middle bay has deliberate negative space. Beams and
+            // pendants frame its approach but don't introduce new collisions
+            // below the headroom. The settings change the bay's spatial rhythm.
+            double window=(X-x)*.17;
+            for(int k=-1;k<=1;k++){
+                double p=t+k*window,q=interior+side*(k==0?0:(ord%3-1)*1.08);
+                put(p-.15,y-.15,Math.min(near,far)+.34,p+.15,y+.14,Math.max(near,far)-.34,m.dark,true,Part.EAVE);
+                if(h>8.1||h>=6.45&&k==0)pendent(p,q,Math.max(6.02,y),.38+.05*(ord%4),m);
+                joinery(p,near+side*.62,y,.60,m);
+            }
+            double a=t-Math.min(8.6,(X-x)*.29),c=t+Math.min(8.6,(X-x)*.29);
+            double q=far-side*4.23;
+            // Three restrained court motifs double as useful indoor landmarks:
+            // seats, an open reading alcove, or a raised planted window ledge.
+            if(m==WATER_DRESS){
+                for(double u:new double[]{a,c}){
+                    put(u-1.46,1.11,q-.42,u+1.46,1.48,q+.42,m.footing,true,Part.FURNITURE);
+                    put(u-1.49,1.48,q-.46,u+1.49,1.62,q+.46,m.wood,true,Part.FURNITURE);
+                    put(u-1.38,1.62,q+side*.34-.038,u+1.38,1.92,q+side*.34+.038,m.seam,true,Part.FURNITURE);
+                }
+            }else if(m==MOUNTAIN_DRESS){
+                for(double u:new double[]{a,c}){
+                    stoneSeat(u-.91,u+.91,q);
+                    put(u-.64,1.61,q+side*.47-.21,u+.64,1.86,q+side*.47+.21,m.wood,true,Part.FURNITURE);
+                }
+            }else if(m==CITY_DRESS){
+                double a0=(ord%2==0?a:c);
+                put(a0-1.1,1.11,q-.73,a0+1.1,1.45,q+.73,m.footing,true,Part.FURNITURE);
+                put(a0-1.03,1.45,q-.66,a0+1.03,1.66,q+.66,m.wood,true,Part.FURNITURE);
+                for(double u:new double[]{a0-.72,a0+.61})
+                    put(u-.15,1.66,q-.21,u+.15,1.91,q+.24,m.color,true,Part.LANDSCAPE);
+            }else{
+                for(double u:new double[]{a,c})galleryLamp(u,q,3.45,m);
+            }
+        }
+
+        boolean signatureHall(double x,double X,double z,double Z,double e,double r,boolean alongX){
+            int ord=plan(b.index);
+            var q=SIGNATURE[ord];
+            if(!principalHall(x,X))return false;
+            double a=x-1.25,c=X+1.25,f=z-1.21,g=Z+1.21;
+            Dress m=q.color(); double rise=r*q.lift(),sweep=q.flare();
+            // Remove a redundant old wall-adjacent cornice: the replacement
+            // farther out frames real eaves, rather than doubling every edge.
+            switch(q.profile()){
+                case 0 -> curved(a,c,f,g,e,rise,sweep,m,alongX);
+                case 1 -> {
+                    curved(a,c,f,g,e,rise,sweep,m,alongX);
+                    double ax=(X-x)*.21,az=(Z-z)*.23,h=e+rise*.69;
+                    upperShell(x+ax,X-ax,z+az,Z-az,h-.9,h+1.68,m.dark);
+                    for(double k:new double[]{x+ax-.03,X-ax+.03})ribbon(k,z+az,Z-az,h+.20,h+1.53,6,m,true);
+                    curved(x+ax-.85,X-ax+.85,z+az-.93,Z-az+.93,h+1.65,rise*.57,sweep*.75,m,alongX);
+                }
+                case 2 -> {
+                    curved(a,c,f,g,e,rise,sweep,m,alongX);
+                    double dx=(X-x)*.24,dz=(Z-z)*.24;
+                    curved(x+dx,X-dx,z+dz,Z-dz,e+rise*.59,rise*.63,sweep*.76,m,!alongX);
+                }
+                case 3 -> {
+                    // Separated parallel upper spans over a common dry hall.
+                    curved(a,c,f,g,e,rise*.78,sweep,m,alongX);
+                    double dx=(X-x)*.14,dz=(Z-z)*.14,t=e+rise*.40,k=rise*.66;
+                    if(alongX){
+                        double h=(z+Z)*.5;
+                        curved(x+dx,X-dx,z+dz,h-.27,t,k,sweep*.59,m,true);
+                        curved(x+dx,X-dx,h+.29,Z-dz,t+.43,k*.85,sweep*.61,m,true);
+                    }else{
+                        double h=(x+X)*.5;
+                        curved(x+dx,h-.27,z+dz,Z-dz,t,k,sweep*.59,m,false);
+                        curved(h+.29,X-dx,z+dz,Z-dz,t+.43,k*.85,sweep*.61,m,false);
+                    }
+                }
+                default -> {
+                    // An offset taller folded ridge emerges toward the valley.
+                    curved(a,c,f,g,e,rise*.86,sweep,m,alongX);
+                    double dx=(X-x)*.19,dz=(Z-z)*.21,h=e+rise*.56;
+                    double ax=x+dx,cx=X-dx,fz=z+dz,gz=Z-dz;
+                    upperShell(ax,cx,fz,gz,h-.68,h+1.19,m.wood);
+                    curved(ax-.52,cx+.53,fz-.56,gz+.57,h+1.20,rise*.61,sweep*.82,m,!alongX);
+                }
+            }
+            return true;
+        }
+
+        void joinery(double x,double z,double top,double scale,Dress m){
+            put(x-.43*scale,top-.43,z-1.23*scale,x+.43*scale,top-.19,z+1.23*scale,m.wood,true,Part.EAVE);
+            put(x-1.04*scale,top-.25,z-.43*scale,x+1.04*scale,top-.03,z+.43*scale,m.wood,true,Part.EAVE);
+            put(x-1.32*scale,top-.08,z-.66*scale,x+1.32*scale,top+.16,z+.66*scale,m.dark,true,Part.EAVE);
+            for(double dz:new double[]{-.95,.95}){
+                put(x-.53*scale,top-.28,z+(dz-.21)*scale,x+.53*scale,top+.12,z+(dz+.21)*scale,m.seam,true,Part.EAVE);
+                put(x-.37*scale,top+.095,z+(dz-.13)*scale,x+.37*scale,top+.20,z+(dz+.13)*scale,m.color,true,Part.EAVE);
+            }
+        }
+        void lacquerPost(double x,double z,double e,double k,Dress m){
+            put(x-k*.81,1.11,z-k*.81,x+k*.81,1.63,z+k*.81,m.footing,true,Part.COLUMN);
+            put(x-k*.66,1.63,z-k*.66,x+k*.66,1.83,z+k*.66,PLASTER,true,Part.COLUMN);
+            put(x-k*.43,1.83,z-k*.43,x+k*.43,e-1.02,z+k*.43,m.wood,true,Part.COLUMN);
+            put(x-k*.67,e-1.31,z-k*.67,x+k*.67,e-.94,z+k*.67,m.dark,true,Part.COLUMN);
+            joinery(x,z,e-.72,k,m);
+            joinery(x,z,e-.32,k*1.42,m);
+        }
+        void pendent(double x,double z,double e,double r,Dress m){
+            put(x-.062,e-1.31,z-.062,x+.062,e-.61,z+.062,m.dark,true,Part.LIGHT);
+            put(x-r*.80,e-2.6,z-r*.8,x+r*.8,e-1.39,z+r*.8,0xEEBA67,true,Part.LIGHT);
+            put(x-r,e-2.28,z-r,x+r,e-1.67,z+r,0xFFD68B,true,Part.LIGHT);
+            for(double y:new double[]{e-2.62,e-1.47})
+                put(x-r*.94,y,z-r*.94,x+r*.94,y+.16,z+r*.94,m.wood,true,Part.LIGHT);
+        }
+        void ribbon(double x,double z,double Z,double low,double high,int n,Dress m,boolean glazed){
+            put(x-.10,low,z,x+.10,low+.17,Z,m.dark,true,Part.WALL);
+            put(x-.10,high-.17,z,x+.10,high,Z,m.dark,true,Part.WALL);
+            if(glazed)put(x-.035,low+.16,z+.06,x+.035,high-.15,Z-.06,0x7C9695,true,Part.GLASS);
+            double pitch=(Z-z)/n;
+            for(int i=0;i<=n;i++){
+                double t=z+pitch*i;
+                put(x-.16,low,t-.076,x+.16,high,t+.076,m.wood,true,Part.WALL);
+                if(i<n){
+                    double q=t+pitch*.5,v=(high+low)*.5;
+                    put(x-.14,low+.19,q-.045,x+.14,high-.19,q+.045,m.seam,true,Part.WALL);
+                    put(x-.14,v-.047,t+.11,x+.14,v+.047,t+pitch-.11,m.color,true,Part.WALL);
+                }
+            }
+        }
+
+        void bent(double x,double z,double span,double e,Dress m){
+            // A built-up transverse timber tie and two raised diagonal braces
+            // make the clear span intelligible at pedestrian eye level.
+            put(x-.43,e-.80,z-span-1,x+.43,e-.35,z+span+1,m.dark,true,Part.EAVE);
+            put(x-.53,e-.40,z-span-1.2,x+.53,e-.16,z+span+1.2,m.wood,true,Part.EAVE);
+            put(x-.28,e-.12,z-span-1.08,x+.28,e+.18,z+span+1.08,m.seam,true,Part.EAVE);
+            double fall=Math.min(2.7,span*.34);
+            for(int side:new int[]{-1,1})for(int i=0;i<7;i++){
+                double t=i/7.0,t1=(i+1)/7.0;
+                double u=z+side*span*(1-.72*t),v=z+side*span*(1-.72*t1);
+                put(x-.22,e-1.14-fall*(1-t),Math.min(u,v)-.11,
+                    x+.22,e-.79-fall*(1-t1),Math.max(u,v)+.11,m.wood,true,Part.EAVE);
+            }
+        }
+
+        void portalHall(double x,double X,double z,double Z,double e,double r,double bay,double tier,
+                        Dress m,boolean lit,boolean narrowDoors){
+            deck(x-1.23,X+1.19,z-1.02,Z+1.02);
+            piers(x+1.3,X-1.1,z+1.15,Z-1.15,10);
+            double mid=(z+Z)*.5;
+            double width=Z-z;
+            double main=Math.min(width*.38,Math.max(bay,Math.min(9.2,width*.27)));
+            double depth=X-x;
+            boolean wing=width<22;
+            double face0=x+1.14,face1=X-1.14;
+            for(double p:new double[]{face0,face1}){
+                // Two legible load-bearing piers on each gable, not lines
+                // of little columns in the waiting or pedestrian space.
+                for(double q:new double[]{mid-main,mid+main}){
+                    double k=wing?.94:narrowDoors?1.58:1.19;
+                    lacquerPost(p,q,e-.46,k,m);
+                }
+                bent(p,mid,main,e-.23,m);
+                if(narrowDoors)for(int side:new int[]{-1,1}){
+                    double z0=side<0?z+.5:mid+main+.96,z1=side<0?mid-main-.96:Z-.5;
+                    double sill=Math.min(2.26,e-3.9);
+                    put(p-.16,1.11,z0,p+.16,sill,z1,m.footing,true,Part.WALL);
+                    if(z1-z0>.2)ribbon(p,z0,z1,sill,Math.min(e-2.93,6.94),2,m,true);
+                }
+            }
+            for(double q:new double[]{z+.63,Z-.63}){
+                // A pair of low masonry return walls anchors the side
+                // elevations; a broad centre side portal is deliberately open.
+                for(double[] wall:new double[][]{{x+.79,x+Math.min(4.30,depth*.22)},
+                                                      {X-Math.min(4.30,depth*.22),X-.77}}){
+                    double u=wall[0],v=wall[1];
+                    put(u,1.11,q-.39,v,1.85,q+.39,m.footing,true,Part.WALL);
+                    put(u,1.85,q-.30,v,e-1.64,q+.30,narrowDoors?0xC8B9A4:m.wood,true,Part.WALL);
+                    put(u-.08,e-1.70,q-.36,v+.08,e-1.49,q+.36,m.seam,true,Part.EAVE);
+                }
+                put(x+.23,e-1.55,q-.29,X-.22,e-.91,q+.29,m.dark,true,Part.EAVE);
+                if(lit)for(double j:new double[]{x+depth*.37,x+depth*.63})pendent(j,q+(q<mid?1:-1)*2.15,e,.51,m);
+            }
+            if(depth>14){
+                // Express the parallel long-span side beams above the floor
+                // rather than hiding interior supports inside opaque boxes.
+                for(double q:new double[]{mid-main,mid+main}){
+                    put(face0-.6,e-1.20,q-.32,face1+.6,e-.55,q+.32,m.dark,true,Part.EAVE);
+                    put(face0-.56,e-.65,q-.27,face1+.56,e-.48,q+.27,m.seam,true,Part.EAVE);
+                }
+            }
+            crest(x-.96,X+.96,z-1.05,Z+1.05,e,r,1.05,m);
+            if(tier>0){
+                double a=x+(X-x)*.23,c=X-(X-x)*.23,f=z+(Z-z)*.15,h=Z-(Z-z)*.15;
+                double g=e+r*.60;
+                upperShell(a,c,f,h,g-.74,g+.72,m.dark);
+                for(double j:new double[]{a-.024,c+.024})ribbon(j,f+.05,h-.05,g+.65,g+tier-.28,8,m,true);
+                for(double q:new double[]{f+.16,h-.16})
+                    put(a+.13,g+.53,q-.12,c-.13,g+tier-.25,q+.12,m.wood,true,Part.WALL);
+                crest(a-.73,c+.73,f-.87,h+.87,g+tier,r*.61,.88,m);
+            }
+            b.clear(x-1.24,z-1.04,X+1.24,Z+1.04,-.28,e+.15);
+        }
+
+        void galleryLamp(double x,double z,double h,Dress m){
+            put(x-.49,1.11,z-.49,x+.49,1.51,z+.49,m.footing,true,Part.LIGHT);
+            put(x-.105,1.51,z-.105,x+.105,h-.12,z+.105,m.dark,true,Part.LIGHT);
+            put(x-.42,h-.17,z-.42,x+.42,h+.39,z+.42,0xFFD68B,true,Part.LIGHT);
+            put(x-.52,h+.35,z-.52,x+.52,h+.51,z+.52,m.seam,true,Part.LIGHT);
+        }
+
+        boolean ornateFront(int ord,double x){
+            switch(ord){
+                case 5 -> {
+                    // Like a wide boat shelter: narrow service approach gives way
+                    // to a low broad water pavilion with transom and lit seat ends.
+                    portalHall(x-9.1,x+4.7,-20,20,9.66,4.67,5.3,2.0,WATER_DRESS,true,false);
+                    for(int s:new int[]{-1,1}){
+                        double q=s*23.3; deck(x-9.7,x+3.38,q-3.3,q+3.3);
+                        stoneSeat(x-4.8,x-.7,q); galleryLamp(x+1.47,q,3.10,WATER_DRESS);
+                    }
+                }
+                case 6 -> {
+                    // Long lower roof points back towards the mountain outlook;
+                    // only the north wing rises into the two-tiered landmark.
+                    portalHall(x-10,x+4.82,-14.9,15.0,12.8,5.44,5.55,0,MOUNTAIN_DRESS,true,false);
+                    portalHall(x-10.1,x+2.95,-28.2,-15.30,17.4,5.72,4.15,3.58,MOUNTAIN_DRESS,true,false);
+                    portalHall(x-11.6,x+1.93,16.34,30.3,7.47,3.46,4.21,0,MOUNTAIN_DRESS,false,false);
+                    galleryLamp(x+.32,22.6,3.16,MOUNTAIN_DRESS);
+                }
+                case 13 -> {
+                    // Main open ceremonial hall spans four deep column rows.
+                    // Independent flanking halls have stone thresholds and
+                    // private landings, not gratuitous roof boxes.
+                    portalHall(x-18.65,x+4.76,-20,20,19.5,6.65,6.75,3.8,CEREMONY_DRESS,true,true);
+                    for(int s:new int[]{-1,1}){
+                        double q=s*32;
+                        deck(x-20.4,x+5.13,Math.min(s*17,s*43),Math.max(s*17,s*43));
+                        portalHall(x-11.85,x+1.82,q-9.4,q+9.4,13.9,5,4,2.6,CEREMONY_DRESS,true,false);
+                        stoneSeat(x-7.2,x-2.14,s*42.2);
+                        galleryLamp(x-10.9,s*43.9,3.4,CEREMONY_DRESS);
+                    }
+                }
+                case 16 -> {
+                    // White stone gate body, lower wings east and west; the
+                    // off-axis civic room enters from the inner forecourt.
+                    portalHall(x-12.86,x+4.68,-16.2,16.2,15.75,4.98,5.4,3.12,CITY_DRESS,true,true);
+                    for(int sign:new int[]{-1,1}){
+                        double p=sign*18.1,q=sign*33.5,a=Math.min(q,p),c=Math.max(q,p);
+                        double f=sign<0?x-16.4:x-11.5;
+                        deck(f-2.46,x+1.45,a-2.48,c+2.56);
+                        double in=(f+x)*.5;
+                        double side=sign<0?c:a;
+                        for(double z:new double[]{a,c}){
+                            if(z==side){
+                                for(double[] ends:new double[][]{{f-.17,in-1.30},{in+1.30,x+.96}}){
+                                    put(ends[0],1.11,z-.31,ends[1],9.02,z+.31,PLASTER,true,Part.WALL);
+                                    put(ends[0],1.11,z-.40,ends[1],2.13,z+.40,CITY_DRESS.footing,true,Part.WALL);
+                                }
+                                put(in-1.3,4.85,z-.31,in+1.30,9.02,z+.31,PLASTER,true,Part.WALL);
+                            }else{
+                                put(f-.17,1.11,z-.31,x+.96,9.02,z+.31,PLASTER,true,Part.WALL);
+                                put(f-.25,1.11,z-.40,x+1.05,2.13,z+.40,CITY_DRESS.footing,true,Part.WALL);
+                            }
+                            put(f-.24,8.91,z-.35,x+1.03,9.36,z+.35,CITY_DRESS.seam,true,Part.EAVE);
+                        }
+                        double t=(a+c)*.5;
+                        for(double u:new double[]{f+.65,x+.58}){
+                            put(u-.31,1.11,a,u+.31,2.39,c,PLASTER,true,Part.WALL);
+                            put(u-.31,5.84,a,u+.31,9.03,c,PLASTER,true,Part.WALL);
+                            for(double v:new double[]{a+1.9,c-1.9}){
+                                double low=Math.min(v,t),high=Math.max(v,t);
+                                if(high-low>1.2)ribbon(u,low,high,2.38,5.82,4,CITY_DRESS,true);
+                            }
+                            put(u-.33,2.30,a,u+.33,5.83,a+2.09,PLASTER,true,Part.WALL);
+                            put(u-.33,2.30,c-2.09,u+.33,5.83,c,PLASTER,true,Part.WALL);
+                        }
+                        deck(in-2.35,in+2.35,Math.min(sign*4,side),Math.max(sign*4,side));
+                        b.rooms.add(new Room("城阙内室",b.ground(in,side),b.ground(in,side+sign*1.6)));
+                        crest(f-.72,x+1.59,a-.86,c+.86,9.07,4.62,.69,CITY_DRESS);
+                        b.clear(f-.84,a-.92,x+1.83,c+.93,-.28,9.19);
+                        pendent(in,t,8.25,.55,CITY_DRESS);
+                    }
+                }
+                default -> {return false;}
+            }
+            return true;
+        }
+
         void gate(double x,double width,double height,double rise,Roof roofType,boolean main){
             int first=b.boxes.size();
+            if(main && ornateFront(plan(b.index),x)){
+                double e=switch(plan(b.index)){case 5->9.66;case 6->12.8;case 13->19.5;default->15.75;};
+                nameBoard(first,x+4.55,e-1.76,b.trim);
+                return;
+            }
             double w=width*.5,xx=x-2.1,XX=x+2.1;
             deck(xx-.72,XX+.72,-w-.39,w+.39);
             piers(x,x,-w+.8,w-.8,12);
@@ -327,20 +744,20 @@ final class StationDistrict {
                         put(xx-1.19,3.60,p-.65,xx+1.70,3.85,p+.65,roof,true,Part.EAVE);
                     }
                 }
-                // The bearing board is part of the gate; text has an obstacle-free front plane.
-                double face=XX+.43, plaque=height-1.71;
-                // Canopies have individually projecting eaves. Put the name
-                // ahead of whichever eave actually intersects the text plane.
-                for(var box:b.boxes.subList(first,b.boxes.size()))
-                    if(box.y0()<plaque+.731&&box.y1()>plaque-.731&&box.z0()<4.33&&box.z1()>-4.33)
-                        face=Math.max(face,box.x1()+.15);
-                for(double p:new double[]{-4.25,4.25})
-                    put(XX-.19,plaque+.38,p-.09,face-.036,plaque+.52,p+.09,WALNUT,true,Part.EAVE);
-                put(face-.38,height-2.65,-4.42,face-.10,height-.78,4.42,ka,true,Part.SIGN);
-                for(double h:new double[]{height-2.66,height-.77})
-                    put(face-.16,h-.033,-4.48,face+.10,h+.036,4.48,GOLD,true,Part.EAVE);
-                b.sign(Spot.NAME_SIGN,face,plaque,0,1,0,8.62,1.45,"");
+                nameBoard(first,XX, height-1.71,ka);
             }
+        }
+        void nameBoard(int first,double beam,double plaque,int paint){
+            double face=beam+.43;
+            for(var box:b.boxes.subList(first,b.boxes.size()))
+                if(box.y0()<plaque+.731&&box.y1()>plaque-.731&&box.z0()<4.33&&box.z1()>-4.33)
+                    face=Math.max(face,box.x1()+.15);
+            for(double p:new double[]{-4.25,4.25})
+                put(beam-.19,plaque+.38,p-.09,face-.036,plaque+.52,p+.09,WALNUT,true,Part.EAVE);
+            put(face-.38,plaque-.94,-4.42,face-.10,plaque+.93,4.42,paint,true,Part.SIGN);
+            for(double h:new double[]{plaque-.95,plaque+.94})
+                put(face-.16,h-.033,-4.48,face+.10,h+.036,4.48,GOLD,true,Part.EAVE);
+            b.sign(Spot.NAME_SIGN,face,plaque,0,1,0,8.62,1.45,"");
         }
 
         void entrySkyline(double x,double w,double h,double r,Roof type){
@@ -872,7 +1289,10 @@ final class StationDistrict {
                     court(113,153,1,11,29,true);
                     hall(63,101,1,24,79,13.61,6.45,Roof.HIGH,Shell.BRICK);
                     hall(69,107,-1,30,79,14.2,5.3,Roof.WING,Shell.TIMBER);
-                    a=hall(109,159,-1,23,81,16.06,6.3,Roof.STACK,Shell.GLAZED);
+                    // Also used as the compact fallback in old Y=286
+                    // worlds. Reserve enough height for both roof tiers
+                    // and their ridge tips, not just the occupied hall.
+                    a=hall(109,159,-1,23,81,13.28,6.3,Roof.STACK,Shell.GLAZED);
                     hall(145,181,1,32,97,13.97,6.19,Roof.GABLE,Shell.BRICK);
                     hall(109,139,1,37,71,11.79,4.82,Roof.HIP,Shell.OPEN);
                     hall(148,182,-1,85,112,13.5,4.4,Roof.HIP,Shell.TIMBER);

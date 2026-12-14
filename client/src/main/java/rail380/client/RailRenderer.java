@@ -81,6 +81,8 @@ public final class RailRenderer {
         var led=class_1921.method_23578(class_2960.method_60655("harmony380","textures/pa_led.png"));
         var info=class_1921.method_23578(class_2960.method_60655("harmony380","textures/passenger_info.png"));
         var cabin=class_1921.method_23578(class_2960.method_60655("harmony380","textures/cabin.png"));
+        var plates=class_1921.method_23578(class_2960.method_60655("harmony380","textures/station_plates.png"));
+        var station=class_1921.method_23578(class_2960.method_60655("harmony380","textures/station_ink.png"));
         var posters=class_1921.method_23578(class_2960.method_60655("harmony380","textures/posters.png"));
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
             Frame frame = supplier.get();
@@ -101,6 +103,12 @@ public final class RailRenderer {
                     @Override public FleetView fleet(){return timetable;}
                     @Override public TrackWindow window(){return window.get();}
                     @Override public void beginTrack(){buffer=consumers.getBuffer(layer);}
+                    @Override public void beginPlates(){buffer=consumers.getBuffer(plates);}
+                    @Override public void beginStation(){buffer=consumers.getBuffer(station);}
+                    @Override public double daylight(){
+                        var level=net.minecraft.class_310.method_1551().field_1687;
+                        return level==null?1:StationLight.daylight(level.method_8532());
+                    }
                     @Override public void beginSeats(){buffer=consumers.getBuffer(seats);}
                     @Override public void beginMarquee(){buffer=consumers.getBuffer(led);}
                     @Override public void beginInfo(){buffer=consumers.getBuffer(info);}

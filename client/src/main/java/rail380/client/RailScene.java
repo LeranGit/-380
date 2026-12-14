@@ -19,6 +19,9 @@ final class RailScene {
         default FleetView fleet(){return null;}
         default TrackWindow window(){return TrackWindow.OPEN;}
         default void beginTrack() {}
+        default void beginStation(){beginTrack();}
+        default void beginPlates(){beginTrack();}
+        default double daylight(){return 1;}
         default void beginSeats() {}
         default void beginInfo() {}
         default void beginMarquee(){beginInfo();}
@@ -46,9 +49,12 @@ final class RailScene {
     private Output out;
     private final Section[] turns=new Section[128];
     private int currentTrain;
+    private StationLight station;
+    private final StationLight.Ink paint=this::texturePoint;
 
     void clear() {
         active = null;
+        station=null;
         sections = null;
         java.util.Arrays.fill(turns,null);
     }
@@ -166,10 +172,38 @@ final class RailScene {
             sign(key,across,across?x:x+u,y,across?z-u:z,half,pitch,height,rgb);
         }
     }
+    // A station's own landscape, attached to the physical west wall of its
+    // waiting hall. Its position changes with the below-track interchange;
+    // a blind copy at platform height would float above the underground lobby.
+    private void paintHall(LocalStation.Layout l){
+        boolean low=rail380.app.StationAccess.below(l);
+        double x=low?8.452:9.222,y=low?-10.87:4.72,h=low?2.42:3.39;
+        if(cameraX<=x||cameraX>x+78||Math.abs(cameraY-y)>36||Math.abs(cameraZ)>62)return;
+        double z=7.32,z0=z-h*.80,z1=z+h*.80;
+        int t=rail380.app.StationPrint.number(l.index());
+        // A thin trim seated in the wall; it creates no ledge or new collider.
+        box(x-.012,y-.16,z0-.16,x,y+h+.16,z1+.16,0x654934);
+        box(x,y-.08,z0-.08,x+.006,y+h+.08,z1+.08,0xd9b374);
+        float u=((t&3)*256+.5f)/1024,v=((t>>2)*160+.5f)/1024;
+        float U=u+255/1024f,V=v+159/1024f;
+        int color=0xfffff9ec;
+        x+=.012;
+        out.beginPlates();
+        texturePoint(x,y,z1,color,u,V);texturePoint(x,y,z0,color,U,V);
+        texturePoint(x,y+h,z0,color,U,v);texturePoint(x,y+h,z1,color,u,v);
+        out.endTrack();
+    }
     private void smallStation(Frame focus,int st){
         var v=out.fleet();var c=v.route;var layout=c.layout(st);
         var b=new Basis(c.site(st),false);local(b);
+        if(station==null||station.layout!=layout)station=new StationLight(layout);
+        station.time(out.daylight());
+        // Emit all opaque architecture before glass, in the original winding.
+        out.beginStation();
+        int id=-1;
         for(var p:layout.boxes()){
+            id++;
+            if(p.part()==LocalStation.Part.GLASS)continue;
             double x=cameraX-Math.clamp(cameraX,p.x0(),p.x1());
             double y=cameraY-Math.clamp(cameraY,p.y0(),p.y1());
             double z=cameraZ-Math.clamp(cameraZ,p.z0(),p.z1());
@@ -177,11 +211,23 @@ final class RailScene {
                 case FURNITURE,LIGHT,MARKING,LANDSCAPE->101;case SCREEN,GLASS,RAILING->167;default->288;
             };
             if(x*x+y*y+z*z>r*r)continue;
-            if(p.part()!=LocalStation.Part.GLASS){
-                box(p.x0(),p.y0(),p.z0(),p.x1(),p.y1(),p.z1(),p.rgb());
-            }else{
+            station.draw(paint,id,p,cameraX,cameraY,cameraZ);
+        }
+        out.endTrack();
+        for(var p:layout.boxes()){
+            if(p.part()==LocalStation.Part.GLASS){
+                double x=cameraX-Math.clamp(cameraX,p.x0(),p.x1());
+                double y=cameraY-Math.clamp(cameraY,p.y0(),p.y1());
+                double z=cameraZ-Math.clamp(cameraZ,p.z0(),p.z1());
+                if(x*x+y*y+z*z>167*167)continue;
                 int color=0x5c000000|(p.rgb()&0xffffff);
-                if(p.x1()-p.x0()<p.z1()-p.z0()){
+                double dy=p.y1()-p.y0();
+                if(dy<Math.min(p.x1()-p.x0(),p.z1()-p.z0())){
+                    double mid=(p.y0()+p.y1())*.5;
+                    double a=cameraY>mid?p.z1():p.z0(),d=cameraY>mid?p.z0():p.z1();
+                    point(p.x0(),mid,a,color);point(p.x1(),mid,a,color);
+                    point(p.x1(),mid,d,color);point(p.x0(),mid,d,color);
+                }else if(p.x1()-p.x0()<p.z1()-p.z0()){
                     pane((p.x0()+p.x1())*.5,p.y0(),p.z0(),p.y1(),p.z1(),color);
                 }else{
                     double mid=(p.z0()+p.z1())*.5;
@@ -190,6 +236,7 @@ final class RailScene {
                 }
             }
         }
+        paintHall(layout);
         for(var s:layout.signs()){
             var p=s.center();
             double dx=cameraX-p.x(),dz=cameraZ-p.z();

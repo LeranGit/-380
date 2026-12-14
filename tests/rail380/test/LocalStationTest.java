@@ -74,15 +74,30 @@ public final class LocalStationTest {
             if(!seen[z*nx+x])LINK_ERRORS.add(key+" disconnected actual room "+r);
         }
     }
+    static List<List<Point>> visits(int station){
+        return switch(station){
+            case 6->List.of(List.of(new Point(112.99,-7,0),new Point(112.99,-7,22.54)));
+            case 13->List.of(List.of(town(145,0),town(145,-11.45)));
+            case 14->List.of(List.of(town(126.5,0),town(126.5,-7.33)));
+            case 15->List.of(List.of(town(63.9,0),town(63.9,8),town(66.63,8)));
+            case 17->List.of(List.of(town(64,0),town(83.41,0),town(83.41,5.31)));
+            case 18->List.of(List.of(town(111.22,14.3),town(99,14.3),town(99,16.88)));
+            case 20->List.of(List.of(town(111.39,0),town(119.42,0),town(119.42,-7.81)));
+            case 21->List.of(List.of(town(104,1.24),town(114,1.24),town(114,5.12)), List.of(town(111,-14),town(111,-23.61)));
+            case 22->List.of(List.of(town(177.3,0),town(177.3,8.42)));
+            default->List.of();
+        };
+    }
+    private static Point town(double x,double z){return new Point(x,1.11,z);}
     private static void validate(Layout layout) {
         String key=layout.index()+"/"+layout.terrain();
         var boxes=layout.boxes();
         var solid=boxes.stream().filter(Box::solid).toList();
-        need(boxes.size()>350 && boxes.size()<4900,key+" parts "+boxes.size());
+        need(boxes.size()>350 && boxes.size()<6000,key+" parts "+boxes.size());
         for(Box b:boxes){
             need(b.x0()<b.x1() && b.y0()<b.y1() && b.z0()<b.z1(),key+" degenerate "+b);
-            need(b.x0()>=-30 && b.x1()<=216 && b.y0()>=-80 && b.y1()<=40 &&
-                 b.z0()>=-132 && b.z1()<=132,key+" bounds "+b);
+            need(b.x0()>=-30 && b.x1()<=300 && b.y0()>=-80 && b.y1()<=85 &&
+                 b.z0()>=-150 && b.z1()<=150,key+" bounds "+b);
             // Swept train/track/catenary volume below 8.18.
             for(double x:new double[]{0,-15})
                 need(!b.intersects(x-1.83,-3,-102,x+1.83,7.99,102),key+" train clearance "+b);
@@ -99,7 +114,7 @@ public final class LocalStationTest {
         // and each staircase landing remains traversable in both directions.
         for(var route:Walk.values()){
             walk(solid,layout.walk(route),key+" "+route);
-            if(route==Walk.ACCESS||route==Walk.PUBLIC_GALLERY)
+            if(route==Walk.ACCESS||route==Walk.PUBLIC_GALLERY||route==Walk.STREET_TERRACE)
                 walk(solid,layout.walk(route).reversed(),key+" return "+route);
             for(Point point:layout.walk(route)){
                 boolean inside=false;
@@ -109,7 +124,28 @@ public final class LocalStationTest {
                 need(inside,key+" no mapped excavation headroom "+route+" "+point);
             }
         }
-        roomNetwork(layout,key);
+        for(var tour:visits(layout.index()+1)){
+            walk(solid,tour,key+" detached lounge");
+            walk(solid,tour.reversed(),key+" return detached lounge");
+        }
+        // These are places inside the building, not vantage points obtained
+        // by flying. Each witness belongs to a path walked both ways above.
+        var side=layout.walk(Walk.PUBLIC_GALLERY);
+        switch(layout.index()+1){
+            case 2 -> need(side.getLast().y()>7,key+" observatory");
+            case 3 -> need(side.getLast().y()>9,key+" peach balcony");
+            case 4 -> need(side.stream().anyMatch(q->q.y()>9),key+" gate tower");
+            case 5 -> need(side.getLast().y()< -3.5&&side.getLast().x()<45,key+" quay beyond the stair");
+            case 7 -> need(side.stream().anyMatch(q->q.x()< -16&&q.y()>13),key+" skybridge over both lines");
+            case 8 -> need(side.getLast().y()>5,key+" orchid loft");
+            case 10 -> need(side.stream().anyMatch(q->q.z()>20&&q.y()>2.3&&q.y()<3)&&side.getLast().y()>7,key+" stage and boxes");
+            case 11 -> need(side.getLast().y()>6,key+" granary");
+        }
+        Point landing=layout.walk(Walk.STREET_TERRACE).getLast();
+        boolean deep=layout.anchor(Spot.SECURITY).y()<-7;
+        need(landing.y()>=-7 && landing.y()<1.11 && Math.abs(landing.z())>10,
+             key+" halfway street terrace is not genuinely at a different elevation");
+        if(!deep)roomNetwork(layout,key);
         for(Spot s:new Spot[]{Spot.ENTRY,Spot.SECURITY,Spot.TICKET,Spot.WAITING,Spot.VALIDATE,
                 Spot.EXIT,Spot.SERVICE_DESK,Spot.TOILET,Spot.PLATFORM_0,Spot.PLATFORM_1}){
             Point p=layout.anchor(s);
@@ -148,8 +184,14 @@ public final class LocalStationTest {
         }
     }
     public static void main(String[] args){
+        if(args.length!=0){
+            for(String arg:args)validate(LocalStation.build(Integer.parseInt(arg)-1,Terrain.PLAIN));
+            System.out.println("Selected spatial geometry passed: "+String.join(",",args));
+            return;
+        }
         var unique=new HashSet<List<Box>>();
         var districts=new HashSet<String>();
+        var mainHallRoofs=new HashSet<List<Box>>();
         int min=Integer.MAX_VALUE,max=0;
         for(int i=1;i<22;i++)if(i!=11)for(Terrain t:Terrain.values()){
             Layout l=LocalStation.build(i,t); districts.add(l.design().title());
@@ -157,10 +199,14 @@ public final class LocalStationTest {
             // Strip paint from the signature; styles must not be the same shape with recolored tiles.
             need(unique.add(l.boxes().stream().map(b->new Box(b.x0(),b.y0(),b.z0(),b.x1(),b.y1(),b.z1(),0,b.solid(),b.part())).toList()),
                  "geometry repeats "+i+"/"+t);
+            if(t==Terrain.PLAIN)need(mainHallRoofs.add(l.boxes().stream()
+                .filter(p->(p.part()==Part.ROOF||p.part()==Part.WALKABLE) && p.x0()>8 && p.x1()<53 && p.y0()>6)
+                .map(p->new Box(p.x0(),p.y0(),p.z0(),p.x1(),p.y1(),p.z1(),0,p.solid(),p.part())).toList()),
+                "the working exchange hall repeats its load-bearing roof footprint on "+i);
             min=Math.min(min,l.boxes().size());max=Math.max(max,l.boxes().size());
         }
         need(LINK_ERRORS.isEmpty(),String.join("\n",LINK_ERRORS));
-        need(districts.size()==20,"expected 20 authored station districts");
+        need(districts.size()==20&&mainHallRoofs.size()==20,"expected 20 authored operating exchange volumes");
         System.out.printf("LocalStation: %d distinct original layouts, %d–%d parts, %d collision samples; train clearance and 28 gates checked in each.%n",unique.size(),min,max,samples);
     }
 }

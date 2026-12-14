@@ -30,6 +30,13 @@ public final class PreviewFilm implements RailScene.Output {
     double ex,ey,ez;
     int count;
     double opacity=1;
+    private final int[] plates=readAtlas("station_plates");
+    public void beginPlates(){begin(plates);}
+    private final int[] station=readAtlas("station_ink");
+    private final double daylight=StationLight.daylight(Long.getLong("h380.hour",6000));
+    private final int hazeColor=blend(0x203448,0xcddedd,daylight);
+    public double daylight(){return daylight;}
+    public void beginStation(){begin(station);}
     private final int[] led=readAtlas("pa_led");
     private final int[] infos=readAtlas("passenger_info");
     private final int[] rails=readAtlas("track"),seats=readAtlas("seats"),cabin=readAtlas("cabin");
@@ -102,7 +109,7 @@ public final class PreviewFilm implements RailScene.Output {
         // Sky and distant stepped mountain silhouettes, atmospheric perspective.
         double horizon=h*.5-up*focal/ahead;
         for (int j=0; j<h; j++) {
-            int color=blend(0x639ac5,0xe7f0ec,ease((j-horizon+700)/735));
+            int color=blend(blend(0x08102b,0x639ac5,daylight),blend(0x31435b,0xe7f0ec,daylight),ease((j-horizon+700)/735));
             Arrays.fill(pixel,j*w,j*w+w,color);
         }
         for(int i=0;i<w;i+=5) {
@@ -111,7 +118,7 @@ public final class PreviewFilm implements RailScene.Output {
                 double u=ang+.6*l+(ex+ez)*.00014*(l+1);
                 double rise=.13-l*.035+(.045-.006*l)*Math.sin(10*u)+.013*Math.sin(29*u)+.006*Math.cos(91*u);
                 int edge=(int)(horizon-focal*rise)/5*5;
-                int color=l==0?0xb7ced8:l==1?0xa9c4cb:0x93b2b5;
+                int color=blend(l==0?0x25374b:l==1?0x1f3040:0x182a37,l==0?0xb7ced8:l==1?0xa9c4cb:0x93b2b5,daylight);
                 for (int j=Math.max(0,edge);j<h;j++) {
                     int at=j*w+i;
                     pixel[at]=pixel[at+1]=pixel[at+2]=pixel[at+3]=pixel[at+4]=color;
@@ -140,7 +147,7 @@ public final class PreviewFilm implements RailScene.Output {
         if(n<3)return;
         opacity=(argb>>>24)/255.;
         double haze=siteMode?.78*ease((sum*.25-76)/488):.89*ease((sum*.25-47)/375);
-        int color=blend(argb,0xcddedd,haze);
+        int color=blend(argb,hazeColor,haze);
         for (int i=2; i<n; i++) triangle(clipped[0],clipped[i-1],clipped[i],color,haze);
     }
 
@@ -171,13 +178,13 @@ public final class PreviewFilm implements RailScene.Output {
                         double du=u*izA/inv,dv=v*izB/inv;
                         double rest=Math.max(0,1-du);
                         int bc=blend(c.rgb,b.rgb,Math.clamp(dv/Math.max(1.e-8,rest),0,1));
-                        color=blend(blend(bc,a.rgb,du),0xcddedd,haze);
+                        color=blend(blend(bc,a.rgb,du),hazeColor,haze);
                     }
                     if(textured){
                         double du=u*izA/inv,dv=v*izB/inv;
                         double tx=c.u+(a.u-c.u)*du+(b.u-c.u)*dv;
                         double ty=c.v+(a.v-c.v)*du+(b.v-c.v)*dv;
-                        color=blend(surface(tx,ty,grad?color:a.rgb),0xcddedd,haze);
+                        color=blend(surface(tx,ty,grad?color:a.rgb),hazeColor,haze);
                     }
                     if(opacity>=.999){depth[dst]=inv;pixel[dst]=color;}
                     else pixel[dst]=blend(pixel[dst],color,opacity);
@@ -212,7 +219,8 @@ public final class PreviewFilm implements RailScene.Output {
     boolean siteMode;
     void modelBase(double ground,int tint){
         siteMode=true;
-        int pale=blend(tint,0xf3e7c6,.16);
+        tint=blend(0x192b38,tint,daylight);
+        int pale=blend(tint,0xf3e7c6,.16*daylight);
         for(int j=0;j<h;j++){
             double v=(h*.5-j-.5)/focal,den=v*ahead-up;
             if(den>=0)continue;
@@ -228,13 +236,13 @@ public final class PreviewFilm implements RailScene.Output {
                 int tone=blend(tint,pale,shade/8.);
                 if(dist<260&&(x-cx*32<.18||z-cz*32<.18))tone=blend(tone,0x5d786f,.25);
                 int at=j*w+i;
-                pixel[at]=blend(tone,0x94b2b4,mist);
+                pixel[at]=blend(tone,blend(0x192c39,0x94b2b4,daylight),mist);
                 depth[at]=(float)(1/dist);
             }
         }
     }
     void shadow(double x,double z,double X,double Z,double ground){
-        top(x,ground+.015,z,X,Z,0x788c75);
+        top(x,ground+.015,z,X,Z,blend(0x10202b,0x788c75,daylight));
     }
     void landscape(double nose) {
         final int[] colors={0x9cba73,0x83b589,0xbed184,0x9ac3a1,0xb5c980,0xc6cc82,0xa9c979,0x86ae76};

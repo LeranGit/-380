@@ -3,7 +3,7 @@ import rail380.app.LocalStation;
 import rail380.app.Terminal;
 
 /** Audit footprint, not the full building volume or total indoor floor area.
- * Usage: java -cp build/verified/harmony380-0.9.1-alpha.20.jar verify/district/StationAreas.java */
+ * Usage: java -cp build/verified/harmony380-0.9.2-alpha.21.jar verify/district/StationAreas.java */
 class StationAreas {
     record Rect(double x,double z,double X,double Z){}
     static double union(List<Rect> rs){

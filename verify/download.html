@@ -44,7 +44,7 @@ footer{border-top:1px dashed #a4b4ab;color:#385551}a{color:var(--green)}
 </header>
 <section>
 <div class="pair"><h2>取得一份可直接安装的 JAR</h2><small>Java 21 · Minecraft 1.21.1 · Fabric</small></div>
-<p>点击后只从本项目的 GitHub 固定版本读取两套广播素材（共 13.4 MB）。本地核对素材和最终文件的 SHA-256，再显示保存按钮。不会读取你的游戏目录、安装程序、上传文件或登录账户。</p>
+<p>点击后只从本项目的 GitHub 固定版本读取两套广播素材（共 @@AUDIO_BYTES@@ 字节）。本地核对素材和最终文件的 SHA-256，再显示保存按钮。不会读取你的游戏目录、安装程序、上传文件或登录账户。</p>
 <button type="button" id="start">获取音库并校验</button>
 <p id="status" role="status" aria-live="polite">准备就绪 · 游戏内播放无需联网</p>
 <a id="save" hidden>保存模组 JAR</a>
@@ -118,7 +118,7 @@ async function build(files=null) {
     save.href=URL.createObjectURL(new Blob([out],{type:'application/java-archive'}));
     save.download=plan.name;save.hidden=false;
     save.textContent='保存 '+plan.name;
-    statusLine.textContent='整包 SHA-256 一致 · 18.89 MB';
+    statusLine.textContent='整包 SHA-256 一致 · @@JAR_BYTES@@ 字节';
     start.hidden=true;
   } catch(e) {
     statusLine.textContent=(e.name==='TypeError'||e.name==='AbortError')?

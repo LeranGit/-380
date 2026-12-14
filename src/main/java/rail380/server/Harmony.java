@@ -118,7 +118,18 @@ public final class Harmony implements ModInitializer {
     private byte[] routeData;
     private boolean dirty;
 
+    // A single Fabric mod instance survives a single-player world change.
+    // The level identity and the live construction switch are checked on every call.
+    private static Harmony active;
+    public static boolean stationBoundary(class_1922 view,class_2338 from,class_2338 to){
+        Harmony current=active;
+        if(current==null||current.world!=view||current.site==null||current.site.loop==null)return false;
+        return current.site.loop.exteriorFlow(from.method_10263(),from.method_10264(),from.method_10260(),
+                to.method_10263(),to.method_10264(),to.method_10260());
+    }
+
     @Override public void onInitialize(){
+        active=this;
         Link.install();
         ServerLifecycleEvents.SERVER_STARTED.register(this::start);
         ServerLifecycleEvents.BEFORE_SAVE.register((server,flush,force)->save());
@@ -296,7 +307,7 @@ public final class Harmony implements ModInitializer {
             if(dual()&&(sequence%10==1||!lastStop.containsKey(p.method_5667()))){
                 int st=booking.station(p);
                 var at=fleet==null?Stations.site(train.route,st):fleet.route.site(st);
-                if(Math.hypot(p.method_23317()-at.x(),p.method_23321()-at.z())<224)lastStop.put(p.method_5667(),st);
+                if(Math.hypot(p.method_23317()-at.x(),p.method_23321()-at.z())<(fleet!=null&&!Circuit.main(st)?StationAccess.RECALL:224))lastStop.put(p.method_5667(),st);
             }
             booking.tick(p,world,sequence,train);
             Escalators.tick(p,world,axis());
@@ -596,7 +607,7 @@ public final class Harmony implements ModInitializer {
                 case WATER->"滨水";case HILLS->"山地";case FOREST->"林地";case PLAIN->"平畴";
             };
             say(source,"§6"+layout.design().title()+"§f · "+terrain+" · "+layout.design().description());
-            say(source,"沿中轴入站，安检前购票。1 站台直行，2 站台经天桥。/h380 plaza 回站前，/h380 hall 回大厅。");
+            say(source,"安检前购票。"+StationAccess.instructions(layout)+"/h380 plaza 回站前，/h380 hall 回大厅。");
         }
         for(int i=0;i<2;i++){
             int unit=fleet.next(st,i);
@@ -635,8 +646,9 @@ public final class Harmony implements ModInitializer {
                 String variant=a.length>1?a[1].toUpperCase(Locale.ROOT):"A";
                 check(a.length<=(op.equals("build")?4:2),"参数过多，输入 /h380 help");
                 Line line=op.equals("build")?new Line(variant,a.length>2?Integer.parseInt(a[2]):350,a.length>3?Integer.parseInt(a[3]):1,draft)
-                    :(op.equals("demo")||op.equals("classic"))?Line.shuttle(variant,x,y,z,player.method_36454()):Line.demo(variant,x,y,z,player.method_36454(),op.equals("real"),op.equals("curve"));
+                    :(op.equals("demo")||op.equals("classic"))?Line.shuttle(variant,x,op.equals("demo")?Math.clamp(y,-45,225):y,z,player.method_36454()):Line.demo(variant,x,y,z,player.method_36454(),op.equals("real"),op.equals("curve"));
                 if(op.equals("demo")){
+                    if(y< -45||y>225)say(src,"为地下通道和高层站房预留净空，环线轨面调整至 Y="+(int)line.points().getFirst().y()+"。");
                     var route=survey(line);
                     circuit(new Fleet(route),true);
                     site.loop.beginTick();site.loop.around(x,z,0);
@@ -692,7 +704,7 @@ public final class Harmony implements ModInitializer {
                 }
                 case "lift"->{
                     check(Booking.passed(player),"请先购票并通过安检");
-                    check(fleet==null||Circuit.main(booking.station(player)),"本站步行天桥直通两侧站台，电梯设在三座主站");
+                    check(fleet==null||Circuit.main(booking.station(player)),"本站请按站内标识步行前往站台，电梯设在三座主站");
                     say(src,lifts.ride(player,world,axis()));
                 }
                 case "hall","plaza"->{
@@ -702,7 +714,7 @@ public final class Harmony implements ModInitializer {
                     booking.release(player);
                     int at=booking.station(player);
                     boolean local=fleet!=null&&!Circuit.main(at);
-                    String entry=local?"站广场 · 中央进站，1 站台直行，2 站台经天桥。":"站广场 · 进门后向左右乘扶梯，正门进站，一层左侧出站。";
+                    String entry=local?"站广场 · "+StationAccess.instructions(fleet.route.layout(at)):"站广场 · 进门后向左右乘扶梯，正门进站，一层左侧出站。";
                     say(src,(!dual()?"桐城东":name(at))+(op.equals("plaza")?entry:" · 空手右键售票机或 /h380 12306 选到站，过检后请看站台指引"));
                 }
                 case "exit"->{

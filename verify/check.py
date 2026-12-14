@@ -25,7 +25,7 @@ def main():
             sources.extend(sorted((ROOT/folder).rglob('*.java')))
         run(['java','-m','jdk.compiler/com.sun.tools.javac.Main','-encoding','UTF-8','-cp',jar,'-d',d,*sources])
         cp=os.pathsep.join([str(jar),d])
-        for test in ['rail380.test.CircuitTest','rail380.test.LocalStationTest','rail380.test.LoopWorksTest','rail380.test.EarthworksTest','rail380.test.LeadChunksTest','rail380.test.ShuttleTest','rail380.test.GangwayTest','rail380.client.TrayTest','rail380.test.PassengerInfoTest','rail380.client.WalkAtSpeedTest','rail380.test.Trial','rail380.test.StationTest','rail380.test.LiftTest','rail380.test.PassengerTest','rail380.geometry.RouteTest','GeoPilot','rail380.client.RailSceneTest','rail380.client.RingSceneTest','rail380.sim.PilotTest']:
+        for test in ['rail380.test.CircuitTest','rail380.test.LocalStationTest','rail380.test.StationPrintTest','rail380.test.MonumentDetailsTest','rail380.client.StationLightTest','rail380.test.LoopWorksTest','rail380.test.EarthworksTest','rail380.test.LeadChunksTest','rail380.test.ShuttleTest','rail380.test.GangwayTest','rail380.client.TrayTest','rail380.test.PassengerInfoTest','rail380.client.WalkAtSpeedTest','rail380.test.Trial','rail380.test.StationTest','rail380.test.LiftTest','rail380.test.PassengerTest','rail380.geometry.RouteTest','GeoPilot','rail380.client.RailSceneTest','rail380.client.RingSceneTest','rail380.sim.PilotTest']:
             extra=['10000','20000'] if '--full' in sys.argv and test.endswith('.PilotTest') else []
             run(['java','-Xmx768m','-cp',cp,test,*extra])
 if __name__=='__main__':

@@ -105,7 +105,17 @@ public final class Circuit {
     }
     public LocalStation.Layout layout(int i){
         if(main(i))throw new IllegalArgumentException("main station");
-        if(layouts[i]==null)layouts[i]=LocalStation.build(i,LocalStation.Terrain.values()[terrain[i]]);
+        if(layouts[i]==null){
+            var landscape=LocalStation.Terrain.values()[terrain[i]];
+            var l=LocalStation.build(i,landscape);
+            // Old worlds may have been made very close to the dimension limits.
+            // Keep their tracks and saved names untouched. Choose the compact
+            // equivalent only when this district's usable storeys would clip.
+            double grade=site(i).y();
+            if(l.clearances().stream().anyMatch(v->grade+v.floor()< -64||grade+v.top()>320))
+                l=LocalStation.build(i,landscape,false);
+            layouts[i]=l;
+        }
         return layouts[i];
     }
     public Circuit(Line line,long seed,byte[] terrain){

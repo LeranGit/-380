@@ -19,6 +19,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import rail380.wire.Receiver;
 
 public final class Cab implements ClientModInitializer {
+    private final Album album=new Album();
     private final rail380.app.PassengerInfo.Speaker speaker=new rail380.app.PassengerInfo.Speaker();
     private net.minecraft.class_1109 playing;
     private void silence(class_310 c){
@@ -91,6 +92,7 @@ public final class Cab implements ClientModInitializer {
         }
     }
     @Override public void onInitializeClient(){
+        album.register();
         selectSeat=KeyBindingHelper.registerKeyBinding(new class_304("key.harmony380.seats",86,"key.categories.harmony380"));
         Receiver.install(bytes->{
             if(travel.accept(bytes,playback))return;
@@ -107,7 +109,7 @@ public final class Cab implements ClientModInitializer {
             });
             else Platform.sync(true,playback.route(),playback.track(1),info!=null&&info.reverse(),info==null?0:rail380.app.Stations.doors(info.dwell(),playback.route().shuttle),info!=null&&info.second());
             TrainCollision.client(playback,System.nanoTime(),false);
-        },()->{filled=false;speaker.clear();playing=null;travel.clear();playback.clear();Platform.sync(true,null,false,0);TrainCollision.client(playback,System.nanoTime(),false);mountId=-1;});
+        },()->{filled=false;album.clear();speaker.clear();playing=null;travel.clear();playback.clear();Platform.sync(true,null,false,0);TrainCollision.client(playback,System.nanoTime(),false);mountId=-1;});
         ClientTickEvents.END_CLIENT_TICK.register(client->{
             if(!client.field_1690.field_1904.method_1434()||client.field_1724==null)filled=false;
             var frame=playback.sample();
@@ -122,6 +124,7 @@ public final class Cab implements ClientModInitializer {
             travel.tick(client,playback.route());
             traction.tick(client,playback);
             announcements(client,frame);
+            album.tick(client,playback.circuit());
             TicketScreen.update(playback);
             if(player!=null&&!client.method_1493())LiftRider.follow(player,playback.circuit()==null?playback.route():playback.circuit().axis);
             if(client.method_1493())return;

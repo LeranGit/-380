@@ -6,6 +6,7 @@ import rail380.app.Stations;
 import rail380.app.Circuit;
 import rail380.app.Passenger;
 import rail380.app.LocalStation;
+import rail380.app.StationAccess;
 import rail380.app.LiftMotion;
 import rail380.geometry.Route;
 import rail380.geometry.Route.Pose;
@@ -328,7 +329,7 @@ public final class Platform {
             if(!Circuit.main(st)){
                 var local=server.ring.branch(st);
                 var mark=local.layout.anchor(outside?LocalStation.Spot.FORECOURT:LocalStation.Spot.ENTRY);
-                return local.land(player,world,mark.x(),mark.z(),back>=0?Double.POSITIVE_INFINITY:264);
+                return local.land(player,world,mark,back>=0?Double.POSITIVE_INFINITY:StationAccess.RECALL);
             }
             back=back<0?-1:st/Circuit.MID;
         }
@@ -355,7 +356,8 @@ public final class Platform {
             if(!Circuit.main(station)){
                 var local=server.ring.branch(station);
                 double z=((index-3.5)*Stations.PITCH+(index==7?-5:5))*(lane==0?1:-1);
-                return local.land(player,world,lane==0?3.32:-18.32,z,58);
+                var level=local.layout.anchor(lane==0?LocalStation.Spot.PLATFORM_0:LocalStation.Spot.PLATFORM_1);
+                return local.land(player,world,new LocalStation.Point(lane==0?3.32:-18.32,level.y(),z),58);
             }
             station/=Circuit.MID;
         }
@@ -376,7 +378,8 @@ public final class Platform {
     static boolean localEntry(class_3222 p,class_3218 world,int st){
         if(server.ring==null||Circuit.main(st))return false;
         var b=server.ring.branch(st);
-        return b.land(p,world,b.layout.anchor(LocalStation.Spot.SECURITY).x()+2,0,140);
+        var gate=b.layout.anchor(LocalStation.Spot.SECURITY);
+        return b.land(p,world,new LocalStation.Point(gate.x()+2,gate.y(),gate.z()),160);
     }
     private static final class Local extends Pieces {
         final LocalStation.Layout layout;
@@ -423,14 +426,21 @@ public final class Platform {
             }
             return 0;
         }
-        boolean land(class_3222 player,class_3218 world,double u,double v,double max){
-            double x=p.x()+c*u-s*v,y=p.y()+1.112,z=p.z()+s*u+c*v;
+        boolean land(class_3222 player,class_3218 world,LocalStation.Point mark,double max){
+            double u=mark.x(),v=mark.z();
+            double x=p.x()+c*u-s*v,y=p.y()+mark.y()+.002,z=p.z()+s*u+c*v;
             if(Math.hypot(player.method_23317()-x,player.method_23321()-z)>max)return false;
-            int X=(int)Math.floor(x),Y=(int)Math.floor(y),Z=(int)Math.floor(z);
-            if(!Double.isInfinite(max)&&!world.method_37116(class_1923.method_8331(X>>4,Z>>4)))return false;
-            for(int j=0;j<3;j++)if(!world.method_8320(new class_2338(X,Y+j,Z)).method_26215())return false;
-            var body=new class_238(x-.299,y+.02,z-.299,x+.299,y+1.80,z+.299);
-            if(supports(body))return false;
+            if(y< -64||y+1.8>=320)return false;
+            var body=new class_238(x-.30,y,z-.30,x+.30,y+1.80,z+.30);
+            var floor=new class_238(x-.29,y-.024,z-.29,x+.29,y,z+.29);
+            if(supports(body)||!supports(floor))return false;
+            // A fractional spawn can straddle four columns. Never validate
+            // headroom using just the column under the centre of the player.
+            for(int X=(int)Math.floor(x-.30);X<x+.30;X++)for(int Z=(int)Math.floor(z-.30);Z<z+.30;Z++){
+                if(!Double.isInfinite(max)&&!world.method_37116(class_1923.method_8331(X>>4,Z>>4)))return false;
+                for(int Y=(int)Math.floor(y);Y<y+1.8;Y++)
+                    if(!world.method_8320(new class_2338(X,Y,Z)).method_26215())return false;
+            }
             player.field_6017=0;
             player.method_14251(world,x,y,z,(float)p.yaw()+(u<0?-90:90),0);return true;
         }
@@ -462,7 +472,7 @@ public final class Platform {
             // Include the swept volume, not just its centre. The exact shape
             // comes from the same district model used for drawing.
             double reach=.5*Math.max(q.field_1320-q.field_1323,q.field_1324-q.field_1321);
-            if(!Circuit.main(i)&&du>-32-reach&&du<224+reach&&Math.abs(da-Circuit.center(i))<160+reach){
+            if(!Circuit.main(i)&&StationAccess.vicinity(du,da-Circuit.center(i),reach)){
                 var l=branch(i);
                 if(l.bounds.method_994(q)){
                     found=l.collect(q,base,found);

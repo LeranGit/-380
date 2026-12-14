@@ -95,7 +95,29 @@ public final class CircuitTest {
         for(int i=0;i<20;i++){ok(s.walk(1,0,c.path.car(s.seatS(false),17.5).yaw(),p->true),"sprint blocked");s.passage().tickPassenger(s,0);}
         close(s.along()-start,5.612,"sprint");
     }
+    static void heights(){
+        int layouts=0;
+        for(double grade:new double[]{-55,-38,232,286})for(int t=0;t<4;t++){
+            byte[] landscape=new byte[STOPS];
+            Arrays.fill(landscape,(byte)t);
+            Circuit c=new Circuit(Line.shuttle("A",.5,grade-7,.5,0),7735502L,landscape);
+            for(int i=1;i<STOPS-1;i++)if(i!=MID){
+                var l=c.layout(i);
+                if(grade==-38||grade==232)
+                    ok(l.design().title().equals(LocalStation.build(i,LocalStation.Terrain.values()[t]).design().title()),
+                       "new demo should not need low-height replacement: "+i);
+                for(var v:l.clearances())if(grade+v.floor()< -64||grade+v.top()>320)
+                    throw new AssertionError("clipped cut: "+grade+" "+i+" "+v);
+                for(var path:l.walks().values())for(var p:path)
+                    if(grade+p.y()< -64||grade+p.y()+1.8>320)
+                        throw new AssertionError("clipped visit: "+grade+" "+i+" "+p);
+                layouts++;
+            }
+        }
+        System.out.println("District heights PASS: "+layouts+" layouts at legacy and new demo limits");
+    }
     public static void main(String[] args){
+        heights();
         var c=make(0);
         for(int a=0;a<360;a+=90)geometry(make(a));
         timetable(c);rider(c);

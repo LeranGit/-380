@@ -8,6 +8,7 @@ import rail380.app.Playback;
 import rail380.app.Service;
 import rail380.app.Stations;
 import rail380.app.Circuit;
+import rail380.app.StationAccess;
 
 /** Two scheduled trains, one-way tickets. Only the server can charge or issue. */
 public final class TicketScreen extends class_437 {
@@ -94,7 +95,12 @@ public final class TicketScreen extends class_437 {
         var f=live==null?null:live.sample();
         return f==null?0:stage==3?f.lane():Stations.platform(origin,dest,f.reverse(),f.second(),f.dwell());
     }
-    private String platform(){return shuttle?(lane()+1)+" 站台 · "+(lane()==0?"直行":"天桥"):back?"安庆西站台":"桐城东 · 1 站台";}
+    private String platform(){
+        if(!shuttle)return back?"安庆西站台":"桐城东 · 1 站台";
+        int side=lane();
+        String access=circle!=null&&!Circuit.main(origin)?StationAccess.shortWay(circle.layout(origin),side):(side==0?"直行":"天桥");
+        return (side+1)+" 站台 · "+access;
+    }
     private String longDate(){return date.getMonthValue()+"月"+date.getDayOfMonth()+"日";}
 
     @Override protected void method_25426(){

@@ -1,10 +1,10 @@
-# Java 0.9.1 · 构建、验收与复现
+# Java 0.9.2 · 构建、验收与复现
 
 [玩家首页](../README.md)　·　[乘车与命令](../docs/guide.md)　·　[站苑图鉴](../docs/stations.md)　·　[音源](../docs/voice.md)
 
 ## 离线导出（不需要编译）
 
-下载完整源码并解压后，在项目根目录运行 `python3 -B verify/download.py`（Windows：`py -3 verify/download.py`）。只用 Python 3.10+ 标准库，不联网。输出为 `build/exported/harmony380-0.9.1-alpha.20.jar`，若目标已有不同内容则拒绝覆盖。也可打开[下载助手 ZIP](../downloads/Harmony380-0.9.1-alpha.20-Download.zip)里的 HTML，在离线选项中选本仓库 `art/` 下的 `pa-next.zip` 和 `pa-near.zip`，不需要把素材装进游戏。
+下载完整源码并解压后，在项目根目录运行 `python3 -B verify/download.py`（Windows：`py -3 verify/download.py`）。只用 Python 3.10+ 标准库，不联网。输出为 `build/exported/harmony380-0.9.2-alpha.21.jar`，若目标已有不同内容则拒绝覆盖。也可打开[下载助手 ZIP](../downloads/Harmony380-0.9.2-alpha.21-Download.zip)里的 HTML，在离线选项中选本仓库 `art/` 下的 `pa-next.zip` 和 `pa-near.zip`，不需要把素材装进游戏。
 
 ### 下载助手如何复核
 
@@ -20,7 +20,7 @@
 python3 verify/build.py
 ```
 
-Windows 安装了 Python 启动器时可用 `py -3 verify/build.py`。成功后打印 SHA-256 和文件位置，当前版本为 `build/verified/harmony380-0.9.1-alpha.20.jar`。每次构建以退出码为准，依赖下载失败不会覆盖此前的产物。
+Windows 安装了 Python 启动器时可用 `py -3 verify/build.py`。成功后打印 SHA-256 和文件位置，当前版本为 `build/verified/harmony380-0.9.2-alpha.21.jar`。每次构建以退出码为准，依赖下载失败不会覆盖此前的产物。
 
 ## 依赖和边界
 
@@ -75,9 +75,9 @@ python3 -B verify/station06.py
 
 ```sh
 python3 -B verify/game_clearance.py
-python3 -B verify/game_circuit.py build/verified/harmony380-0.9.1-alpha.20.jar
-python3 -B verify/game_ticket.py build/verified/harmony380-0.9.1-alpha.20.jar
-python3 -B verify/game_ticket.py build/verified/harmony380-0.9.1-alpha.20.jar --realtime --timeout 600
+python3 -B verify/game_circuit.py build/verified/harmony380-0.9.2-alpha.21.jar
+python3 -B verify/game_ticket.py build/verified/harmony380-0.9.2-alpha.21.jar
+python3 -B verify/game_ticket.py build/verified/harmony380-0.9.2-alpha.21.jar --realtime --timeout 600
 ```
 
 - `game_clearance.py` 检查旧三站入口 `/h380 classic a`。原 0.8.9 在箱子横向离中心 4 格、前方 18 格时也会提示受阻，并在移除后延用失败状态。这是把施工余量误作必需通行截面，以及过时的失败缓存与告警没有及时解除。现在侧面保护方块只保留，体内或受电弓区域的保护方块仍要求停车，清开后重新检查。脚本可选 `--observe old.jar`，用于自行对照早期版本。
@@ -87,25 +87,25 @@ python3 -B verify/game_ticket.py build/verified/harmony380-0.9.1-alpha.20.jar --
 
 ## 本版复核
 
-本轮验收直接使用 `harmony380-0.9.1-alpha.20.jar`，不是把开发目录的几份源码拼到探针里。SHA-256 为 `34414455ff3cc5cc64ec3cebb7913c56897b4a9a826b2647251838b95bfe8b5a`。校验值证明字节一致，**不等同于发行者数字签名**。
+本轮验收直接使用 `harmony380-0.9.2-alpha.21.jar`，不是把开发目录的几份源码拼到探针里。SHA-256 为 `05f724d8a540dd2d65c8b165f106e3979f987af3839d9a3e1970f6700b7a3e1b`。校验值证明字节一致，**不等同于发行者数字签名**。
 
 | 项目 | 范围和结果 |
 |---|---|
-| Fabric 1.21.1，Loader 0.16.14，API 0.116.4 | 桐城东至青石庄，约 6,364 米。按上限 20 TPS，含发车前两刻推进 2,059 刻，分段施工另等 1 刻，实耗约 108 秒，峰值 347.63 km/h。下车后在沿线站重新验票，能反向登车。 |
-| Fabric 1.21.1，Loader 0.20.0，API 0.116.19 | 桐城东至青石畈，推进 2,059 刻，另等 1 刻，实耗约 106.15 秒。两组站名随本次随机量不同，两组都在本段第 80、400、1577 刻发出本段正确的三条提示，未发出时速语音。另跑双端大弯、正反阻挡与存读档。 |
-| 压力对照，0.16.14 | 同段 `--ride` 不限速推进时另等 5,412 个测试刻；`--starve` 每刻仅等待、不给正常空闲队列处理机会时另等 115 刻。两次均能继续并到站。前者只用约 13.8 秒跑完，不能把它的等待刻乘 50 ms 估算正常游戏卡顿。 |
-| 二十站苑，Layout 和地形 | 20 个站址 × 4 类地貌，1,858–4,540 个部件，864,632 个几何通行采样，每个布局另核车体净空和 28 个门位。施工测试涵盖转角、非整数原点、高檐、台阶、地板下及边界外的保留物、未加载区块和写入失败重试。 |
-| Mojang 碰撞求解 | 20 站 × 4 地貌 × 4 朝向 × 客户端/服务端碰撞路径，5,120 条生产层路径，3,650,000 次 VoxelShape 移动，最大升降 0.410556 格，1,280 次关门阻挡和 1,280 次开门通过。不是对每个点位的穷举。 |
-| 游戏内站苑 | 20 座沿线车站，115,282 次模拟玩家原生 Entity.move，20 处实心屏障均挡住，这次最大的被测布局共 4,517 个部件。查全线 23 个站名；核对每座新站单独导览、厅内和站前落点、地形正反例。 |
+| Fabric 1.21.1，Loader 0.16.14，API 0.116.4 | 桐城东至青石畈。按上限 20 TPS，含发车前两刻推进 2,059 刻，未发生等待，实耗约 105.23 秒，峰值 347.63 km/h。下车后重新买票、验票，能反向登车。 |
+| Fabric 1.21.1，Loader 0.20.0，API 0.116.19 | 桐城东至青石田，推进 2,059 刻，未发生等待，实耗约 106.27 秒。两组站名因本次随机量不同，都在第 80、400、1577 刻给出下一站、禁烟、接近目的站三条提示，无时速口播。 |
+| 检票与线路 | 两套环境分别跑了 `district`、`ticket --realtime`、`circuit`。有票 / 无票、同坐标不同楼层、地下厅与街面定位、过检后乘车、新站液体施工范围内外和停工、双端大弯、受阻再放行、存读档。旧三站另测 `classic a`。 |
+| 二十站，布局和地形 | 20 站 × 4 类地貌，共 80 个布局；2,650–5,790 个部件，1,065,720 个几何通行采样，每个布局另核车体净空和 28 个门位。另有 320 个极限高度布局、320 组非整数原点与方向的施工检查，覆盖未加载、失败重试、台阶、高檐、受保护方块及边界外保留。 |
+| Mojang 碰撞求解 | 20 站 × 4 地貌 × 4 朝向 × 客户端/服务端碰撞路径，5,760 条生产层路径，4,294,056 次 VoxelShape 移动，最大升降 0.483600 格，1,280 次关门阻挡和 1,280 次开门通过。不是对每个点位的穷举。 |
+| 游戏内站区 | 每套环境实测 20 站、163,815 次模拟玩家原生 Entity.move；20 处实心屏障均挡住，20 站独立互动可选、可离开，最大被测布局为 5,780 件。核对 23 站名、每座新站的导览、厅内与站前落点及开挖边界。 |
 | 全时刻表，JVM | 一圈 129,600 刻，27 × 46 = 1,242 次发车，单站 54 次，连续相邻发车相隔 2,400 刻，同站台 4,800 刻。无阻挡场景最小车头间距约 9,708 米。 |
 | 车体与玩家 | 185,328 个玩家体积位置，22,296 个新入侵样本全部拦下，67,392 个明确侧面样本未误拦。另有 11,520 个方块扫掠截面对照。 |
 | 车厢显示与声音 | 112 帧场景输入；403 个站名、1,612 个滚屏窗口 × 每窗 170 刻；完整环线 138 次提示、三站线方向与股道组合 24 次，重复包、晚包、站停、时速对照。游戏原有解码器从成品解码 807 段广播，另核对 82 段基础音效。见[音源说明](../docs/voice.md)。 |
-| 边界 | 独立游戏世界使用模拟玩家，站区间采用场景定位。没有声称从第 1 站实乘 108 分钟、逐个站名经真人听辨、在多用户长服或所有光影组合下稳定。两次短程结果不可外推至所有电脑。 |
+| 边界 | 独立游戏世界使用模拟玩家，站区间采用场景定位。测试通过 `/h380 buy` 与服务端交互，未逐一由真人点击购票界面。没有声称从第 1 站实乘 108 分钟、逐个站名经真人听辨、在多用户长服或所有光影组合下稳定。两次短程结果不可外推至所有电脑。 |
 
 ### 站苑和目标运行环境
 
 ```sh
-mod=build/verified/harmony380-0.9.1-alpha.20.jar
+mod=build/verified/harmony380-0.9.2-alpha.21.jar
 python3 -B verify/check_pa.py "$mod"
 python3 -B verify/game_district.py "$mod" --voxel-only
 python3 -B verify/game_district.py "$mod" --timeout 990
@@ -117,17 +117,17 @@ python3 -B verify/loader020.py circuit "$mod"
 python3 -B verify/loader020.py ticket "$mod" --realtime --timeout 620
 ```
 
-- `game_district.py --voxel-only` 使用游戏依赖与正式 `Platform` 代码，验证双侧轨道入口、反向步行、步行天桥与屏蔽门，**不启动世界**。去掉该参数则在临时 Fabric 世界执行 `/h380 demo a`、暂停调度，依次把模拟玩家放到所测站区，调用原生移动求解。在外阶、公共区和高檐放入标记方块，检查应开挖的空间、底板以下和站外不应清除的物体，用 `/h380 hall`、`/h380 plaza`、`/h380 guide` 核对每个入口。与验证票务的生存模式行程是两种测试。
+- `game_district.py --voxel-only` 使用游戏依赖与正式 `Platform` 代码，验证双侧轨道入口、反向步行、步行天桥、地下通路、公共游线与屏蔽门，**不启动世界**。去掉该参数则在临时 Fabric 世界执行 `/h380 demo a`、暂停调度，依次把模拟玩家放到所测站区，调用原生移动求解。在外阶、公共区和高檐放入标记方块，检查应开挖的空间、底板以下和站外不应清除的物体，用 `/h380 hall`、`/h380 plaza`、`/h380 guide` 核对每个入口。与验证票务的生存模式行程是两种测试。
 - `game_ticket.py` 的广播部分把真实模拟乘客挂载后的列车状态经正式包编、解码与客户端 `Speaker` 选句。检查触发时刻、目的站和重复事件；配合独立的 `check_pa.py` 验音库，**没有替玩家操作物理声卡**。
 - `loader020.py` 从[对应 Fabric 服务端清单](https://meta.fabricmc.net/v2/versions/loader/1.21.1/0.20.0/server/json)固定依赖及摘要，单独测试运行时。无参数只做许可证提示前的入口检查，附场景名才跑相应 GameTest。
-- `StationAreas.java` 度量站前局部同标高承托面并集，口径见[图鉴](../docs/stations.md#规模如何比较)。`LocalStation` 定义公共客运动线，`StationDistrict` 负责不同前庭、厅阁和门楼。`LoopWorks` 按站苑实际几何生成逐列高度掩码，分段推进、优先处理入口与玩家附近，不把两层间的空白直接填成整柱开挖范围。
+- `StationAreas.java` 度量站前局部同标高承托面并集，口径见[图鉴](../docs/stations.md#规模如何比较)。`LocalStation` 给出共享空间数据；`StationAccess` 用实际锚点和标高识别售票、安检与站台，而不是把同一水平坐标的高廊、地下层都当作站台。`Circuit.layout` 对旧线单站检查顶底界限；`StationDistrict` 保留不够高时的紧凑方案。`LoopWorks` 按站苑实际几何生成逐列高度掩码，分段推进、优先处理入口与玩家附近，不把两层间的空白直接填成整柱开挖范围。
 
 ### 验证旧线读取
 
 不访问游戏存档。以下示例在全新临时目录生成测试数据，写出和读入分别在不同 JVM 进程中执行。写入过程**会运行指定版本的代码**，只使用来源可信、经过核验的旧版 JAR。
 
 ```sh
-mod=build/verified/harmony380-0.9.1-alpha.20.jar
+mod=build/verified/harmony380-0.9.2-alpha.21.jar
 old=downloads/harmony380-0.9.0-alpha.19.jar
 work="$(mktemp -d)"
 java -cp "$old" verify/CheckRing.java write "$work/ring"
@@ -136,16 +136,17 @@ java -cp "$old" verify/CheckShuttle.java write "$work/shuttle"
 java -cp "$mod" verify/CheckShuttle.java read "$work/shuttle"
 ```
 
-上一版环线的 16 组样例，368 个站名、432 组列车状态及重存字节一致，16 次故意破坏校验和都被拒绝。旧三站 `0.8.8-alpha.17`、`0.8.9-alpha.18` 和 `0.9.0-alpha.19` 各有 16 组线路样例通过，与本版重存结果一致。0.8.9 的测试输入不在本仓库的下载清单内。该结果针对线路二进制格式，不代表所有旧世界与新施工区域之间都没有冲突。
+环线用 0.9.0 和 0.9.1 各写出 16 组样例；每版各核对 368 个站名、432 组列车状态及重存字节，16 次故意破坏校验和都被拒绝。三站线用 0.8.8、0.9.0、0.9.1 各写出 16 组，重存字节也与本版相同。可把上面的 `old` 换成由 [0.9.1 源码](https://github.com/LeranGit/-380/tree/3899ec8603ee6a5429e1ab219e8ec41df0547d34) 导出的 JAR，在另一新建临时目录复验。该结果针对线路二进制格式，不代表所有旧世界与新施工区域之间都没有冲突。
 
 ### 重新生成预览
 
-发布页使用本版 JAR 内的渲染几何、贴图和字形，以合成背景展示站房。运行一次 `showcase` 即生成全部沿线站、车厢、屏幕和门楼；样例路线固定，预览与真实地貌有别。下例为类 Unix 环境，Windows 的类路径分隔符改为分号。
+发布页使用本版 JAR 内的渲染几何、贴图和字形，以合成背景展示站房。`book` 取样 20 个站址各两镜头及 4 个单幅视角，`showcase` 复现售票厅、站台、车厢和滚屏。展示用站名和地貌样例固定，灯色取游戏时刻 6000 和 18000；远山、地面和阴影由预览工具绘制，不能当作游戏画面或帧率测试。下例为类 Unix 环境，Windows 的类路径分隔符改为分号。
 
 ```sh
-mod=build/verified/harmony380-0.9.1-alpha.20.jar
+mod=build/verified/harmony380-0.9.2-alpha.21.jar
 mkdir -p build/preview
 java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -d build/preview -cp "$mod" client/tools/PreviewFilm.java client/tools/RingPreview.java
+java -Djava.awt.headless=true -Xmx768m -cp "build/preview:$mod" rail380.client.RingPreview build/looks book
 java -Djava.awt.headless=true -Xmx768m -cp "build/preview:$mod" rail380.client.RingPreview build/looks showcase
 ```
 
@@ -153,6 +154,8 @@ java -Djava.awt.headless=true -Xmx768m -cp "build/preview:$mod" rail380.client.R
 
 ```sh
 python3 -B verify/release.py
+# 还要以本次构建的 JAR 重新渲染并逐字节比较公开图像：
+python3 -B verify/release.py --render
 ```
 
-逐项复核当前版本、下载链接、相对文档路径、校验值、预览引用、全部音效数、JAR 元数据、资源路径和 CRC，比较发布 JAR 与本机重构建 JAR 的每个字节。该步骤要求**与发行环境一致**，发布时为 Linux x86-64、OpenJDK 21.0.13.1、Python 3.12.16、zlib 1.3.2、LF 检出。不同 JDK 发行版、换行或压缩实现可能产生二进制差异；若失败先查差异，不自动更新校验值。
+逐项复核当前版本、下载链接、相对文档路径、校验值、预览引用、全部音效数、JAR 元数据、资源路径和 CRC，比较发布 JAR 与本机重构建 JAR 的每个字节。`--render` 会另开空目录，重绘本版 24 张 JPG、4 张 PNG、6 张沿用的滚屏预览以及两张站内图集；不修改仓库图片。该步骤要求**与发行环境一致**，发布时为 Linux x86-64、OpenJDK 21.0.13.1、Python 3.12.16、zlib 1.3.2、LF 检出。不同 JDK 发行版、换行或压缩实现可能产生二进制差异；若失败先查差异，不自动更新校验值。

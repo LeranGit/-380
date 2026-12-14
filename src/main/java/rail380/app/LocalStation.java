@@ -28,7 +28,7 @@ public final class LocalStation {
         SCREEN, RAILING, MARKING, LIGHT, FURNITURE, LANDSCAPE, SIGN, CHECKPOINT }
     public enum Spot { FORECOURT, ENTRY, SECURITY, TICKET, WAITING, VALIDATE, EXIT, NETWORK_MAP,
         NAME_SIGN, DEPARTURES, SERVICE_DESK, TOILET, PLATFORM_0, PLATFORM_1, GALLERY }
-    public enum Walk { ACCESS, ENTRY_TO_HALL, HALL_TO_EAST, EAST_TO_WEST, WEST_TO_EXIT, PUBLIC_GALLERY }
+    public enum Walk { ACCESS, ENTRY_TO_HALL, HALL_TO_EAST, EAST_TO_WEST, WEST_TO_EXIT, PUBLIC_GALLERY, STREET_TERRACE }
     public record Point(double x,double y,double z) {}
     /** Exact union of static station boxes, including piles, in local track coordinates. */
     public record Bounds(double x0,double y0,double z0,double x1,double y1,double z1) {}
@@ -56,15 +56,19 @@ public final class LocalStation {
     }
 
     public static Layout build(int stationIndex,Terrain terrain) {
-        return new Builder(stationIndex,Objects.requireNonNull(terrain)).build();
+        return build(stationIndex,terrain,true);
+    }
+    public static Layout build(int stationIndex,Terrain terrain,boolean fullHeight){
+        return new Builder(stationIndex,Objects.requireNonNull(terrain),fullHeight).build();
     }
 
     static final class Builder {
         final int index;
+        final boolean spatial;
         final Terrain terrain;
         final Form form;
         final int tile, trim, stone;
-        final double front, half, shoulder, roofY,edge;
+        final double front, half, roofY,edge;
         final Design design;
         final List<Clearance> clearances=new ArrayList<>();
         final List<Room> rooms=new ArrayList<>();
@@ -74,14 +78,15 @@ public final class LocalStation {
         final Map<Spot,Point> anchors=new EnumMap<>(Spot.class);
         final Map<Walk,List<Point>> walks=new EnumMap<>(Walk.class);
 
-        Builder(int index,Terrain terrain) {
-            this.index=index; this.terrain=terrain;
-            design=StationDistrict.design(index); edge=design.approachX();
+        Builder(int index,Terrain terrain,boolean fullHeight) {
+            this.index=index; this.terrain=terrain; spatial=fullHeight;
+            design=spatial&&SynthesisStation.has(index)?SynthesisStation.design(index):
+                spatial?SpatialStation.design(index):StationDistrict.design(index);
+            edge=design.approachX();
             int flavor=Math.floorMod(index,5);
             form=Form.values()[Math.floorMod(index,4)];
-            front=39+flavor*.85;
-            half=23+Math.floorMod(index*3,5)*1.1;
-            shoulder=half-8;
+            front=spatial&&SynthesisStation.has(index)?SynthesisStation.front(index):39+flavor*.85;
+            half=spatial&&SynthesisStation.has(index)?SynthesisStation.half(index):23+Math.floorMod(index*3,5)*1.1;
             roofY=10.8+(form==Form.GABLE_HALL?.9:0);
             tile=switch(terrain) {
                 case PLAIN -> 0x43474A; case HILLS -> 0x474241;
@@ -98,14 +103,19 @@ public final class LocalStation {
         }
 
         Layout build() {
+            if(spatial&&SpatialStation.underground(index)){SpatialStation.under(this);return finish();}
             platform(0,PLATFORM_EDGE,9.05,1);
             platform(1,OTHER_EDGE,-24.05,-1);
-            halls();
+            boolean synthesis=spatial&&SynthesisStation.has(index);
+            boolean south=spatial&&SouthStation.owns(index);
+            if(synthesis)SynthesisStation.core(this);else halls();
             crossing();
             foundations();
-            frontage();
-            landscape();
-            StationDistrict.build(this);
+            if(!synthesis){frontage();landscape();}
+            if(!spatial||index==0||index==11||index==22)StationDistrict.build(this);
+            else if(SpatialStation.upper(index))SpatialStation.above(this);
+            else if(synthesis)SynthesisStation.forecourt(this);
+            else {RealmStation.build(this);if(south)SouthStation.build(this);}
             access();
             installSigns();
             technicalClearance();
@@ -117,9 +127,12 @@ public final class LocalStation {
             anchor(Spot.TOILET,20.1,half-3); anchor(Spot.PLATFORM_0,5.9,12.3);
             anchor(Spot.PLATFORM_1,-18.4,1.0);
             anchors.put(Spot.GALLERY,walks.get(Walk.PUBLIC_GALLERY).getLast());
-            walks.put(Walk.ENTRY_TO_HALL,List.of(
-                anchor(Spot.FORECOURT),anchor(Spot.ENTRY),anchor(Spot.SECURITY),
-                ground(27,0),ground(26,10),anchor(Spot.WAITING)));
+            var into=new ArrayList<Point>(synthesis?SynthesisStation.approach(this):south?SouthStation.approach(this):List.of(anchor(Spot.FORECOURT),anchor(Spot.ENTRY)));
+            if(synthesis){
+                double corner=Math.min(27,front-10.1);
+                into.addAll(List.of(anchor(Spot.SECURITY),ground(corner,0),ground(corner,10),ground(26,10),anchor(Spot.WAITING)));
+            }else into.addAll(List.of(anchor(Spot.SECURITY),ground(27,0),ground(26,10),anchor(Spot.WAITING)));
+            walks.put(Walk.ENTRY_TO_HALL,List.copyOf(into));
             walks.put(Walk.HALL_TO_EAST,List.of(
                 anchor(Spot.WAITING),ground(21,12.3),anchor(Spot.VALIDATE),anchor(Spot.PLATFORM_0)));
             var cross=new ArrayList<Point>(); cross.add(anchor(Spot.PLATFORM_0));
@@ -138,9 +151,28 @@ public final class LocalStation {
             addDescent(exit,EAST_STAIR); exit.add(ground(EAST_STAIR,-21.15)); exit.add(ground(19,-21.15));
             exit.add(ground(19,-12.3)); exit.add(anchor(Spot.EXIT));
             exit.add(ground(19,-12.3)); exit.add(ground(21,-11.1)); exit.add(ground(f-1,-11.1));
-            exit.add(ground(f+1,-11.1)); exit.add(ground(53,-11.1));
-            exit.add(ground(53,0)); exit.addAll(walks.get(Walk.ACCESS).reversed());
+            exit.add(ground(f+1,-11.1));
+            if(synthesis){
+                exit.add(ground(f+1,0));
+                exit.addAll(SynthesisStation.approach(this).reversed());
+            }else{
+                exit.add(ground(53,-11.1));exit.add(ground(53,0));
+                if(south){var path=SouthStation.approach(this);exit.addAll(path.subList(0,path.size()-1).reversed());}
+            }
+            exit.addAll(walks.get(Walk.ACCESS).reversed());
             walks.put(Walk.WEST_TO_EXIT,List.copyOf(exit));
+            return finish();
+        }
+        private Layout finish(){
+            NorthCraft.finish(this);
+            NorthConnections.finish(this);
+            NorthScenes.finish(this);
+            EasternHouses.finish(this);
+            // Late-built roofwork is part of the allocated envelope. Trim
+            // only occupied cells, never excavate a district-sized cube.
+            // Below-grade passages are cleared explicitly by their makers.
+            if(spatial)for(Box p:boxes)if(p.solid()&&p.y0()>=.68&&p.x0()>17.2)
+                clear(p.x0(),p.z0(),p.x1(),p.z1(),p.y0()-.015,p.y1()+.04);
             return new Layout(index,terrain,form,List.copyOf(boxes),List.copyOf(gaps),
                       Map.copyOf(anchors),List.copyOf(signs),Map.copyOf(walks),bounds(),List.copyOf(clearances),design,List.copyOf(rooms));
         }
@@ -169,6 +201,7 @@ public final class LocalStation {
             var route=new ArrayList<Point>();
             route.add(new Point(edge+18,-7,0));
             final int treads=21;
+            var terrace=AtelierStation.terrace(index);
             box(edge+12.6,-7.77,-7.45,edge+19.5,-7,7.45,stone,true,Part.STAIR);
             // This landing is on piers, not a requirement that the biome itself be filled.
             for(double zz:new double[]{-6.65,6.65})
@@ -180,12 +213,14 @@ public final class LocalStation {
                 box(x+.49,y,-7,x+.56,y+.012,7,STRIP,false,Part.MARKING);
                 clear(x,-7.65,x+.601,7.65,y-.60,y+2.18);
                 for(int side:new int[]{-1,1}){
+                    if(side==terrace.side() && i>=terrace.tread() && i<terrace.tread()+3)continue;
                     double z=side*7.21;
                     box(x,y-.75,z-.18,x+.601,y+.85,z+.18,PANEL,true,Part.RAILING);
                     box(x,y+.85,z-.21,x+.601,y+.99,z+.21,tile,true,Part.RAILING);
                 }
             }
             for(double z:new double[]{-7.25,7.25})for(int i=0;i<3;i++){
+                if(Math.signum(z)==terrace.side() && i*9>=terrace.tread() && i*9<terrace.tread()+3)continue;
                 double x=edge+.4+5.65*i,y=PLATFORM_Y-(PLATFORM_Y+7)*(i*9+1)/treads;
                 box(x-.34,-80,z-.33,x+.34,y+1.22,z+.33,stone,true,Part.COLUMN);
                 box(x-.4,y+1.22,z-.40,x+.4,y+1.39,z+.40,tile,true,Part.LIGHT);
@@ -198,6 +233,7 @@ public final class LocalStation {
             }
             route.add(ground(edge-2.4,0));
             walks.put(Walk.ACCESS,List.copyOf(route));
+            AtelierStation.streetTerrace(this,terrace,route,treads);
         }
         Point anchor(Spot s){return anchors.get(s);}
         void anchor(Spot s,double x,double z){anchors.put(s,ground(x,z));}
@@ -238,25 +274,15 @@ public final class LocalStation {
             }
             screen(gateX,prev,102);
             if(p==1){
-                box(-24.05,PLATFORM_Y,-102,-23.88,2.28,102,WOOD,true,Part.RAILING);
+                if(spatial&&SpatialStation.underground(index)){
+                    box(-24.05,PLATFORM_Y,-102,-23.88,2.28,17.98,WOOD,true,Part.RAILING);
+                    box(-24.05,PLATFORM_Y,22.56,-23.88,2.28,102,WOOD,true,Part.RAILING);
+                }else box(-24.05,PLATFORM_Y,-102,-23.88,2.28,102,WOOD,true,Part.RAILING);
             }else{
                 box(8.88,PLATFORM_Y,-102,9.05,2.28,-half,WOOD,true,Part.RAILING);
                 box(8.88,PLATFORM_Y,half,9.05,2.28,102,WOOD,true,Part.RAILING);
             }
-            for(int k:new int[]{-1,1}) {
-                double canopyA=p==0?2.56:-23.9,canopyB=p==0?9.35:-17.58;
-                double center=k*(59+Math.floorMod(index,3)*3);
-                box(canopyA,5.25,center-24,canopyB,5.51,center+24,tile,true,Part.ROOF);
-                box(canopyA+.27,5.52,center-24.2,canopyB-.26,5.65,center+24.2,trim,true,Part.EAVE);
-                double column=p==0?8.26:-23.14;
-                for(int j=-2;j<=2;j++) {
-                    double z=center+j*10;
-                    box(column-.16,PLATFORM_Y,z-.16,column+.16,5.25,z+.16,trim,true,Part.COLUMN);
-                    box(canopyA+.45,5.05,z-.18,canopyB-.45,5.24,z+.18,WOOD,true,Part.EAVE);
-                    crossBox(column-direction*1.2,4.97,z-.26,column-direction*.54,5.03,z+.26,CREAM,false,Part.LIGHT);
-                }
-                bench(p==0?8.12:-22.79,center+2.9,direction);
-            }
+            AtelierStation.platformCanopies(this,p,direction);
             // Solid end guards prevent a user stepping off a raised platform at either axial end.
             crossBox(edge,PLATFORM_Y,-102,outer,2.23,-101.84,WOOD,true,Part.RAILING);
             crossBox(edge,PLATFORM_Y,101.84,outer,2.23,102,WOOD,true,Part.RAILING);
@@ -292,9 +318,18 @@ public final class LocalStation {
                     box(x-.86,-80,z-.95,x+.86,-1.92,z+.95,0xbdb4a3,true,Part.COLUMN);
                 }
             }
+            // Bonded stone apron, with a recessed water channel only in
+            // lakeside stations, grounds the operational hall and ticket terrace.
+            for(double z:new double[]{-half+.19,half-.19}){
+                box(9.30,-1.55,z-.34,55.93,-.36,z+.34,terrain==Terrain.WATER?0x7E908E:0x98928A,true,Part.WALL);
+                if(terrain!=Terrain.WATER)
+                    box(10.01,-6.81,z-.28,spatial&&index==4&&z>20?39.13:54.2,-1.51,z+.28,0x87847C,true,Part.WALL);
+                // The Shi Qiao towpath runs through the south plinth. Head the beam into the portal jamb.
+                box(9.42,-2.56,z-.40,spatial&&index==4&&z>20?39.13:55.6,-2.28,z+.40,0xA3998C,true,Part.EAVE);
+            }
             // At the branch spine the older courtyard balustrades stop at the
             // building-side threshold. The outer approach is built by the site plan.
-            for(int side:new int[]{-1,1}){
+            if(!spatial||!SynthesisStation.has(index))for(int side:new int[]{-1,1}){
                 double a=side>0?8.4:half-2.24,b=side>0?half-2.24:8.4;
                 crossBox(55.4,PLATFORM_Y,side*a,55.7,1.90,side*b,IVORY,true,Part.RAILING);
                 crossBox(55.31,1.90,side*a,55.79,2.05,side*b,tile,true,Part.RAILING);
@@ -303,53 +338,7 @@ public final class LocalStation {
         /** Local craft details have their own geometry, not just palette swaps.
          * The continuous upper frieze closes the transoms over both portals. */
         void frontage(){
-            double x=front+.24;
-            box(x-.24,7.10,-half,x,roofY,half,IVORY,true,Part.WALL);
-            box(x,7.04,-half,x+.21,7.24,half,trim,true,Part.EAVE);
-            box(x,roofY-.55,-half,x+.28,roofY-.23,half,trim,true,Part.EAVE);
-            box(x+.03,roofY-.24,-half,x+.29,roofY-.16,half,BRONZE,true,Part.EAVE);
-            for(int side:new int[]{-1,1}){
-                double mid=side*(half+5.6)/2;
-                double hw=(half-8.8)/2,lo=7.46,hi=roofY-.81;
-                double a=mid-hw,b=mid+hw;
-                box(x,lo,a,x+.047,hi,b,0x46616a,true,Part.WALL);
-                for(double y:new double[]{lo,hi})
-                    box(x+.04,y-.092,a-.17,x+.23,y+.092,b+.17,tile,true,Part.EAVE);
-                int bays=switch(form){case LONG_HIP->7;case SPLIT_WINGS->6;case GABLE_HALL->5;case THREE_PAVILIONS->9;};
-                double unit=2*hw/bays;
-                for(int i=0;i<=bays;i++){
-                    double z=a+unit*i;
-                    box(x+.048,lo,z-.075,x+.19,hi,z+.075,trim,true,Part.WALL);
-                    if(i==bays)break;
-                    double neck=switch(form){case LONG_HIP->.18;case SPLIT_WINGS->i%2==0?.39:.21;
-                        case GABLE_HALL->Math.abs(i-2)*.12+.14;case THREE_PAVILIONS->i%3==1?.36:.17;};
-                    double rise=(hi-lo)*neck;
-                    for(double y:new double[]{lo+rise,hi-rise})
-                        box(x+.04,y-.049,z+.035,x+.165,y+.049,z+unit-.035,BRONZE,true,Part.EAVE);
-                    if(form!=Form.THREE_PAVILIONS||i%3!=1)
-                        box(x+.04,lo+rise,z+unit*.5-.033,x+.13,hi-rise,z+unit*.5+.033,BRONZE,true,Part.EAVE);
-                }
-                for(int i=0;i<5;i++){
-                    double z=side*(5.9+i*(half-7.9)/4);
-                    box(x-.18,roofY-.75,z-.16,x+.41,roofY-.06,z+.16,trim,true,Part.EAVE);
-                    box(x+.15,roofY-.43,z-.48,x+.55,roofY-.26,z+.48,BRONZE,true,Part.EAVE);
-                }
-                for(int k=0;k<4;k++){
-                    double z=side*(5.3+.47*k);
-                    box(front+3.11,7.25,z-.105,front+3.30,8.29,z+.105,BRONZE,true,Part.EAVE);
-                }
-            }
-            // Traditional hanging station plaque, unobstructed from the stairs.
-            box(front+2.65,6.82,-4.88,front+2.90,8.75,4.88,trim,true,Part.SIGN);
-            for(double y:new double[]{6.83,8.73})
-                box(front+2.87,y-.051,-4.91,front+3.07,y+.051,4.91,BRONZE,true,Part.EAVE);
-            for(int side:new int[]{-1,1}){
-                double z=side*4.78;
-                box(front+.06,7.22,z-.13,front+2.93,7.50,z+.13,trim,true,Part.EAVE);
-                box(front+.06,8.18,z-.13,front+2.93,8.41,z+.13,trim,true,Part.EAVE);
-                box(front+2.72,7.18,Math.min(z,side*6.89),front+3.18,7.31,Math.max(z,side*6.89),trim,true,Part.EAVE);
-                box(front+2.72,8.25,Math.min(z,side*6.89),front+3.18,8.37,Math.max(z,side*6.89),trim,true,Part.EAVE);
-            }
+            AtelierStation.decorate(this);
             // Lit check-in pylons to either side of the arch; the two-line
             // departure clock above is visible BEFORE reaching security.
             for(double z:new double[]{-2.3,2.3}){
@@ -374,7 +363,7 @@ public final class LocalStation {
                 box(9,PLATFORM_Y,z-.17,front+.18,2.09,z+.17,IVORY,true,Part.WALL);
                 box(9,2.09,z-.12,front+.18,6.72,z+.12,GLAZING,true,Part.GLASS);
                 box(9,6.72,z-.17,front+.18,roofY,z+.17,WHITE,true,Part.WALL);
-                for(double x=10;x<front;x+=4.3)pillar(x,z,roofY);
+                for(double x=10.4;x<front;x+=9.8)pillar(x,z,roofY);
             }
             westWall(-half,-14.15);
             westWall(-10.45,10.45);
@@ -386,7 +375,8 @@ public final class LocalStation {
             // Narrow side portal trims, around the exits, not inside the player route.
             for(double z:new double[]{-14.15,-10.45,10.45,14.15})
                 box(8.74,PLATFORM_Y,z-.10,9.38,4.31,z+.10,trim,true,Part.COLUMN);
-            buildRoof();
+            if(spatial&&SouthStation.owns(index))SouthStation.cover(this);
+            else if(!spatial||!SpatialStation.coreRoof(this))AtelierStation.build(this);
             // Concourse fixtures and off-axis queues.
             counter(front-4.2,-9.7,-6.25); counter(front-4.2,6.1,9.6);
             for(double z:new double[]{-2.3,2.3}) {
@@ -427,7 +417,7 @@ public final class LocalStation {
             box(front-.15,2.01,a,front+.19,4.39,b,GLAZING,true,Part.GLASS);
             box(front-.17,5.18,a,front+.17,7.13,b,GLAZING,true,Part.GLASS);
             box(front-.18,7.13,a,front+.18,roofY,b,WHITE,true,Part.WALL);
-            for(double z=a+1.2;z<b-.5;z+=2.05) {
+            for(double z=a+2.3;z<b-.5;z+=5.4) {
                 box(front-.22,2.01,z-.042,front+.23,4.4,z+.042,BEAM,true,Part.WALL);
             }
         }
@@ -441,53 +431,6 @@ public final class LocalStation {
             box(x-.49,1.38,z-1.30,x+.49,1.63,z+1.30,WOOD,true,Part.FURNITURE);
             crossBox(x+face*.32,1.63,z-1.28,x+face*.50,2.16,z+1.28,WOOD,true,Part.FURNITURE);
         }
-        void buildRoof() {
-            // Continuous dark decking backs the terraced tile geometry and closes the hip ends.
-            box(8.73,roofY-.12,-half-.20,front+.48,roofY+.025,half+.20,tile,true,Part.ROOF);
-            switch(form) {
-                case LONG_HIP -> {
-                    roof(7.55,front+2,-half-1.3,half+1.3,roofY,3.65,true);
-                    roof(13.5,front-3,-shoulder,shoulder,roofY+2.59,3.2,true);
-                }
-                case SPLIT_WINGS -> {
-                    roof(7.66,front+.9,-half-1.55,half+1.55,roofY,2.30,false);
-                    roof(10.4,front+1.8,-half-1.72,-8.1,roofY+.52,3.2,true);
-                    roof(10.4,front+1.8,8.1,half+1.72,roofY+.52,3.2,true);
-                    roof(8.22,front+2.2,-9.5,9.5,roofY+1.90,3.55,true);
-                }
-                case GABLE_HALL -> {
-                    roof(7.65,front+1.55,-half-1.7,half+1.7,roofY,4.15,false);
-                    roof(front-6,front+3.2,-10,10,roofY+1.1,3.95,true);
-                    for(double z:new double[]{-half-.7,half+.7})gable(9,front,z,roofY,3.85);
-                }
-                case THREE_PAVILIONS -> {
-                    roof(7.42,front+.98,-half-1.1,half+1.1,roofY,1.8,false);
-                    roof(16,front+1.9,-half-.65,-6.3,roofY+1.04,3.25,true);
-                    roof(16,front+1.9,6.3,half+.65,roofY+1.04,3.25,true);
-                    roof(9.2,front+2.65,-8.2,8.2,roofY+2.25,3.75,true);
-                }
-            }
-            // Human-scale outward eaves; prominent brackets are set on columns rather than floating.
-            double low=5.26+Math.floorMod(index,3)*.18;
-            roof(front-.34,front+5.1,-half+1,half-1,low,1.51,true);
-            for(double z:new double[]{-half+2,-13.4,-8.85,-4.75,4.75,11.6,half-2}){
-                pillar(front+3.98,z,low+.16);
-                for(int k=0;k<3;k++)
-                    box(front+3.47-k*.14,low-.60+k*.19,z-.25-k*.075,front+4.49+k*.14,low-.39+k*.19,z+.25+k*.075,BRONZE,true,Part.EAVE);
-            }
-            for(double z:new double[]{-7.8,7.8}){
-                box(front+3.05,low-.65,z-.21,front+3.44,low-.15,z+.21,trim,true,Part.LIGHT);
-                box(front+3.09,low-.91,z-.16,front+3.40,low-.62,z+.16,CREAM,true,Part.LIGHT);
-            }
-        }
-        void gable(double x,double X,double z,double y,double rise){
-            for(int i=0;i<8;i++){
-                double r=i/16.0;
-                box(x+(X-x)*r,y+i*rise/8,z-.18,X-(X-x)*r,y+(i+1)*rise/8,z+.18,
-                        i%2==1?WHITE:IVORY,true,Part.WALL);
-            }
-        }
-        /** Broad scalloped eave, shaped hip corners and a raised ridge with end caps. */
         void roof(double x,double X,double a,double b,double y,double rise,boolean hip) {
             double w=X-x, depth=b-a, halfW=w*.5;
             double inset=Math.min(depth*.21,w*.20);
@@ -610,10 +553,10 @@ public final class LocalStation {
         }
         void installSigns() {
             for(double z:new double[]{-3.65,3.65}){
-                box(front+2.72,6.0,z-.10,front+2.92,8.68,z+.10,BEAM,true,Part.EAVE);
+                box(front+.25,5.06,z-.12,front+2.55,5.23,z+.12,BEAM,true,Part.EAVE);
                 box(front-9.18,5.58,z-.05,front-9.10,roofY,z+.05,BEAM,true,Part.EAVE);
             }
-            sign(Spot.NAME_SIGN,front+2.93,7.78,0,1,0,9.1,1.75,"");
+            if(!spatial||!SynthesisStation.has(index))sign(Spot.NAME_SIGN,front+2.57,4.92,0,1,0,9.1,1.13,"");
             sign(Spot.DEPARTURES,front-9.12,5.05,0,1,0,8.4,1.22,"列车信息");
             sign(Spot.NETWORK_MAP,front-5.25,3.45,-9.8,0,1,4.05,1.85,"环线导览");
             sign(Spot.TICKET,front-3.27,3.80,-7.82,-1,0,3.5,.82,"售票");

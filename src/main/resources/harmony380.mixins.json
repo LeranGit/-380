@@ -2,7 +2,7 @@
   "required": true,
   "package": "rail380.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["PlatformMovement", "PlatformSneak"],
+  "mixins": ["PlatformMovement", "PlatformSneak", "StationBoundary"],
   "client": ["BottleUse"],
   "injectors": {"defaultRequire": 1}
 }

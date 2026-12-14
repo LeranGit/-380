@@ -205,12 +205,13 @@ public final class LoopWorksTest {
                 // Farthest public stairs: headroom is clearable; material just
                 // under the treads, or past the outer landing, is not.
                 double edge=layout.design().approachX();
-                double u=edge+16;
+                double u=layout.anchor(LocalStation.Spot.SECURITY).y() < -2?96:edge+16;
                 int x=(int)Math.floor(site.x()+co*u),y=(int)Math.floor(site.y()-6.2);
                 int z=(int)Math.floor(site.z()+si*u);
                 var sky=new Voxel(x,y,z);
                 var base=new Voxel(x,y-4,z);
-                var side=new Voxel(x+(int)Math.rint(co*8),y,z+(int)Math.rint(si*8));
+                double past=layout.bounds().x1()+9;
+                var side=new Voxel((int)Math.floor(site.x()+co*past),y,(int)Math.floor(site.z()+si*past));
                 var protect=new Voxel(x-(int)Math.rint(si),y,z+(int)Math.rint(co));
                 var ec=new Cell(x>>4,z>>4);
                 w.put(sky,ROCK);w.put(base,ROCK);w.put(side,ROCK);w.put(protect,PROTECTED);

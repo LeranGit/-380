@@ -49,8 +49,7 @@ final class TravelUI {
             var ring=path.circuit();int st=ring.nearest(p.method_23317(),p.method_23321());east=ring.site(st);
             if(!Circuit.main(st)){
                 var here=local(east,p.method_23317(),p.method_23318(),p.method_23321());
-                var ticket=ring.layout(st).anchor(LocalStation.Spot.TICKET);
-                if(Math.abs(here.y()-1.11)<1.6&&Math.hypot(here.x()-ticket.x(),here.z()-ticket.z())<3.5)
+                if(StationAccess.vicinity(here.x(),here.z(),0)&&StationAccess.ticket(here,ring.layout(st)))
                     p.field_3944.method_45730("h380 12306");
                 return;
             }

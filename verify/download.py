@@ -74,6 +74,8 @@ def render(data):
         "@@META@@": json.dumps(metadata, separators=(",",":")),
         "@@PAYLOAD@@": base64.b64encode(core).decode("ascii"),
         "@@VERSION@@": VERSION,
+        "@@JAR_BYTES@@": f"{len(data):,}",
+        "@@AUDIO_BYTES@@": f"{sum(map(len, banks)):,}",
         "@@DIGEST@@": digest(data),
         "@@REF@@": BANK_REF,
     }.items():

@@ -1,4 +1,14 @@
-> **Java 0.9.1**：[车内中英文广播与滚屏](../docs/voice.md)由 `pa_voice.py`、`pa_led.py` 生成，游戏中不运行合成脚本。二十套站苑见 `StationDistrict`，公共动线见 `LocalStation`，由运行时几何生成；不写入旧静态模型文件。
+# 站景与声音资源
+
+**Java 0.9.2** 的沿线建筑由 [LocalStation](../src/main/java/rail380/app/LocalStation.java) 和各站空间生成器在游戏内构造。[站景图鉴](../docs/stations.md)不是概念图。候车厅的主题画和站区小幅风景图均由仓库中的 Java 绘图代码构造，不依赖外部图片或纹理包。可在单独的干净源码副本根目录复现；这两条命令会重写该副本的同名 PNG。
+
+```sh
+java -Djava.awt.headless=true art/StationArt.java
+java -Djava.awt.headless=true art/StationAlbum.java
+```
+
+输出位于 `src/main/resources/assets/harmony380/textures/`，分别为 `station_ink.png` 和 `station_plates.png`。直接使用提交的资源构建时无需重画。车站字形与声音有各自的许可说明，不把某一项的许可扩大到整个项目。当前版本沿用 0.9.1 的[离线中英文广播](../docs/voice.md)，另见[音效清单](SOUND.md)和[字形说明](../src/main/resources/HARMONY380-NOTICES.txt)。
+
 >
 > **Java 0.9 说明**：新增的小站由 LocalStation 直接生成，弯道使用 Circuit.Path，动态站名字形见 loop_labels.py（Noto Sans CJK，SIL OFL）。现版声音与旧实验完全分开，参见 [SOUND.md](SOUND.md)。构建模组不需要重新生成模型或声音。下文保留早期三站线资源的制作说明，不能据此判断当前线路、操作或音源。
 
