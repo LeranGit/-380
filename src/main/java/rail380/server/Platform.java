@@ -385,7 +385,8 @@ public final class Platform {
         final int[] prior={-1,-1};
         Local(Circuit route,int st){
             super(route.site(st));layout=route.layout(st);
-            bounds=box(-30,-81,-113,70,28,113);
+            var b=layout.bounds();
+            bounds=box(b.x0()-.01,b.y0()-.01,b.z0()-.01,b.x1()+.01,b.y1()+.01,b.z1()+.01);
             for(var part:layout.boxes())if(part.solid())add(part.x0(),part.y0(),part.z0(),part.x1(),part.y1(),part.z1());
             for(var gap:layout.screenGaps()){
                 double x=gap.platform()==0?1.43:-16.43;
@@ -458,7 +459,10 @@ public final class Platform {
             double x=(q.field_1323+q.field_1320)*.5,z=(q.field_1321+q.field_1324)*.5;
             int i=circuit.nearest(x,z);
             double da=circuit.path.along(x,z),du=circuit.path.across(x,z);
-            if(!Circuit.main(i)&&du>-32&&du<72&&Math.abs(da-Circuit.center(i))<116){
+            // Include the swept volume, not just its centre. The exact shape
+            // comes from the same district model used for drawing.
+            double reach=.5*Math.max(q.field_1320-q.field_1323,q.field_1324-q.field_1321);
+            if(!Circuit.main(i)&&du>-32-reach&&du<224+reach&&Math.abs(da-Circuit.center(i))<160+reach){
                 var l=branch(i);
                 if(l.bounds.method_994(q)){
                     found=l.collect(q,base,found);

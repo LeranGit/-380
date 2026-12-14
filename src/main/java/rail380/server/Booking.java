@@ -235,7 +235,14 @@ final class Booking {
     }
     private void localGate(class_3222 p,class_3218 world,long seq,Service t,Place v,boolean arrived){
         int station=station(p);double x=v.x(),z=v.z();
-        if(Math.abs(z)>104||v.y()<.92||v.y()>11||x< -25||x>62)return;
+        if(Math.abs(z)>160||v.y()< -8||v.y()>48||x< -25||x>224)return;
+        // Public approaches, tower galleries and ticket halls are outside
+        // the secured area. Do not re-run station prompts across the plaza.
+        if(x>62){
+            p.method_5738(CHECKED);p.method_5738(ARRIVED);
+            notices.remove(p.method_5667());return;
+        }
+        if(Math.abs(z)>104||v.y()<.92||v.y()>11)return;
         var layout=circle.layout(station);var gate=layout.anchor(LocalStation.Spot.SECURITY);
         if(x>gate.x()+3.2&&v.y()<3.5){
             p.method_5738(CHECKED);p.method_5738(ARRIVED);

@@ -135,6 +135,40 @@ def compile_mod(root, temp, jars):
     return out
 
 
+def pa_resources(root, events):
+    """Keep generated files out of the source tree; validate before expanding."""
+    meta = json.loads((root / "art/pa-manifest.json").read_bytes())
+    names = meta["stations"]
+    table = (root / "src/main/resources/assets/harmony380/pa.tsv").read_text(encoding="utf-8")
+    if len(names) != 403 or table.splitlines() != [s["zh"]+"\t"+s["en"] for s in names]:
+        raise ValueError("PA station index mismatch")
+    known = {f"{prefix}_{i:03d}" for prefix in ("next","near") for i in range(403)} | {"safety"}
+    if (meta["rate"] != 16000 or set(meta["assets"]) != known or
+            any("pa."+k in events for k in known)):
+        raise ValueError("PA event catalogue mismatch")
+    output = {}
+    combined = events.copy()
+    with ZipFile(root / "art/pa-next.zip") as nxt, ZipFile(root / "art/pa-near.zip") as near:
+        for bank, arrival in ((nxt, False), (near, True)):
+            expected = {k+".ogg" for k in known if k.startswith("near_") == arrival}
+            if len(bank.infolist()) != len(expected) or set(bank.namelist()) != expected:
+                raise ValueError("Unexpected PA archive contents")
+        for name in sorted(known):
+            bank = near if name.startswith("near_") else nxt
+            info = bank.getinfo(name+".ogg")
+            row = meta["assets"][name]
+            if not (4096 <= info.file_size <= 48000 and 32000 <= row["samples"] < 119200):
+                raise ValueError("PA out of bounds: "+name)
+            data = bank.read(info)
+            if data[:4] != b"OggS" or hashlib.sha256(data).hexdigest() != row["sha256"]:
+                raise ValueError("Unverified PA: "+name)
+            combined["pa."+name] = {"sounds": [{"name": "harmony380:announcement/"+name, "stream": True}]}
+            output["assets/harmony380/sounds/announcement/"+name+".ogg"] = data
+    output["assets/harmony380/sounds.json"] = (json.dumps(combined, sort_keys=True,
+        ensure_ascii=False, separators=(",",":"))+"\n").encode("utf-8")
+    return output
+
+
 def package_mod(root, classes):
     resources = root / "src/main/resources"
     metadata = json.loads((resources / "fabric.mod.json").read_bytes())
@@ -163,6 +197,7 @@ def package_mod(root, classes):
             if f.suffix in (".jar", ".class"):
                 raise ValueError(f"Unexpected executable resource {f.name}")
             files[f.relative_to(resources).as_posix()] = f
+    files.update(pa_resources(root, events))
     files["assets/harmony380/models.json"] = root / "art/models.json"
     destination = root / "build/verified"
     destination.mkdir(parents=True, exist_ok=True)
@@ -170,7 +205,7 @@ def package_mod(root, classes):
     with NamedTemporaryFile(dir=destination, delete=False) as tmp:
         with ZipFile(tmp, "w") as jar:
             for name, path in sorted(files.items()):
-                jar.writestr(ZipInfo(name), path.read_bytes(), compress_type=ZIP_DEFLATED)
+                jar.writestr(ZipInfo(name), path if isinstance(path, bytes) else path.read_bytes(), compress_type=ZIP_DEFLATED)
     Path(tmp.name).replace(target)
     print(f"{hashlib.sha256(target.read_bytes()).hexdigest()}  {target}")
     return target

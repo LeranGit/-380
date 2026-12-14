@@ -1,18 +1,26 @@
-Harmony 380 / 0.9.0-alpha.19
+Harmony 380 / 0.9.1-alpha.20
 
 Sound assets
 ------------
-All .ogg files in this Java build are original procedural sounds.
-No third-party recordings, speech clips or vehicle video samples are included.
-These newly synthesized .ogg files are dedicated to the public domain under
-CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
+The 82 base Ogg files at assets/harmony380/sounds/*.ogg are original
+procedural sounds dedicated to the public domain under CC0 1.0 Universal:
+https://creativecommons.org/publicdomain/zero/1.0/
 See art/public_rail_audio.py and art/synthetic-audio.json in the source tree.
-This notice does not apply to prior releases or to any other assets.
+
+The 807 announcement files in the announcement/ subdirectory are separate.
+Their scripts, bell tones and bilingual sequencing were authored for this mod.
+Speech was synthesized offline with hexgrad/Kokoro-82M-v1.1-zh via its
+onnx-community conversion, using a blend of zf_001, zf_008 and zf_019 styles.
+Model card and license (Apache-2.0): https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh
+Conversion: https://huggingface.co/onnx-community/Kokoro-82M-v1.1-zh-ONNX
+No model, speaker vectors, recording of an actual passenger service or sample
+from a vehicle video is bundled. See docs/voice.md for provenance and checks.
+The base-sound CC0 notice does not extend to the speech bank or old versions.
 
 Harmony380 display glyphs
 -------------------------
-The 22 x 22 pixel stroke runs in assets/harmony380/loop_letters.txt were
-rasterized for this project's displays using Noto Sans CJK SC Bold 2.004
+The glyphs in assets/harmony380/loop_letters.txt and textures/pa_led.png
+were rasterized for these displays using Noto Sans CJK SC Bold 2.004
 (© 2014-2021 Adobe, http://www.adobe.com/). The font file is not included.
 For the glyph data and its source font, the following SIL OFL 1.1 applies.
 

@@ -30,6 +30,7 @@ public final class PreviewFilm implements RailScene.Output {
     double ex,ey,ez;
     int count;
     double opacity=1;
+    private final int[] led=readAtlas("pa_led");
     private final int[] infos=readAtlas("passenger_info");
     private final int[] rails=readAtlas("track"),seats=readAtlas("seats"),cabin=readAtlas("cabin");
     private final int[] posters=readAtlas("posters");
@@ -40,7 +41,7 @@ public final class PreviewFilm implements RailScene.Output {
     private static int[] readAtlas(String key){
         try(var in=PreviewFilm.class.getResourceAsStream("/assets/harmony380/textures/"+key+".png")){
             var texture=ImageIO.read(in);
-            if(texture.getWidth()!=1024||texture.getHeight()!=(key.equals("passenger_info")?2048:key.equals("cabin")?512:1024))
+            if(texture.getWidth()!=1024||texture.getHeight()!=(key.equals("passenger_info")?2048:key.equals("cabin")||key.equals("pa_led")?512:1024))
                 throw new IOException("Unexpected texture dimensions: "+key);
             return texture.getRGB(0,0,1024,texture.getHeight(),null,0,1024);
         }catch(IOException e){ throw new UncheckedIOException(e); }
@@ -48,6 +49,7 @@ public final class PreviewFilm implements RailScene.Output {
     private void begin(int[] texture){atlas=texture;atlasHeight=texture.length/1024;textured=true;}
     public void beginTrack(){begin(rails);}
     public void beginSeats(){begin(seats);}
+    public void beginMarquee(){begin(led);}
     public void beginInfo(){begin(infos);}
     public void beginCabin(){begin(cabin);}
     public void beginPosters(){begin(posters);}
@@ -137,7 +139,7 @@ public final class PreviewFilm implements RailScene.Output {
         }
         if(n<3)return;
         opacity=(argb>>>24)/255.;
-        double haze=.89*ease((sum*.25-47)/375);
+        double haze=siteMode?.78*ease((sum*.25-76)/488):.89*ease((sum*.25-47)/375);
         int color=blend(argb,0xcddedd,haze);
         for (int i=2; i<n; i++) triangle(clipped[0],clipped[i-1],clipped[i],color,haze);
     }
@@ -204,6 +206,35 @@ public final class PreviewFilm implements RailScene.Output {
         } else if(ez>Z) {
             point(x,y,Z,c);point(X,y,Z,c);point(X,Y,Z,c);point(x,Y,Z,c);
         }
+    }
+    // An explicit model base at the public stair's landing. Unlike landscape(),
+    // no houses or trees are invented near the station for these stills.
+    boolean siteMode;
+    void modelBase(double ground,int tint){
+        siteMode=true;
+        int pale=blend(tint,0xf3e7c6,.16);
+        for(int j=0;j<h;j++){
+            double v=(h*.5-j-.5)/focal,den=v*ahead-up;
+            if(den>=0)continue;
+            double dist=(ground-ey)/den;
+            if(dist<=0||dist>2200)continue;
+            double along=ahead+up*v;
+            double mist=.84*ease((dist-130)/620);
+            for(int i=0;i<w;i++){
+                double u=(i+.5-w*.5)/focal;
+                double x=ex-dist*(u*right+along*side),z=ez+dist*(along*right-u*side);
+                int cx=(int)Math.floor(x/32),cz=(int)Math.floor(z/32);
+                int shade=random(cx,cz)%9;
+                int tone=blend(tint,pale,shade/8.);
+                if(dist<260&&(x-cx*32<.18||z-cz*32<.18))tone=blend(tone,0x5d786f,.25);
+                int at=j*w+i;
+                pixel[at]=blend(tone,0x94b2b4,mist);
+                depth[at]=(float)(1/dist);
+            }
+        }
+    }
+    void shadow(double x,double z,double X,double Z,double ground){
+        top(x,ground+.015,z,X,Z,0x788c75);
     }
     void landscape(double nose) {
         final int[] colors={0x9cba73,0x83b589,0xbed184,0x9ac3a1,0xb5c980,0xc6cc82,0xa9c979,0x86ae76};

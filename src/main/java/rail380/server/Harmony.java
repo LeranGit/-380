@@ -96,7 +96,7 @@ public final class Harmony implements ModInitializer {
     }
     private final Booking booking=new Booking();
     private final Lifts lifts=new Lifts();
-    private static final Set<String> PUBLIC=Set.of("hall","plaza","platform","exit","coach","board","sit","stand","back","tray","water","leave","status","help","12306","buy","ticket","lift");
+    private static final Set<String> PUBLIC=Set.of("hall","plaza","platform","exit","coach","board","sit","stand","back","tray","water","leave","status","help","12306","buy","ticket","lift","guide");
     private Construction site;
     private final Map<class_3222,byte[]> windows=new IdentityHashMap<>();
     private void startWork(class_3222 p){
@@ -127,10 +127,10 @@ public final class Harmony implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher,access,environment)->{
             var base=LiteralArgumentBuilder.<class_2168>literal("h380")
                 .executes(ctx->command(ctx.getSource(),"help"));
-            for(String verb:List.of("terrain","demo","classic","curve","real","point","undo","reset","build","hall","plaza","platform","exit","coach","board","sit","stand","back","tray","water","leave","go","pause","status","clear","prepare","cancel","help","12306","buy","ticket","lift")){
+            for(String verb:List.of("terrain","demo","classic","curve","real","point","undo","reset","build","hall","plaza","platform","exit","coach","board","sit","stand","back","tray","water","leave","go","pause","status","clear","prepare","cancel","help","12306","buy","ticket","lift","guide")){
                 var sub=LiteralArgumentBuilder.<class_2168>literal(verb).executes(ctx->command(ctx.getSource(),verb));
                 if(!PUBLIC.contains(verb))sub.requires(source->source.method_9259(2));
-                if(List.of("terrain","demo","classic","curve","real","build","point","coach","buy","platform","sit").contains(verb)){
+                if(List.of("terrain","demo","classic","curve","real","build","point","coach","buy","platform","sit","guide").contains(verb)){
                     sub.then(RequiredArgumentBuilder.<class_2168,String>argument("options",StringArgumentType.greedyString())
                         .executes(ctx->command(ctx.getSource(),verb+" "+ctx.getArgument("options",String.class))));
                 }
@@ -564,12 +564,55 @@ public final class Harmony implements ModInitializer {
     }
     private static void say(class_2168 src,String msg){src.method_9226(()->class_2561.method_43470(msg),false);}
     private static void check(boolean ok,String msg){if(!ok)throw new IllegalArgumentException(msg);}
+    /** Information only: no teleportation, chunk tickets, fare or clock edits. */
+    private void guide(class_2168 source,class_3222 player,String[] a){
+        check(fleet!=null,"站苑导览适用于 demo 环线，旧三站线请用 /h380 12306");
+        check(a.length<=2,"/h380 guide [all 或站号 1–23]");
+        if(a.length==2&&a[1].equalsIgnoreCase("all")){
+            for(int i=0;i<Circuit.STOPS;i+=6){
+                var row=new java.util.StringJoiner("    ");
+                for(int j=i;j<Math.min(i+6,Circuit.STOPS);j++)row.add((j+1)+" "+name(j));
+                say(source,row.toString());
+            }
+            say(source,"/h380 guide 7 看第 7 站 · /h380 12306 购票 · 同站票可环游一周");
+            return;
+        }
+        int aboard=rider(player);
+        int st=aboard<0?booking.station(player):fleet.train(aboard).motion().station();
+        if(a.length==2){
+            check(a[1].matches("(?:[1-9]|1[0-9]|2[0-3])"),"站号为 1–23，输入 /h380 guide all 看全线");
+            st=Integer.parseInt(a[1])-1;
+        }
+        var route=fleet.route;
+        var pt=route.site(st);
+        String label=PassengerInfo.station(route,st).en();
+        say(source,String.format(Locale.ROOT,"§b%02d  %s站 §f%s · 站台中心 %.0f / %.0f / %.0f",st+1,name(st),label,
+            pt.x(),pt.y()+1.11,pt.z()));
+        if(Circuit.main(st)){
+            say(source,"主站 · 进门后向两侧乘扶梯，换边可用 /h380 lift；出站走一层左侧。");
+        }else{
+            var layout=route.layout(st);
+            String terrain=switch(layout.terrain()){
+                case WATER->"滨水";case HILLS->"山地";case FOREST->"林地";case PLAIN->"平畴";
+            };
+            say(source,"§6"+layout.design().title()+"§f · "+terrain+" · "+layout.design().description());
+            say(source,"沿中轴入站，安检前购票。1 站台直行，2 站台经天桥。/h380 plaza 回站前，/h380 hall 回大厅。");
+        }
+        for(int i=0;i<2;i++){
+            int unit=fleet.next(st,i);
+            int next=Circuit.station((Circuit.call(st,i)+1)%Circuit.CALLS);
+            String via=next==st?"经大弯回本站":("下一站 "+name(next));
+            String eta=!fleet.running()?"暂停":fleet.held(unit)?"暂缓":
+                "计划 "+((fleet.eta(st,i)+19)/20)+" 秒后发车";
+            say(source,(i+1)+" 站台 · "+via+" · "+Circuit.number(unit)+" "+eta);
+        }
+    }
     private int command(class_2168 src,String text){
         try{
             String[] a=text.strip().split("\\s+");
             String op=a[0];
             if(op.equals("help")){
-                say(src,"/h380 demo A 逆时针环线 23 站 · classic A 旧三站线 · plaza 广场 · hall 安检前 · 12306 选到站 · ticket 查票 · lift 电梯 · platform 1/2 · coach 4 · WASD 随视角走动 · V 选座 · 右键座位入座，空格只起身 · sit 05A · stand 起身 · back 返回原车厢或车站 · 玻璃瓶右键或 water 接水 · board · leave\n舒城东 — 桐城东 — 安庆西 · 两端大弯连通，本站两站台交替 2 分钟一班 · 管理员 pause / go / prepare / cancel / clear / terrain on|off|status（新环线和三站线自动开挖地形，清线不回填） · 单线 curve / real / point / undo / reset / build");return 1;
+                say(src,"/h380 demo A 逆时针环线 23 站 · classic A 旧三站线 · guide [all/站号] 站苑导览 · plaza 广场 · hall 安检前 · 12306 选到站 · ticket 查票 · lift 电梯 · platform 1/2 · coach 4 · WASD 随视角走动 · V 选座 · 右键座位入座，空格只起身 · sit 05A · stand 起身 · back 返回原车厢或车站 · 玻璃瓶右键或 water 接水 · board · leave\n舒城东 — 桐城东 — 安庆西 · 两端大弯连通，本站两站台交替 2 分钟一班 · 管理员 pause / go / prepare / cancel / clear / terrain on|off|status（新环线和三站线自动开挖地形，清线不回填） · 单线 curve / real / point / undo / reset / build");return 1;
             }
             check(world!=null,"主世界尚未就绪");
             class_3222 player=src.method_44023();
@@ -598,7 +641,7 @@ public final class Harmony implements ModInitializer {
                     circuit(new Fleet(route),true);
                     site.loop.beginTick();site.loop.around(x,z,0);
                     dirty=true;save();
-                    say(src,status(player)+" · 桐城东始发区 · /h380 hall 进站 · /h380 12306 选站或环游一周 · 将清理已加载范围内沿线地形，不回填，terrain off 可停工。");
+                    say(src,status(player)+" · 桐城东始发区 · /h380 guide all 站苑导览 · /h380 hall 进站 · /h380 12306 选站或环游一周 · 将清理已加载范围内沿线地形，不回填，terrain off 可停工。");
                     return 1;
                 }
                 train=new Service(line);train.initialStop();map();
@@ -616,6 +659,7 @@ public final class Harmony implements ModInitializer {
             if(detached>=0&&Set.of("buy","coach","board","12306").contains(op))
                 throw new IllegalArgumentException("已有行程，输入 /h380 back 返回，或用 /h380 leave 结束");
             switch(op){
+                case "guide"->{guide(src,player,a);}
                 case "back"->{
                     check(dual(),"返回功能适用于环线和三站线");
                     check(!onboard&&player.method_5854()==null,"请先离开当前载具");

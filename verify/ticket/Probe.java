@@ -18,6 +18,9 @@ import rail380.server.Harmony;
 public final class Probe implements FabricGameTest,class_2165 {
     private static final int ORIGIN=Circuit.MID, DEST=Circuit.MID-1;
     private static final class_2960 CHANNEL=class_2960.method_60655("harmony380","train_v1");
+    private final PassengerInfo.Speaker speaker=new PassengerInfo.Speaker();
+    private final Playback receiver=new Playback();
+    private final List<String> playbackEvents=new ArrayList<>();
     private class_4516 ctx;
     private MinecraftServer server;
     private class_3218 world;
@@ -118,10 +121,12 @@ public final class Probe implements FabricGameTest,class_2165 {
     private void warm(int st){
         for(int z=-144;z<=144;z+=12)for(int x:new int[]{-19,0,4})loadAt(st,x,z);
         for(int x:new int[]{13,32,48,57,71,77})loadAt(st,x,0);
+        if(!Circuit.main(st))loadAt(st,fleet.route.layout(st).anchor(LocalStation.Spot.FORECOURT).x(),0);
     }
     private boolean ready(int st){
         for(int z=-100;z<=100;z+=15)for(int x:new int[]{-19,0,4})if(!loaded(st,x,z))return false;
-        return loaded(st,76,0)&&loaded(st,38,0)&&loaded(st,52,0);
+        return loaded(st,76,0)&&loaded(st,38,0)&&loaded(st,52,0)
+            && (Circuit.main(st)||loaded(st,fleet.route.layout(st).anchor(LocalStation.Spot.FORECOURT).x(),0));
     }
     private void place(int st,double x,double z){
         Route.Pose p=station(st);
@@ -174,6 +179,11 @@ public final class Probe implements FabricGameTest,class_2165 {
         must(addon.handle(new RegistrationPayload(RegistrationPayload.REGISTER,List.of(CHANNEL))),"Fabric handshake fixture rejected");
         command("h380 demo a");
         fleet=(Fleet)read(mod,"fleet");must(fleet!=null,"demo did not choose ring");train=fleet.train(0);
+        receiver.accept(Fleet.map(fleet.route,83),0);
+        must(command("h380 guide all").contains("23 安庆西"),"line guide missing terminus");
+        must(command("h380 guide "+(DEST+1)).contains(fleet.route.layout(DEST).design().title()),"wrong district");
+        must(command("h380 guide").contains(fleet.route.name(ORIGIN)),"nearest guide failed");
+        command("h380 guide 0",false);command("h380 guide 24",false);
         command("h380 pause");phase(phaseAtStop(ORIGIN,0,206));warm(ORIGIN);
         when(0);ctx.method_36003(1,this::step);
     }
@@ -249,6 +259,18 @@ public final class Probe implements FabricGameTest,class_2165 {
                 must(mounted(),"lost actual player mount before destination");
                 if(RIDE){
                     pace();
+                    // Same verified codec, fleet clock, rider mount and PA selector as Cab.
+                    // The headless test exercises dispatch, not a physical audio device.
+                    long seq=ctx.method_36045();
+                    receiver.accept(fleet.packet(83,seq,0,player.method_5854().method_5628(),false,(int)read(mod,"visible")),seq*50_000_000L);
+                    var sample=receiver.sample();
+                    var cue=speaker.take(sample,true,receiver.travelTicks(true),receiver.fleet());
+                    if(cue!=null){
+                        must(cue.stop().zh().equals(fleet.route.name(DEST)),"stale station PA");
+                        must(speaker.take(sample,true,receiver.travelTicks(true),receiver.fleet())==null,"duplicate PA");
+                        playbackEvents.add(cue.key());
+                        out("PA "+sample.tick()+" "+cue.key()+" "+cue.zh()+" / "+cue.en());
+                    }
                     int now=fleet.clock(0),step=Circuit.phase(now-previous);
                     must(step<=1,"train phase skipped "+step+" ticks");
                     previous=now;advances+=step;
@@ -264,6 +286,10 @@ public final class Probe implements FabricGameTest,class_2165 {
                     }
                     int expected=Circuit.duration(Circuit.call(ORIGIN,0))+2;
                     must(advances==expected&&peak>345,"short or slow ride "+advances+" / "+expected+" peak="+peak);
+                    int key=fleet.route.nameIndex(DEST);
+                    must(playbackEvents.equals(List.of(PassengerInfo.key(PassengerInfo.NEXT,key),"pa.safety",
+                        PassengerInfo.key(Circuit.duration(Circuit.call(ORIGIN,0))-PassengerInfo.APPROACH,key))),
+                        "extra speed narration or missing PA: "+playbackEvents);
                     out("RIDE COMPLETE mode="+MODE+" advances="+advances+" holds="+holds+" worstHold="+worstHold+
                         " peak="+peak+" sec="+((System.nanoTime()-departNanos)*1e-9));
                     when(8);break;

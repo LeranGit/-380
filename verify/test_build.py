@@ -37,7 +37,41 @@ class TestBuild(unittest.TestCase):
             build.artifact("https://example.com/dummy", digest)
             get.assert_not_called()
 
-    def test_sources_and_package(self):
+    def test_pa_archive(self):
+        n = 403
+        table = [{"zh":str(i), "en":"en"+str(i)} for i in range(n)]
+        self.write("src/main/resources/assets/harmony380/pa.tsv",
+                   "".join(x["zh"]+"\t"+x["en"]+"\n" for x in table))
+        blob = b"OggS" + b"0"*4500
+        keys = ["safety"]+[f"{p}_{i:03d}" for i in range(n) for p in ("next","near")]
+        row = {"sha256": hashlib.sha256(blob).hexdigest(), "samples": 96000}
+        self.write("art/pa-manifest.json", json.dumps(
+            {"rate": 16000, "stations": table, "assets": dict.fromkeys(keys,row)}))
+        def bank(corrupt=False):
+            with ZipFile(self.root/"art/pa-next.zip","w") as nxt, ZipFile(self.root/"art/pa-near.zip","w") as near:
+                for k in keys:
+                    q = near if k.startswith("near_") else nxt
+                    q.writestr(k+".ogg",blob + (b"!" if corrupt and k=="near_009" else b""))
+        bank()
+        resources = build.pa_resources(self.root, {})
+        self.assertEqual(len(resources),808)
+        self.assertEqual(json.loads(resources["assets/harmony380/sounds.json"])["pa.next_000"],
+                         {"sounds":[{"name":"harmony380:announcement/next_000","stream":True}]})
+        with self.assertRaisesRegex(ValueError, "catalogue"):
+            build.pa_resources(self.root,{"pa.safety":{}})
+        with ZipFile(self.root/"art/pa-next.zip","a") as q:
+            q.writestr("../oops",blob)
+        with self.assertRaisesRegex(ValueError, "contents"):
+            build.pa_resources(self.root,{})
+        bank(corrupt=True)
+        with self.assertRaisesRegex(ValueError, "Unverified PA"):
+            build.pa_resources(self.root,{})
+        self.write("src/main/resources/assets/harmony380/pa.tsv","错\tWrong\n")
+        with self.assertRaisesRegex(ValueError, "index mismatch"):
+            build.pa_resources(self.root,{})
+
+    @patch.object(build,"pa_resources",return_value={})
+    def test_sources_and_package(self, _pa):
         # Only the five production roots may be visible. Bad stub/test files trip javac if included.
         for i, module in enumerate(build.MODULES):
             self.write(f"{module}/src/main/java/rail380/M{i}.java", f"package rail380; public class M{i} {{}}")

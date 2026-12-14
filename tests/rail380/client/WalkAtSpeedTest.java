@@ -71,7 +71,7 @@ public final class WalkAtSpeedTest {
                     require(PassengerInfo.destination(frame.route().shuttle,frame.second(),frame.reverse(),k)==s.station(k),"next stop");
                     if(step==1){
                         var stopped=new Frame(s.route,s.nose(),reverse,"A",false,false,100,0,null,second,k);
-                        require(PassengerInfo.tile(-1,0,s.station(k),stopped.kmh())==4,"zero speed at current stop");
+                        require(PassengerInfo.speedTile(stopped.kmh())==4,"zero speed at current stop");
                     }
                     require(frame.forTrack(1-k).rideAlong()<0,"other train inherits passenger");
                     double adjusted=RailScene.alignNose(frame.forTrack(k),eye.x(),eye.y()+2.55,eye.z());

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://raw.githubusercontent.com/LeranGit/-380/@@REF@@/art/; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>和谐号 380 · 取得 Java 版</title>
+<style>
+:root{color-scheme:light;--green:#134947;--ink:#152e31;--red:#a84321}*{box-sizing:border-box}
+body{background:#e6ebe6;color:var(--ink);font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif;margin:0;padding:clamp(10px,4vw,46px)}
+main{max-width:760px;margin:auto;background:#fffef8;border:1px solid #c8d1ca;box-shadow:0 18px 65px #30433010}
+header{background:var(--green);color:#fffcf3;padding:28px 6% 0;overflow:hidden}
+header div,footer,.pair{display:flex;gap:14px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+small,footer,details,code{font-size:.86rem}header small{color:#bddecf;letter-spacing:.09em}
+h1{font:700 clamp(1rem,6.2vw,3rem)/1.25 "Songti SC","SimSun",serif;letter-spacing:.06em;margin:20px 0 5px}
+svg{width:114%;height:auto;display:block;margin:0 -7% -1px}
+section,footer{padding:22px 6%}h2{font-size:1.2rem;margin:8px 0}p{margin:10px 0}
+button,#save{display:block;color:#fff;background:var(--green);padding:13px 24px;border:0;border-radius:4px;font:inherit;font-weight:650;cursor:pointer;text-decoration:none;text-align:center}
+button:disabled{opacity:.62;cursor:progress}button:hover,#save:focus{background:#17635c}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #dc8a49;outline-offset:4px}#save{background:var(--red);margin:.5em 0}#save[hidden],button[hidden]{display:none}
+#status{font-size:.96em;color:var(--green);min-height:1.8em;margin-top:.6em}#status.error{color:var(--red)}
+code{overflow-wrap:anywhere;color:#365855}pre{margin:0;white-space:pre-wrap}summary{cursor:pointer;font-weight:bold}
+details{margin:16px 0 10px}input{max-width:100%;font:inherit}
+footer{border-top:1px dashed #a4b4ab;color:#385551}a{color:var(--green)}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><small>HARMONY 380　/　JAVA</small><small>@@VERSION@@</small></div>
+<h1>舒城东 · 桐城东 · 安庆西</h1>
+<div>环线 23 站　/　离线中英广播</div>
+<svg viewBox="0 0 800 88" aria-hidden="true">
+<path fill="#39716a" d="M0 55 72 36 130 48 245 26 300 35 380 31 426 41 477 26 497 34 575 11 637 29 667 22 748 39 813 19V88H0Z"/>
+<circle fill="#eeac63" cx="661" cy="35" r="17"/>
+<path fill="#b0c4ac" d="M0 68Q130 45 220 58T359 57Q540 26 726 61L819 46V88H0Z"/>
+<path fill="#fffef8" d="M0 38H395Q416 38 458 55Q476 61 490 67L478 71H0Z"/>
+<path fill="#183e46" d="M408 43Q422 43 446 54H420L403 46ZM0 46H332V55H0Z"/>
+<path stroke="#fffef8" stroke-width="4" stroke-dasharray="4 18" d="M0 50H330" fill="none"/>
+<path stroke="#be522a" d="M0 61H408L477 65" stroke-width="2.7" fill="none"/>
+<path stroke="#32504a" stroke-width="4" d="M0 73H800M50 75V88M233 75V88M416 75V88M599 75V88M782 75V88"/>
+<path fill="#fffef8" d="M0 85H800V88H0Z"/>
+</svg>
+</header>
+<section>
+<div class="pair"><h2>取得一份可直接安装的 JAR</h2><small>Java 21 · Minecraft 1.21.1 · Fabric</small></div>
+<p>点击后只从本项目的 GitHub 固定版本读取两套广播素材（共 13.4 MB）。本地核对素材和最终文件的 SHA-256，再显示保存按钮。不会读取你的游戏目录、安装程序、上传文件或登录账户。</p>
+<button type="button" id="start">获取音库并校验</button>
+<p id="status" role="status" aria-live="polite">准备就绪 · 游戏内播放无需联网</p>
+<a id="save" hidden>保存模组 JAR</a>
+<noscript>浏览器未运行本地脚本。也可在仓库根目录执行 python3 verify/download.py。</noscript>
+<details id="offline"><summary>无法访问 GitHub？用本地仓库离线导出</summary>
+<p>若已经有完整源码，可在下方同时选择其 <code>art</code> 目录下的 <code>pa-next.zip</code> 和 <code>pa-near.zip</code>。文件只在本页内校验，不会发送到网络。</p>
+<input id="files" type="file" accept=".zip" multiple aria-label="选择两个离线广播音库">
+</details>
+<p><b>安装：</b>退出游戏，移出旧版 Harmony 380，只将保存的 JAR 放进对应实例的 <code>mods</code>。需安装 Fabric API。本页面和下载的 ZIP 不是模组。</p>
+<p><b>试车：</b>在开放命令的新世界运行 <code style="white-space:nowrap">/h380 demo a</code>。建设会修改地形，旧三站线路不会自动变为环线。</p>
+<details><summary>核对最终 JAR 指纹</summary><code>@@DIGEST@@</code></details>
+</section>
+<footer><span>预览版　·　Java 版专用</span><a href="https://github.com/LeranGit/-380" rel="noreferrer" target="_blank">安装说明与站房图鉴 ↗</a></footer>
+</main>
+<script type="application/json" id="manifest">@@META@@</script>
+<script type="application/json" id="payload">"@@PAYLOAD@@"</script>
+<script>
+'use strict';
+const byId = key => document.getElementById(key);
+const plan = JSON.parse(byId('manifest').textContent);
+const start = byId('start'), statusLine = byId('status'), save = byId('save'), pick = byId('files');
+const check = (ok,message) => { if (!ok) throw new Error(message); };
+async function hash(data) {
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256',data));
+  return Array.from(bytes,x => x.toString(16).padStart(2,'0')).join('');
+}
+async function load(data,files,signal) {
+  let result;
+  if (files) {
+    const file = files.find(f=>f.name===data.name);
+    check(file && file.size===data.size,'请选择本版本未改动的两个音库。');
+    result = await file.arrayBuffer();
+  } else {
+    const url = 'https://raw.githubusercontent.com/LeranGit/-380/'+plan.ref+'/art/'+data.name;
+    const response = await fetch(url,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal});
+    check(response.ok,'无法读取音库。可重试或使用本地仓库。');
+    result = await response.arrayBuffer();
+  }
+  check(result.byteLength===data.size && await hash(result)===data.sha256,'音库校验未通过，请重新获取。');
+  return new Uint8Array(result);
+}
+async function build(files=null) {
+  let timer;
+  if (start.disabled) return;
+  start.disabled=pick.disabled=true;
+  statusLine.className='';
+  save.hidden=true;
+  if(save.hasAttribute('href')) { URL.revokeObjectURL(save.href);save.removeAttribute('href'); }
+  try {
+    check(window.crypto && window.crypto.subtle,'请先解压，用新版浏览器在本机打开，或使用仓库中的离线工具。');
+    if(files) check(files.length===2,'请同时选择两个正确的音库。');
+    statusLine.textContent=files?'正在校验本地音库…':'正在获取两套音库…';
+    const abort=new AbortController();
+    timer=setTimeout(()=>abort.abort(),90000);
+    const banks=await Promise.all(plan.audio.map(data=>load(data,files,abort.signal)));
+    statusLine.textContent='核对整份 JAR…';
+    const core=Uint8Array.from(atob(JSON.parse(byId('payload').textContent)),c=>c.charCodeAt(0));
+    const out=new Uint8Array(plan.size);
+    let written=0,read=0;
+    for (const [target,bank,startAt,len] of plan.map) {
+      const gap=target-written;
+      check(gap>=0 && read+gap<=core.length && startAt>=0 && len>0 &&
+            startAt+len<=banks[bank].length,'数据索引校验失败。');
+      out.set(core.subarray(read,read+gap),written);
+      out.set(banks[bank].subarray(startAt,startAt+len),target);
+      read+=gap;written=target+len;
+    }
+    check(written+core.length-read===out.length,'文件长度不正确。');
+    out.set(core.subarray(read),written);
+    check(await hash(out)===plan.sha256,'校验未通过，未生成下载文件。');
+    save.href=URL.createObjectURL(new Blob([out],{type:'application/java-archive'}));
+    save.download=plan.name;save.hidden=false;
+    save.textContent='保存 '+plan.name;
+    statusLine.textContent='整包 SHA-256 一致 · 18.89 MB';
+    start.hidden=true;
+  } catch(e) {
+    statusLine.textContent=(e.name==='TypeError'||e.name==='AbortError')?
+      '无法访问音库，请重试，或展开下方离线选项。':e.message;
+    statusLine.className='error';start.hidden=false;
+  } finally {clearTimeout(timer);start.disabled=pick.disabled=false;pick.value='';}
+}
+start.addEventListener('click',()=>build());
+pick.addEventListener('change',()=>build(Array.from(pick.files)));
+</script>
+</body>
+</html>

@@ -134,9 +134,16 @@ public final class Circuit {
     public int landscape(int i){return terrain[i];}
     public String variant(int train){return types[train];}
     public static String number(int train){return "C"+(3801+train);}
+    private int suffix(int i){return (int)Math.floorMod((seed>>>10)+i*17,5);}
     public String name(int i){
         if(main(i))return Stations.name(i/MID);
-        return PREFIX[i]+END[terrain[i]][(int)Math.floorMod((seed>>>10)+i*17,5)];
+        return PREFIX[i]+END[terrain[i]][suffix(i)];
+    }
+    /** Stable 3 established names + 20 districts × 4 landscapes × 5 suffixes.
+     * Existing seeds and save format keep their original display names. */
+    public int nameIndex(int i){
+        if(main(i))return i/MID;
+        return 3+(i<MID?i-1:i-2)*20+terrain[i]*5+suffix(i);
     }
     public static boolean main(int i){return i==0||i==MID||i==STOPS-1;}
     public Route.Pose site(int i){return axis.at(center(i));}

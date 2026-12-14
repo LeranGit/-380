@@ -174,7 +174,8 @@ public final class LoopWorksTest {
         var p=r.c.site(4);
         Voxel hall=r.block(p,29,3),platform=r.block(p,-19,2),edge=r.block(p,59,2);
         r.w.put(hall,ROCK);r.w.put(platform,TRUNK);r.w.put(edge,PROTECTED);
-        Voxel stair=r.block(p,65,1-5),foundation=r.block(p,65,-7),far=r.block(p,73,-4);
+        double end=r.c.layout(4).design().approachX();
+        Voxel stair=r.block(p,end+9,1-5),foundation=r.block(p,end+9,-9),far=r.block(p,end+23,-4);
         r.w.put(stair,ROCK);r.w.put(foundation,ROCK);r.w.put(far,ROCK);
         for(int i=0;i<4;i++){
             r.w.tick(r.e);r.e.around(hall.x+.5,hall.z+.5,0);
@@ -185,7 +186,61 @@ public final class LoopWorksTest {
         require(r.w.at(stair)==AIR&&r.w.at(foundation)==ROCK&&r.w.at(far)==ROCK,"stair headroom or unrelated terrain "+yaw);
         require(r.w.at(hall)==AIR&&r.w.at(platform)==AIR&&r.w.at(edge)==PROTECTED,"small station construction");
     }
+    private static void districts(){
+        // Negative coordinates, four route axes, four landscapes. World voxels,
+        // not integer offsets from a nominal station centre, define the test.
+        int samples=0;
+        for(int heading=0;heading<360;heading+=90)for(int biome=0;biome<4;biome++){
+            byte[] terrain=new byte[Circuit.STOPS];
+            Arrays.fill(terrain,(byte)biome);
+            var line=Line.shuttle("D",-134.137+biome*.173,67.724,-1003.621+biome*.067,heading);
+            var c=new Circuit(line,51L,terrain);
+            var w=new Terrain();
+            var works=new Earthworks(line,w);
+            var loop=new LoopWorks(c,works,w);
+            for(int st=1;st<Circuit.STOPS-1;st++){
+                if(Circuit.main(st))continue;
+                var site=c.site(st); var layout=c.layout(st);
+                double theta=Math.toRadians(site.yaw()),co=Math.cos(theta),si=Math.sin(theta);
+                // Farthest public stairs: headroom is clearable; material just
+                // under the treads, or past the outer landing, is not.
+                double edge=layout.design().approachX();
+                double u=edge+16;
+                int x=(int)Math.floor(site.x()+co*u),y=(int)Math.floor(site.y()-6.2);
+                int z=(int)Math.floor(site.z()+si*u);
+                var sky=new Voxel(x,y,z);
+                var base=new Voxel(x,y-4,z);
+                var side=new Voxel(x+(int)Math.rint(co*8),y,z+(int)Math.rint(si*8));
+                var protect=new Voxel(x-(int)Math.rint(si),y,z+(int)Math.rint(co));
+                var ec=new Cell(x>>4,z>>4);
+                w.put(sky,ROCK);w.put(base,ROCK);w.put(side,ROCK);w.put(protect,PROTECTED);
+                w.missing.add(ec);
+                w.tick(loop);loop.around(x+.5,z+.5,0);
+                require(w.at(sky)==ROCK,"unloaded staircase");
+                w.missing.clear(); w.failure=true;
+                w.tick(loop);loop.around(x+.5,z+.5,0);
+                require(w.at(sky)==ROCK,"injected write failure"); w.failure=false;
+                w.tick(loop);loop.around(x+.5,z+.5,0);
+                require(w.at(sky)==AIR&&w.at(base)==ROCK&&w.at(side)==ROCK&&w.at(protect)==PROTECTED,
+                    "unrelated work, lost retry, or stair coordinate drift "+st+"/"+heading+"/"+biome);
+                var peak=layout.clearances().stream().max(Comparator.comparingDouble(LocalStation.Clearance::top)).orElseThrow();
+                double px=(peak.x0()+peak.x1())*.5,pz=(peak.z0()+peak.z1())*.5;
+                int a=(int)Math.floor(site.x()+co*px-si*pz);
+                int b=(int)Math.floor(site.z()+si*px+co*pz);
+                var roof=new Voxel(a,(int)Math.ceil(site.y()+peak.top()-1e-7)-1,b);
+                var above=new Voxel(a,roof.y+1,b);
+                // The nearest work may already have swept this location.
+                w.put(roof,ROCK);w.put(above,ROCK);
+                var fresh=new LoopWorks(c,works,w);
+                w.tick(fresh);fresh.around(a+.5,b+.5,0);
+                require(w.at(roof)==AIR&&w.at(above)==ROCK,"roof/top clipping "+st+"/"+heading+"/"+biome);
+                samples++;
+            }
+        }
+        System.out.println("District terrain PASS: "+samples+" rotated fractional sites; unloaded and failed-write retries, stair and roof, protected and outside controls.");
+    }
     public static void main(String[] args){
+        districts();
         for(int yaw=0;yaw<360;yaw+=90){
             stationary(yaw,.17);passenger(yaw);curved(yaw,.17);seamsAndTickets(yaw,.74);station(yaw);
         }

@@ -20,24 +20,22 @@ import rail380.wire.Receiver;
 
 public final class Cab implements ClientModInitializer {
     private final rail380.app.PassengerInfo.Speaker speaker=new rail380.app.PassengerInfo.Speaker();
+    private net.minecraft.class_1109 playing;
+    private void silence(class_310 c){
+        if(playing!=null){c.method_1483().method_4870(playing);playing=null;}
+    }
     private void announcements(class_310 c,Service.Sample sample){
-        if(c.field_1724==null||sample==null){speaker.clear();return;}
-        if(c.method_1493())return;
-        String key=speaker.take(sample,playback.route().shuttle,playback.travelTicks(sample.reverse()));
-        if(key!=null){
-            var fleet=playback.fleet();
-            if(fleet!=null){
-                int st=fleet.motion(fleet.focus).station();
-                int slot=rail380.app.PassengerInfo.start(sample.tick(),playback.travelTicks(true));
-                boolean smoke=slot==rail380.app.PassengerInfo.SMOKE;
-                String msg=smoke?"全列禁烟，请保持过道畅通。":(slot==rail380.app.PassengerInfo.NEXT?"下一站 ":"即将到达 ")+fleet.route.name(st)+"站";
-                c.field_1724.method_7353(net.minecraft.class_2561.method_43470("列车广播 · "+msg),false);
-                key=rail380.app.PassengerInfo.key(slot,st==0?0:st==22?2:1);
-            }
-            var id=net.minecraft.class_2960.method_60655("harmony380",key);
-            var cue=net.minecraft.class_3414.method_47908(id);
-            c.method_1483().method_4873(net.minecraft.class_1109.method_4757(cue,1f,.65f));
+        if(c.field_1724==null||sample==null||!sample.onboard()){
+            speaker.clear();silence(c);return;
         }
+        if(c.method_1493())return;
+        var cue=speaker.take(sample,playback.route().shuttle,playback.travelTicks(sample.reverse()),playback.fleet());
+        if(cue==null)return;
+        silence(c);
+        c.field_1724.method_7353(net.minecraft.class_2561.method_43470("列车广播 · "+cue.zh()+" / "+cue.en()),false);
+        var id=net.minecraft.class_2960.method_60655("harmony380",cue.key());
+        playing=net.minecraft.class_1109.method_4757(net.minecraft.class_3414.method_47908(id),1f,.66f);
+        c.method_1483().method_4873(playing);
     }
     private final Traction traction=new Traction();
     private final TravelUI travel=new TravelUI();
@@ -109,7 +107,7 @@ public final class Cab implements ClientModInitializer {
             });
             else Platform.sync(true,playback.route(),playback.track(1),info!=null&&info.reverse(),info==null?0:rail380.app.Stations.doors(info.dwell(),playback.route().shuttle),info!=null&&info.second());
             TrainCollision.client(playback,System.nanoTime(),false);
-        },()->{filled=false;travel.clear();playback.clear();Platform.sync(true,null,false,0);TrainCollision.client(playback,System.nanoTime(),false);mountId=-1;});
+        },()->{filled=false;speaker.clear();playing=null;travel.clear();playback.clear();Platform.sync(true,null,false,0);TrainCollision.client(playback,System.nanoTime(),false);mountId=-1;});
         ClientTickEvents.END_CLIENT_TICK.register(client->{
             if(!client.field_1690.field_1904.method_1434()||client.field_1724==null)filled=false;
             var frame=playback.sample();

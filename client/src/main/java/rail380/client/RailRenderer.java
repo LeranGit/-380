@@ -78,6 +78,7 @@ public final class RailRenderer {
         RailScene scene = new RailScene(),parallel=new RailScene(1),loop=new RailScene();
         var layer=class_1921.method_23578(class_2960.method_60655("harmony380","textures/track.png"));
         var seats=class_1921.method_23578(class_2960.method_60655("harmony380","textures/seats.png"));
+        var led=class_1921.method_23578(class_2960.method_60655("harmony380","textures/pa_led.png"));
         var info=class_1921.method_23578(class_2960.method_60655("harmony380","textures/passenger_info.png"));
         var cabin=class_1921.method_23578(class_2960.method_60655("harmony380","textures/cabin.png"));
         var posters=class_1921.method_23578(class_2960.method_60655("harmony380","textures/posters.png"));
@@ -101,6 +102,7 @@ public final class RailRenderer {
                     @Override public TrackWindow window(){return window.get();}
                     @Override public void beginTrack(){buffer=consumers.getBuffer(layer);}
                     @Override public void beginSeats(){buffer=consumers.getBuffer(seats);}
+                    @Override public void beginMarquee(){buffer=consumers.getBuffer(led);}
                     @Override public void beginInfo(){buffer=consumers.getBuffer(info);}
                     @Override public void beginCabin(){buffer=consumers.getBuffer(cabin);}
                     @Override public void beginPosters(){buffer=consumers.getBuffer(posters);}

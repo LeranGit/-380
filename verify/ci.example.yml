@@ -5,7 +5,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -20,6 +20,10 @@ jobs:
       - run: python3 -B verify/build.py
       - run: python3 -B verify/check.py --full
       - run: python3 -B verify/server_smoke.py
+      - run: python3 -B verify/loader020.py
+      - run: python3 -B verify/check_pa.py build/verified/*.jar
+      - run: python3 -B verify/game_district.py build/verified/*.jar --voxel-only
+      - run: python3 -B verify/game_district.py build/verified/*.jar --timeout 990
       - run: python3 -B verify/voxel_walk.py
       - run: python3 -B verify/game_clearance.py
       - run: python3 -B verify/game_circuit.py build/verified/*.jar

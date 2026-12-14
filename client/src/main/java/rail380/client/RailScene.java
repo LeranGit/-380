@@ -7,6 +7,7 @@ import rail380.app.Stations;
 import rail380.app.Circuit;
 import rail380.app.FleetView;
 import rail380.app.LocalStation;
+import rail380.app.PassengerInfo;
 import rail380.app.Terminal;
 import rail380.app.TrackWindow;
 import rail380.geometry.Route.Pose;
@@ -20,6 +21,7 @@ final class RailScene {
         default void beginTrack() {}
         default void beginSeats() {}
         default void beginInfo() {}
+        default void beginMarquee(){beginInfo();}
         default void beginCabin() {}
         default void beginPosters() {}
         default void endTrack() {}
@@ -124,7 +126,7 @@ final class RailScene {
             });
             platforms=true;
             int st=v.route.nearest(x,z);
-            if(!Circuit.main(st)&&distanceSquared(v.route.site(st))<395*395)smallStation(focus,st);
+            if(!Circuit.main(st)&&distanceSquared(v.route.site(st))<560*560)smallStation(focus,st);
             for(int i=0;i<Circuit.TRAINS;i++)if(v.active(i)){
                 var m=v.motion(i);
                 if(distanceSquared(active.at(m.nose()+102))>448*448)continue;
@@ -606,31 +608,37 @@ final class RailScene {
             for(int t=j;t<j+4;t++)point(p[t*3],p[t*3+1],p[t*3+2],c[t]);
         }
     }
+    private void screen(int d,double l,double r,float u,float v,float U,float V){
+        double a=d*.643*(1-l/80.),b=d*.643*(1-r/80.),z=d*8.237;
+        texturePoint(a,2.947,z,-1,u,V);texturePoint(b,2.947,z,-1,U,V);
+        texturePoint(b,3.161,z,-1,U,v);texturePoint(a,3.161,z,-1,u,v);
+    }
     private void information(Frame f,boolean head){
-        if(out.fleet()!=null){
-            int slot=rail380.app.PassengerInfo.start(f.legTick(),f.legDuration());
-            if(f.dwell()>0||slot==rail380.app.PassengerInfo.NEXT||slot>rail380.app.PassengerInfo.SMOKE){
-                String name=out.fleet().route.name(out.fleet().motion(currentTrain).station());
-                String label=(f.dwell()>0?"本站":slot==rail380.app.PassengerInfo.NEXT?"下一站":"即将到达")+name;
-                for(int d=-1;d<=1;d+=2)if(!(d==1&&head)&&d*cameraZ<8.237){
-                    box(-.656,2.94,d*8.237-.002,.656,3.165,d*8.237+.002,0x152a30);
-                    inline(label,false,0,3.055,d*8.237,.006,1.24,.194,0xa8f4d2);
-                }
-                return;
+        var fleet=out.fleet();
+        int slot=PassengerInfo.start(f.legTick(),f.legDuration());
+        if(f.dwell()>0)slot=fleet==null?PassengerInfo.SPEED:PassengerInfo.HERE;
+        if(slot!=PassengerInfo.SPEED){
+            PassengerInfo.Stop stop=fleet==null
+                ?PassengerInfo.station(PassengerInfo.destination(f.route().shuttle,f.second(),f.reverse(),lane))
+                :PassengerInfo.station(fleet.route,fleet.motion(currentTrain).station());
+            double elapsed=slot==PassengerInfo.HERE?
+                Math.floorMod(-fleet.motion(currentTrain).waiting(),PassengerInfo.LENGTH):f.legTick()-slot;
+            // Paint the panel separately: both writing systems can be shorter
+            // than its aperture, especially during a stop.
+            for(int d=-1;d<=1;d+=2)if(!(d==1&&head)&&d*cameraZ<8.237)
+                box(-.656,2.94,d*8.243-.002,.656,3.165,d*8.243+.002,0x0b1119);
+            out.beginMarquee();
+            for(int side=-1;side<=1;side+=2){
+                if((side==1&&head)||side*cameraZ>=8.237)continue;
+                int d=side;
+                Marquee.draw(slot,stop,elapsed,(l,r,u,v,U,V)->screen(d,l,r,u,v,U,V));
             }
-        }
-        int station=rail380.app.PassengerInfo.destination(f.route().shuttle,f.second(),f.reverse(),lane);
-        double tile=rail380.app.PassengerInfo.tile(f.dwell()>0?-1:f.legTick(),f.legDuration(),station,f.dwell()>0?0:f.kmh());
-        int row=(int)(tile/1024);
-        float u=(float)(tile/1024-row),U=u+160/1024f;
-        float v=(row*30+2)/2048f,V=v+26/2048f;
-        out.beginInfo();
-        // Front and back walls are viewed from opposite sides.
-        for(int d=-1;d<=1;d+=2){
-            if((d==1&&head)||d*cameraZ>=8.237)continue;
-            double a=d*.643,z=d*8.237;
-            texturePoint(a,2.947,z,-1,u,V);texturePoint(-a,2.947,z,-1,U,V);
-            texturePoint(-a,3.161,z,-1,U,v);texturePoint(a,3.161,z,-1,u,v);
+        }else{
+            int tile=PassengerInfo.speedTile(f.dwell()>0?0:f.kmh());
+            float u=(tile%1024)/1024f,v=(tile/1024*30+2)/2048f;
+            out.beginInfo();
+            for(int d=-1;d<=1;d+=2)if(!(d==1&&head)&&d*cameraZ<8.237)
+                screen(d,0,160,u,v,u+160/1024f,v+26/2048f);
         }
         out.endTrack();
     }

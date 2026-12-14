@@ -7,6 +7,7 @@ import java.util.*;
 public final class LocalStationTest {
     private static final double HALF=.30, HEIGHT=1.80, STEP=.50, EPS=.0001;
     private static int samples;
+    private static final List<String> LINK_ERRORS=new ArrayList<>();
     private static void need(boolean condition,String message){
         if(!condition)throw new AssertionError(message);
     }
@@ -39,26 +40,76 @@ public final class LocalStationTest {
             prev=next;
         }
     }
+    private static void roomNetwork(Layout l,String key){
+        // Rasterize the union of the actual support and occupied footprints
+        // at platform height. Test every hall, not only the hero camera route.
+        final double G=.55, ox=55.7, oz=Math.floor(l.bounds().z0()), height=LocalStation.PLATFORM_Y;
+        int nx=(int)Math.ceil((l.design().approachX()+.5-ox)/G),nz=(int)Math.ceil((l.bounds().z1()-oz+1)/G);
+        boolean[] ground=new boolean[nx*nz],wall=new boolean[ground.length];
+        for(var b:l.boxes()){
+            if(!b.solid()||b.x1()<ox-.31||b.y0()>=height+HEIGHT-EPS||b.y1()<height-.005)continue;
+            boolean floor=Math.abs(b.y1()-height)<.002;
+            if(!floor&&b.y1()<height+EPS)continue;
+            int a=Math.max(0,(int)Math.floor((b.x0()-HALF-ox)/G)),A=Math.min(nx-1,(int)Math.ceil((b.x1()+HALF-ox)/G));
+            int c=Math.max(0,(int)Math.floor((b.z0()-HALF-oz)/G)),C=Math.min(nz-1,(int)Math.ceil((b.z1()+HALF-oz)/G));
+            for(int x=a;x<=A;x++)for(int z=c;z<=C;z++)if(overlaps(ox+G*x,oz+G*z,b))
+                (floor?ground:wall)[z*nx+x]=true;
+        }
+        int[] visit=new int[ground.length];int head=0,tail=0;
+        boolean[] seen=new boolean[ground.length];
+        var anchor=l.anchor(Spot.FORECOURT);
+        int sx=(int)Math.round((anchor.x()-ox)/G),sz=(int)Math.round((anchor.z()-oz)/G);
+        int start=sz*nx+sx; need(ground[start]&&!wall[start],key+" room network start");
+        visit[tail++]=start;seen[start]=true;
+        for(;head<tail;head++){
+            int cell=visit[head],x=cell%nx,z=cell/nx;
+            for(int d:new int[]{-1,1,-nx,nx}){
+                if(d==-1&&x==0||d==1&&x==nx-1||d==-nx&&z==0||d==nx&&z==nz-1)continue;
+                int n=cell+d;
+                if(ground[n]&&!wall[n]&&!seen[n]){seen[n]=true;visit[tail++]=n;}
+            }
+        }
+        for(Room r:l.rooms()){
+            Point p=r.inside();int x=(int)Math.round((p.x()-ox)/G),z=(int)Math.round((p.z()-oz)/G);
+            if(!seen[z*nx+x])LINK_ERRORS.add(key+" disconnected actual room "+r);
+        }
+    }
     private static void validate(Layout layout) {
         String key=layout.index()+"/"+layout.terrain();
         var boxes=layout.boxes();
         var solid=boxes.stream().filter(Box::solid).toList();
-        need(boxes.size()>350 && boxes.size()<1650,key+" parts "+boxes.size());
+        need(boxes.size()>350 && boxes.size()<4900,key+" parts "+boxes.size());
         for(Box b:boxes){
             need(b.x0()<b.x1() && b.y0()<b.y1() && b.z0()<b.z1(),key+" degenerate "+b);
-            need(b.x0()>=-30 && b.x1()<=70 && b.y0()>=-80 && b.y1()<=22 &&
-                 b.z0()>=-105 && b.z1()<=105,key+" bounds "+b);
+            need(b.x0()>=-30 && b.x1()<=216 && b.y0()>=-80 && b.y1()<=40 &&
+                 b.z0()>=-132 && b.z1()<=132,key+" bounds "+b);
             // Swept train/track/catenary volume below 8.18.
             for(double x:new double[]{0,-15})
                 need(!b.intersects(x-1.83,-3,-102,x+1.83,7.99,102),key+" train clearance "+b);
         }
-        // A normal player's full width must be able to leave and enter on
-        // foot from local ground level, not only via a teleport.
-        for(double z:new double[]{0,-5.9,5.9}){
-            var low=new Point(69.26,-7,z);var high=new Point(54,1.11,z);
-            walk(solid,List.of(low,high,low),key+" forecourt stairs");
+        Bounds envelope=layout.bounds();
+        need(envelope.x1()>=layout.design().approachX()+19.48,key+" access bounds");
+        for(var box:boxes)need(box.x0()>=envelope.x0()&&box.x1()<=envelope.x1()&&
+                                 box.z0()>=envelope.z0()&&box.z1()<=envelope.z1()&&
+                                 box.y0()>=envelope.y0()&&box.y1()<=envelope.y1(),key+" bounds stale");
+        need(!layout.clearances().isEmpty()&&!layout.design().title().isBlank(),key+" build metadata absent");
+        for(var cut:layout.clearances())need(cut.x0()<cut.x1()&&cut.z0()<cut.z1()&&cut.floor()<cut.top(),
+                                                 key+" invalid excavation envelope "+cut);
+        // Verify that every waypoint has its own excavation support volume
+        // and each staircase landing remains traversable in both directions.
+        for(var route:Walk.values()){
+            walk(solid,layout.walk(route),key+" "+route);
+            if(route==Walk.ACCESS||route==Walk.PUBLIC_GALLERY)
+                walk(solid,layout.walk(route).reversed(),key+" return "+route);
+            for(Point point:layout.walk(route)){
+                boolean inside=false;
+                for(Clearance c:layout.clearances())
+                    if(point.x()>=c.x0()&&point.x()<=c.x1()&&point.z()>=c.z0()&&point.z()<=c.z1()&&
+                       point.y()>=c.floor()-.025&&point.y()+1.80<=c.top()+.025){inside=true;break;}
+                need(inside,key+" no mapped excavation headroom "+route+" "+point);
+            }
         }
-        for(var route:Walk.values())walk(solid,layout.walk(route),key+" "+route);
+        roomNetwork(layout,key);
         for(Spot s:new Spot[]{Spot.ENTRY,Spot.SECURITY,Spot.TICKET,Spot.WAITING,Spot.VALIDATE,
                 Spot.EXIT,Spot.SERVICE_DESK,Spot.TOILET,Spot.PLATFORM_0,Spot.PLATFORM_1}){
             Point p=layout.anchor(s);
@@ -98,15 +149,18 @@ public final class LocalStationTest {
     }
     public static void main(String[] args){
         var unique=new HashSet<List<Box>>();
+        var districts=new HashSet<String>();
         int min=Integer.MAX_VALUE,max=0;
         for(int i=1;i<22;i++)if(i!=11)for(Terrain t:Terrain.values()){
-            Layout l=LocalStation.build(i,t);
+            Layout l=LocalStation.build(i,t); districts.add(l.design().title());
             validate(l); need(l.equals(LocalStation.build(i,t)),"unstable generated layout");
             // Strip paint from the signature; styles must not be the same shape with recolored tiles.
             need(unique.add(l.boxes().stream().map(b->new Box(b.x0(),b.y0(),b.z0(),b.x1(),b.y1(),b.z1(),0,b.solid(),b.part())).toList()),
                  "geometry repeats "+i+"/"+t);
             min=Math.min(min,l.boxes().size());max=Math.max(max,l.boxes().size());
         }
+        need(LINK_ERRORS.isEmpty(),String.join("\n",LINK_ERRORS));
+        need(districts.size()==20,"expected 20 authored station districts");
         System.out.printf("LocalStation: %d distinct original layouts, %d–%d parts, %d collision samples; train clearance and 28 gates checked in each.%n",unique.size(),min,max,samples);
     }
 }

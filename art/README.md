@@ -1,3 +1,5 @@
+> **Java 0.9.1**：[车内中英文广播与滚屏](../docs/voice.md)由 `pa_voice.py`、`pa_led.py` 生成，游戏中不运行合成脚本。二十套站苑见 `StationDistrict`，公共动线见 `LocalStation`，由运行时几何生成；不写入旧静态模型文件。
+>
 > **Java 0.9 说明**：新增的小站由 LocalStation 直接生成，弯道使用 Circuit.Path，动态站名字形见 loop_labels.py（Noto Sans CJK，SIL OFL）。现版声音与旧实验完全分开，参见 [SOUND.md](SOUND.md)。构建模组不需要重新生成模型或声音。下文保留早期三站线资源的制作说明，不能据此判断当前线路、操作或音源。
 
 # 模型构建

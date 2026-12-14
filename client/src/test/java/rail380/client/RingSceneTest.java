@@ -69,7 +69,51 @@ public final class RingSceneTest implements RailScene.Output {
         need((trains>0)==show,"visibility mask ignored "+tick+" show="+show+" count="+trains);
         frames++;total+=vertices;
     }
+    private void marquee(){
+        int cases=0;
+        for(int j=0;j<PassengerInfo.STOPS;j++){
+            var stop=PassengerInfo.station(j);
+            for(int slot:new int[]{PassengerInfo.HERE,PassengerInfo.NEXT,PassengerInfo.SMOKE,1999}){
+                String a=PassengerInfo.zh(slot,stop),b=PassengerInfo.en(slot,stop);
+                int wa=Marquee.width(a);
+                need(wa<=160,"Chinese clipped: "+a);
+                int n=slot==PassengerInfo.SMOKE?4:3;
+                String[] whole=new String[n];
+                whole[0]=a;
+                if(n==3){
+                    whole[1]=b.substring(0,b.length()-stop.en().length()-1);
+                    whole[2]=stop.en();
+                }else{
+                    whole[1]="Smoking is";whole[2]="prohibited";whole[3]="throughout the train";
+                }
+                need(String.join(" ",java.util.Arrays.copyOfRange(whole,1,n)).equals(b),"different PA/LED");
+                double offset=-1;
+                int[] rests=new int[n];
+                for(int t=0;t<PassengerInfo.LENGTH;t++){
+                    double x=Marquee.offset(n,t);
+                    need(x>=offset,"reverse scrolling");
+                    offset=x;
+                    int[] drawn={0};
+                    Marquee.draw(slot,stop,t,(l,r,u,v,U,V)->{
+                        need(l>=0&&r<=160&&r>l,"outside screen");
+                        need(u>=0&&U<=1&&u<=U&&v>=0&&V<=1&&v<V,"outside atlas");
+                        drawn[0]++;
+                    });
+                    if(x%160==0){
+                        int page=(int)(x/160);
+                        need(drawn[0]==whole[page].length(),"clipped at rest "+whole[page]);
+                        need(Marquee.width(whole[page])<=215,"unreadable compression");
+                        rests[page]++;
+                    }
+                }
+                for(int hold:rests)need(hold>=17,"unreadable hold");
+                cases++;
+            }
+        }
+        System.out.println("Marquee PASS: "+cases+" label windows × "+PassengerInfo.LENGTH+" ticks with complete phrase rests");
+    }
     void run(){
+        marquee();
         for(int j=0;j<CALLS;j++){
             draw(departure(j)-167,true,false);
             need(fleet().calling(station(j),lane(j))==fleet().focus,"train not in its assigned platform");

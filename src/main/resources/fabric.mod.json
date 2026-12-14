@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "harmony380",
-  "version": "0.9.0-alpha.19",
+  "version": "0.9.1-alpha.20",
   "name": "Harmony 380 · 和谐号",
-  "description": "A 23-station anticlockwise CRH380 loop with two broad return curves, 27 alternating trains, walkable stock and stations, live tickets and safeguarded forward excavation. Includes the legacy three-station shuttle.",
+  "description": "A 23-station anticlockwise CRH380 loop with two broad return curves, 27 alternating trains, 20 new station districts, bilingual announcements, walkable interiors, live tickets and safeguarded forward excavation. Includes the legacy three-station shuttle.",
   "environment": "*",
   "mixins": [
     "harmony380.mixins.json"

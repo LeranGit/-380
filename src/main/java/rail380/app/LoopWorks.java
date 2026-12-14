@@ -7,7 +7,7 @@ import static rail380.app.Earthworks.Kind.*;
 /** Non-generating bounded construction using the same decreasing chainage as the circuit trains. */
 public final class LoopWorks {
     private static final double AXIAL = .50004; // Arc/chord sagitta over half a metre at R>4000 m.
-    private static final int SWATH=5, DEPTH=205, WIDTH=101;
+    private static final int SWATH=5;
     private static final int MAX_TRAIN_BODY=(int)Line.LENGTH;
     private final Circuit circuit;
     private final Earthworks works;
@@ -224,81 +224,107 @@ public final class LoopWorks {
     }
     private static final class CubeCut { static final int LEFT=16,RIGHT=Circuit.L-16; }
 
+    /**
+     * Rasterise the architect's actual union of volumes. A single min/max
+     * height per column would dig out hills below overhangs and footbridges.
+     * Coordinates are transformed about the exact, possibly fractional site
+     * origin; the computational grid is centred on world voxels instead.
+     */
     private final class StationPatch {
-        final int ox,oz;
-        final byte[] top=new byte[WIDTH*DEPTH],bottom=new byte[WIDTH*DEPTH];
-        final BitSet done=new BitSet(top.length);
+        private static final int BASE=-10;
+        private static final double EPS=1e-7;
+        final int ox,oz,x0,z0,width,depth,entrance,forecourt;
+        final double du,dv,height;
+        final long[] mask;
+        final BitSet pending;
         int cursor;
+        int left(double x){return (int)Math.floor(x+.5+EPS);}
+        int right(double x){return (int)Math.ceil(x+.5-EPS);}
         StationPatch(int st){
             var site=circuit.site(st);
             ox=(int)Math.floor(site.x());oz=(int)Math.floor(site.z());
-            java.util.Arrays.fill(bottom,Byte.MAX_VALUE);
-            java.util.Arrays.fill(top,Byte.MIN_VALUE);
+            du=dz*(ox+.5-site.x())-dx*(oz+.5-site.z());
+            dv=dx*(ox+.5-site.x())+dz*(oz+.5-site.z());
+            height=site.y()-y;
             var layout=circuit.layout(st);
-            // Clear platform corridors and the open-air forecourt, not a deep
-            // rectangular pit over the entire 204 m site.
-            mark(-24,-16,-102,102,6);mark(1,9,-102,102,6);
-            mark(9,56,-20,20,3);
-            for(var b:layout.boxes()){
-                if(b.part()==LocalStation.Part.STAIR&&b.x0()>=56){
-                    // Remove only the headroom over the twenty-one risers.
-                    // Below the deck, leave the hillside and foundations intact.
-                    double foot=site.y()-y+b.y1();
-                    int low=Math.max(-7,(int)Math.floor(foot+1e-6));
-                    int high=(int)Math.floor(foot+1.90);
-                    double frac=(dz!=0?site.x()-ox:site.z()-oz);
-                    int sign=dz!=0?dz:-dx;
-                    int start=sign>0?(int)Math.floor(frac+b.x0()):1-(int)Math.ceil(frac-b.x0());
-                    int end=sign>0?(int)Math.ceil(frac+b.x1())-1:-(int)Math.floor(frac-b.x1());
-                    mark(start,end,-7,7,low,high);
-                }else if(b.part()==LocalStation.Part.ROOF||b.part()==LocalStation.Part.WALKABLE||b.part()==LocalStation.Part.STAIR){
-                    double over=b.part()==LocalStation.Part.ROOF?.62:1.91;
-                    mark((int)Math.floor(b.x0()),(int)Math.ceil(b.x1()),(int)Math.floor(b.z0()),
-                         (int)Math.ceil(b.z1()),Math.min(21,(int)Math.ceil(b.y1()+over)));
+            entrance=(int)Math.round(layout.anchor(LocalStation.Spot.ENTRY).x()-du);
+            forecourt=(int)Math.round(layout.anchor(LocalStation.Spot.FORECOURT).x()-du);
+            int lo=Integer.MAX_VALUE,hi=Integer.MIN_VALUE,back=lo,front=hi;
+            for(var p:layout.clearances()){
+                lo=Math.min(lo,left(p.x0()-du));hi=Math.max(hi,right(p.x1()-du));
+                back=Math.min(back,left(p.z0()-dv));front=Math.max(front,right(p.z1()-dv));
+            }
+            x0=lo;z0=back;width=hi-lo;depth=front-back;
+            mask=new long[Math.multiplyExact(width,depth)];
+            pending=new BitSet(mask.length);
+            for(var p:layout.clearances()){
+                int first=(int)Math.floor(height+p.floor()+EPS)-BASE;
+                int last=(int)Math.ceil(height+p.top()-EPS)-BASE;
+                if(first<0||last>64||first>=last)throw new IllegalStateException("invalid station clearance height: "+p);
+                long bits=(-1L<<first)&(-1L>>>(64-last));
+                int u0=left(p.x0()-du)-x0,u1=right(p.x1()-du)-x0;
+                int v0=left(p.z0()-dv)-z0,v1=right(p.z1()-dv)-z0;
+                for(int v=v0;v<v1;v++){
+                    int j=v*width;
+                    pending.set(j+u0,j+u1);
+                    for(int i=j+u0;i<j+u1;i++)mask[i]|=bits;
                 }
             }
+            cursor=Math.max(0,-z0*width);
         }
-        void mark(int a,int b,int c,int d,int height){
-            mark(a,b,c,d,0,height);
+        void near(int u,int v){
+            if(u<x0||u>=x0+width||v<z0||v>=z0+depth)return;
+            int j=(v-z0)*width+u-x0;
+            if(pending.get(j))column(j);
         }
-        void mark(int a,int b,int c,int d,int low,int height){
-            for(int u=Math.max(-30,a);u<=Math.min(70,b);u++)
-                for(int v=Math.max(-102,c);v<=Math.min(102,d);v++){
-                    int j=(v+102)*WIDTH+u+30;
-                    if(top[j]<height)top[j]=(byte)height;
-                    if(bottom[j]>low)bottom[j]=(byte)low;
-                }
-        }
-        boolean column(int u,int v){
-            if(u< -30||u>70||v< -102||v>102)return true;
-            int j=(v+102)*WIDTH+u+30;
-            if(top[j]<bottom[j]||done.get(j))return true;
+        void column(int j){
+            int u=j%width+x0,v=j/width+z0;
             int x=ox+dz*u+dx*v,z=oz-dx*u+dz*v;
-            if(!works.rowBudget(30)||!world.loaded(x,z))return false;
-            boolean prune=false;
-            for(int h=bottom[j];h<=top[j];h++){
-                var k=works.inspect(x,y+h,z);
-                if(k==TRUNK||k==LEAVES){prune=true;continue;}
-                if(Earthworks.natural(k)&&!works.excavate(x,y+h,z,AIR))return false;
+            if(!world.loaded(x,z))return;
+            long bits=mask[j];
+            while(bits!=0){
+                int a=Long.numberOfTrailingZeros(bits);
+                int n=Long.numberOfTrailingZeros(~(bits>>>a));
+                if(!works.rowBudget(n))return;
+                int low=BASE+a,high=low+n-1;
+                boolean prune=false;
+                for(int h=Math.max(low,-64-y);h<=Math.min(high,319-y);h++){
+                    var k=works.inspect(x,y+h,z);
+                    if(k==TRUNK||k==LEAVES){prune=true;continue;}
+                    if(Earthworks.natural(k)&&!works.excavate(x,y+h,z,AIR))return;
+                }
+                if(prune&&!works.clearTree(x,z,low,high))return;
+                bits=a+n==64?0:bits&(-1L<<(a+n));
             }
-            // Protected materials are never broken on the approaches or in the hall.
-            if(prune&&!works.clearTree(x,z,bottom[j],top[j]))return false;
-            done.set(j);return true;
+            // A missing chunk or incomplete write stays pending, not "finished".
+            pending.clear(j);
+        }
+        void sweep(){
+            int origin=cursor;
+            boolean wrapped=false;
+            for(int n=0;n<640&&works.space();n++){
+                int next=pending.nextSetBit(cursor);
+                if(next<0){
+                    if(wrapped||origin==0){cursor=0;return;}
+                    wrapped=true;cursor=0;next=pending.nextSetBit(0);
+                }
+                if(next<0||wrapped&&next>=origin){cursor=origin;return;}
+                cursor=next+1;
+                column(next);
+            }
         }
     }
     private void smallStation(int st,int u,int v){
         StationPatch p=stations[st];
         if(p==null)stations[st]=p=new StationPatch(st);
-        // The observed footpath and station entrance take precedence over empty far platform.
-        for(int i=-3;i<=3&&works.space();i++)for(int j=-3;j<=3&&works.space();j++){
-            p.column(u+i,v+j);
-            p.column(42+i,j);
-        }
-        for(int i=0;i<384&&works.space();i++){
-            int index=p.cursor++ % p.top.length;
-            int row=index/WIDTH,localV=row%2==0?row/2:-(row+1)/2;
-            p.column(index%WIDTH-30,localV);
-            if(p.cursor>=p.top.length)p.cursor=0;
-        }
+        // Prioritise the observer, the entrance and the plaza command landing.
+        for(int d=0;d<=3&&works.space();d++)
+            for(int i=-d;i<=d&&works.space();i++)for(int j=-d;j<=d&&works.space();j++){
+                if(Math.max(Math.abs(i),Math.abs(j))!=d)continue;
+                p.near(u+i,v+j);
+                p.near(p.entrance+i,j);
+                p.near(p.forecourt+i,j);
+            }
+        p.sweep();
     }
 }

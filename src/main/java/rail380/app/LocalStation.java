@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/** Original small-station architecture in the route tangent frame; +x faces the forecourt. */
+/** Original branch-station architecture in the route tangent frame; +x faces the forecourt. */
 public final class LocalStation {
     private LocalStation() {}
 
@@ -27,9 +27,17 @@ public final class LocalStation {
     public enum Part { WALKABLE, STAIR, WALL, COLUMN, ROOF, EAVE, GLASS,
         SCREEN, RAILING, MARKING, LIGHT, FURNITURE, LANDSCAPE, SIGN, CHECKPOINT }
     public enum Spot { FORECOURT, ENTRY, SECURITY, TICKET, WAITING, VALIDATE, EXIT, NETWORK_MAP,
-        NAME_SIGN, DEPARTURES, SERVICE_DESK, TOILET, PLATFORM_0, PLATFORM_1 }
-    public enum Walk { ENTRY_TO_HALL, HALL_TO_EAST, EAST_TO_WEST, WEST_TO_EXIT }
+        NAME_SIGN, DEPARTURES, SERVICE_DESK, TOILET, PLATFORM_0, PLATFORM_1, GALLERY }
+    public enum Walk { ACCESS, ENTRY_TO_HALL, HALL_TO_EAST, EAST_TO_WEST, WEST_TO_EXIT, PUBLIC_GALLERY }
     public record Point(double x,double y,double z) {}
+    /** Exact union of static station boxes, including piles, in local track coordinates. */
+    public record Bounds(double x0,double y0,double z0,double x1,double y1,double z1) {}
+    /** Site-specific natural terrain clearance, not a foundation or rail-shaped collider.
+     * Heights are relative to the rail datum; floor is inclusive like the shape bottom. */
+    public record Clearance(double x0,double z0,double x1,double z1,double floor,double top) {}
+    public record Design(String title,String description,double approachX) {}
+    public record Room(String use,Point threshold,Point inside) {}
+
     public record Box(double x0,double y0,double z0,double x1,double y1,double z1,
                       int rgb,boolean solid,Part part) {
         public boolean intersects(double x,double y,double z,double X,double Y,double Z) {
@@ -41,7 +49,8 @@ public final class LocalStation {
     /** Text plane: horizontal normal, dimensions, and a key; the station name is supplied by routing. */
     public record Sign(Spot spot,Point center,int normalX,int normalZ,double width,double height,String text) {}
     public record Layout(int index,Terrain terrain,Form form,List<Box> boxes,List<Gap> screenGaps,
-                         Map<Spot,Point> anchors,List<Sign> signs,Map<Walk,List<Point>> walks) {
+                         Map<Spot,Point> anchors,List<Sign> signs,Map<Walk,List<Point>> walks,
+                         Bounds bounds,List<Clearance> clearances,Design design,List<Room> rooms) {
         public Point anchor(Spot spot) { return anchors.get(spot); }
         public List<Point> walk(Walk route) { return walks.get(route); }
     }
@@ -50,12 +59,15 @@ public final class LocalStation {
         return new Builder(stationIndex,Objects.requireNonNull(terrain)).build();
     }
 
-    private static final class Builder {
+    static final class Builder {
         final int index;
         final Terrain terrain;
         final Form form;
         final int tile, trim, stone;
-        final double front, half, shoulder, roofY;
+        final double front, half, shoulder, roofY,edge;
+        final Design design;
+        final List<Clearance> clearances=new ArrayList<>();
+        final List<Room> rooms=new ArrayList<>();
         final List<Box> boxes=new ArrayList<>();
         final List<Gap> gaps=new ArrayList<>(28);
         final List<Sign> signs=new ArrayList<>();
@@ -64,6 +76,7 @@ public final class LocalStation {
 
         Builder(int index,Terrain terrain) {
             this.index=index; this.terrain=terrain;
+            design=StationDistrict.design(index); edge=design.approachX();
             int flavor=Math.floorMod(index,5);
             form=Form.values()[Math.floorMod(index,4)];
             front=39+flavor*.85;
@@ -92,14 +105,18 @@ public final class LocalStation {
             foundations();
             frontage();
             landscape();
+            StationDistrict.build(this);
+            access();
             installSigns();
+            technicalClearance();
             double f=front;
-            anchor(Spot.FORECOURT,52,0); anchor(Spot.ENTRY,f-1,0);
+            anchor(Spot.FORECOURT,edge-2.4,0); anchor(Spot.ENTRY,f-1,0);
             anchor(Spot.SECURITY,f-7,0); anchor(Spot.TICKET,f-5.4,-7.6);
             anchor(Spot.WAITING,22,10); anchor(Spot.VALIDATE,11.1,12.3);
             anchor(Spot.EXIT,11.2,-12.3); anchor(Spot.SERVICE_DESK,f-5.4,7.5);
             anchor(Spot.TOILET,20.1,half-3); anchor(Spot.PLATFORM_0,5.9,12.3);
             anchor(Spot.PLATFORM_1,-18.4,1.0);
+            anchors.put(Spot.GALLERY,walks.get(Walk.PUBLIC_GALLERY).getLast());
             walks.put(Walk.ENTRY_TO_HALL,List.of(
                 anchor(Spot.FORECOURT),anchor(Spot.ENTRY),anchor(Spot.SECURITY),
                 ground(27,0),ground(26,10),anchor(Spot.WAITING)));
@@ -121,10 +138,66 @@ public final class LocalStation {
             addDescent(exit,EAST_STAIR); exit.add(ground(EAST_STAIR,-21.15)); exit.add(ground(19,-21.15));
             exit.add(ground(19,-12.3)); exit.add(anchor(Spot.EXIT));
             exit.add(ground(19,-12.3)); exit.add(ground(21,-11.1)); exit.add(ground(f-1,-11.1));
-            exit.add(ground(f+1,-11.1)); exit.add(ground(52,-11.1));
+            exit.add(ground(f+1,-11.1)); exit.add(ground(53,-11.1));
+            exit.add(ground(53,0)); exit.addAll(walks.get(Walk.ACCESS).reversed());
             walks.put(Walk.WEST_TO_EXIT,List.copyOf(exit));
             return new Layout(index,terrain,form,List.copyOf(boxes),List.copyOf(gaps),
-                      Map.copyOf(anchors),List.copyOf(signs),Map.copyOf(walks));
+                      Map.copyOf(anchors),List.copyOf(signs),Map.copyOf(walks),bounds(),List.copyOf(clearances),design,List.copyOf(rooms));
+        }
+        private Bounds bounds(){
+            double x=Double.POSITIVE_INFINITY,y=x,z=x,X=-x,Y=-x,Z=-x;
+            for(Box b:boxes){
+                x=Math.min(x,b.x0); y=Math.min(y,b.y0); z=Math.min(z,b.z0);
+                X=Math.max(X,b.x1); Y=Math.max(Y,b.y1); Z=Math.max(Z,b.z1);
+            }
+            return new Bounds(x,y,z,X,Y,Z);
+        }
+        void clear(double x,double z,double X,double Z,double floor,double top){
+            clearances.add(new Clearance(x,z,X,Z,floor,top));
+        }
+        void technicalClearance(){
+            clear(1.84,-102,9.3,102,.18,6.6);
+            clear(-24.12,-102,-16.84,102,.18,6.6);
+            clear(-23.9,-3.6,17.4,3.6,8.13,12.97);
+            clear(-23.93,-22.0,-18.78,-3,.73,11.76);
+            clear(8.85,-half-.20,front+.2,half+.2,-.37,roofY+1.3);
+            for(Box b:List.copyOf(boxes))if(b.part()==Part.ROOF&&b.x0()<=front+5.2&&b.x1()>7.0&&b.y0()>6.7)
+                clear(b.x0(),b.z0(),b.x1(),b.z1(),Math.max(.65,b.y0()-.1),b.y1()+.22);
+            clear(front,-half+1.9,56,half-1.9,.72,5.1);
+        }
+        void access(){
+            var route=new ArrayList<Point>();
+            route.add(new Point(edge+18,-7,0));
+            final int treads=21;
+            box(edge+12.6,-7.77,-7.45,edge+19.5,-7,7.45,stone,true,Part.STAIR);
+            // This landing is on piers, not a requirement that the biome itself be filled.
+            for(double zz:new double[]{-6.65,6.65})
+                box(edge+17.48,-80,zz-.45,edge+18.38,-7.73,zz+.45,stone,true,Part.COLUMN);
+            clear(edge+12.6,-7.65,edge+19.6,7.65,-7.75,-4.91);
+            for(int i=0;i<treads;i++){
+                double x=edge+i*.6,y=PLATFORM_Y-(PLATFORM_Y+7)*(i+1)/treads;
+                box(x,y-.61,-7.12,x+.6001,y,7.12,i%4==0?GRANITE:stone,true,Part.STAIR);
+                box(x+.49,y,-7,x+.56,y+.012,7,STRIP,false,Part.MARKING);
+                clear(x,-7.65,x+.601,7.65,y-.60,y+2.18);
+                for(int side:new int[]{-1,1}){
+                    double z=side*7.21;
+                    box(x,y-.75,z-.18,x+.601,y+.85,z+.18,PANEL,true,Part.RAILING);
+                    box(x,y+.85,z-.21,x+.601,y+.99,z+.21,tile,true,Part.RAILING);
+                }
+            }
+            for(double z:new double[]{-7.25,7.25})for(int i=0;i<3;i++){
+                double x=edge+.4+5.65*i,y=PLATFORM_Y-(PLATFORM_Y+7)*(i*9+1)/treads;
+                box(x-.34,-80,z-.33,x+.34,y+1.22,z+.33,stone,true,Part.COLUMN);
+                box(x-.4,y+1.22,z-.40,x+.4,y+1.39,z+.40,tile,true,Part.LIGHT);
+                box(x-.26,y+1.39,z-.26,x+.26,y+1.83,z+.26,CREAM,true,Part.LIGHT);
+                box(x-.45,y+1.83,z-.45,x+.45,y+1.96,z+.45,tile,true,Part.LIGHT);
+            }
+            for(int i=treads-1;i>=0;i--){
+                double y=PLATFORM_Y-(PLATFORM_Y+7)*(i+1)/treads;
+                route.add(new Point(edge+i*.6+.31,y,0));
+            }
+            route.add(ground(edge-2.4,0));
+            walks.put(Walk.ACCESS,List.copyOf(route));
         }
         Point anchor(Spot s){return anchors.get(s);}
         void anchor(Spot s,double x,double z){anchors.put(s,ground(x,z));}
@@ -219,29 +292,13 @@ public final class LocalStation {
                     box(x-.86,-80,z-.95,x+.86,-1.92,z+.95,0xbdb4a3,true,Part.COLUMN);
                 }
             }
-            for(int i=0;i<21;i++){
-                double x=56+i*.6,y=PLATFORM_Y-(PLATFORM_Y+7)*(i+1)/21;
-                box(x,y-.76,-7.12,x+.6001,y,7.12,i%4==0?GRANITE:stone,true,Part.STAIR);
-                box(x+.49,y,-7,x+.56,y+.012,7,STRIP,false,Part.MARKING);
-                for(int side:new int[]{-1,1}){
-                    double z=side*7.21;
-                    box(x,y-.8,z-.18,x+.601,y+.85,z+.18,PANEL,true,Part.RAILING);
-                    box(x,y+.85,z-.21,x+.601,y+.99,z+.21,tile,true,Part.RAILING);
-                }
-            }
-            for(double z:new double[]{-7.25,7.25})for(int i=0;i<3;i++){
-                double x=56.4+5.65*i,y=PLATFORM_Y-(PLATFORM_Y+7)*(i*9+1)/21;
-                box(x-.34,-80,z-.33,x+.34,y+1.22,z+.33,stone,true,Part.COLUMN);
-                box(x-.4,y+1.22,z-.40,x+.4,y+1.39,z+.4,tile,true,Part.LIGHT);
-                box(x-.26,y+1.39,z-.26,x+.26,y+1.83,z+.26,CREAM,true,Part.LIGHT);
-                box(x-.45,y+1.83,z-.45,x+.45,y+1.96,z+.45,tile,true,Part.LIGHT);
-            }
+            // At the branch spine the older courtyard balustrades stop at the
+            // building-side threshold. The outer approach is built by the site plan.
             for(int side:new int[]{-1,1}){
-                double a=side>0?7.43:half-2.24,b=side>0?half-2.24:7.43;
+                double a=side>0?8.4:half-2.24,b=side>0?half-2.24:8.4;
                 crossBox(55.4,PLATFORM_Y,side*a,55.7,1.90,side*b,IVORY,true,Part.RAILING);
                 crossBox(55.31,1.90,side*a,55.79,2.05,side*b,tile,true,Part.RAILING);
             }
-            box(68.6,-7.77,-7.35,69.88,-7,7.35,stone,true,Part.STAIR);
         }
         /** Local craft details have their own geometry, not just palette swaps.
          * The continuous upper frieze closes the transoms over both portals. */
