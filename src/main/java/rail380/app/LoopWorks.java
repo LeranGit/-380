@@ -6,14 +6,16 @@ import static rail380.app.Earthworks.Kind.*;
 
 /** Non-generating bounded construction using the same decreasing chainage as the circuit trains. */
 public final class LoopWorks {
-    private static final double AXIAL = .50004; // Arc/chord sagitta over half a metre at R>4000 m.
+    // Include the outer edge of adjacent rotated slices: normal directions
+    // differ by at most 1/R per metre, R>4096 m and half-width <2 m.
+    private static final double AXIAL = .5005;
     private static final int SWATH=5;
     private static final int MAX_TRAIN_BODY=(int)Line.LENGTH;
     private final Circuit circuit;
     private final Earthworks works;
     private final Earthworks.World world;
     private final int y,dx,dz;
-    private final BitSet curved=new BitSet(Circuit.LENGTH);
+    private final BitSet curved=new BitSet(Circuit.LENGTH),laid=new BitSet(Circuit.LENGTH);
     private final StationPatch[] stations=new StationPatch[Circuit.STOPS];
     private final Train[] trains=new Train[Circuit.TRAINS];
     private final Marker[] balloons=new Marker[2*(Circuit.TURN/64+1)];
@@ -46,22 +48,29 @@ public final class LoopWorks {
         works.beginTick();
     }
     public String reason(){return reason;}
+    boolean drawn(int g){return g>=0&&g<Circuit.LENGTH&&laid.get(g);}
     boolean curveDone(int g){return g>=0&&g<Circuit.LENGTH&&curved.get(g);}
-    private Marker nearestTurn(double x,double z){
+    private static final int[] NO_ARCS={};
+    // The two mouths are 15 m apart in the world but 33 km apart by rail.
+    // Cover BOTH neighbourhoods. Never infer one branch's readiness from the other.
+    int[] nearbyArcs(double x,double z){
         double along=circuit.path.along(x,z);
-        if(along>CubeCut.RIGHT||along<CubeCut.LEFT){
-            Marker near=null;double best=385*385;
-            for(Marker m:balloons){
-                double dx=x-m.x,dz=z-m.z,d=dx*dx+dz*dz;
-                if(d<best){best=d;near=m;}
-            }
-            return near;
-        }
-        return null;
+        if(along>=385&&along<=Circuit.L-385)return NO_ARCS;
+        int first=nearestMarker(x,z,-1);
+        if(first<0)return NO_ARCS;
+        int other=nearestMarker(x,z,first);
+        if(other<0)return new int[]{first};
+        // Stable wire order when crossing the midline.
+        return new int[]{Math.min(first,other),Math.max(first,other)};
     }
-    int nearestArc(double x,double z){
-        var near=nearestTurn(x,z);
-        return near==null?-1:near.g();
+    private int nearestMarker(double x,double z,int except){
+        int result=-1;double best=385*385;
+        for(Marker m:balloons){
+            if(except>=0&&Math.abs(m.g-except)<900)continue;
+            double a=x-m.x,b=z-m.z,d=a*a+b*b;
+            if(d<best){best=d;result=m.g;}
+        }
+        return result;
     }
 
     /** At first sight, inspect the actual full 204 m consist before reporting ready.
@@ -151,26 +160,31 @@ public final class LoopWorks {
         return intersects(p.x(),p.z(),c,s,x,z,halfAlong,lateralLo,lateralHi);
     }
     private static boolean intersects(double px,double pz,double c,double s,int x,int z,double halfAlong,double lo,double hi){
-        if(lo>=hi)return false;
-        double center=(hi+lo)*.5,w=(hi-lo)*.5;
-        double vx=x+.5-px-c*center,vz=z+.5-pz-s*center;
+        return intersectsBox(px,pz,c,s,x,z,x+1,z+1,halfAlong,lo,hi);
+    }
+    static boolean intersectsBox(double px,double pz,double c,double s,double x,double z,double X,double Z,
+                                 double halfAlong,double lo,double hi){
+        if(lo>=hi||x>=X||z>=Z)return false;
+        double bx=(X-x)*.5,bz=(Z-z)*.5,center=(hi+lo)*.5,w=(hi-lo)*.5;
+        double vx=x+bx-px-c*center,vz=z+bz-pz-s*center;
         double ac=Math.abs(c),as=Math.abs(s),eps=1e-8;
-        if(Math.abs(vx)>=.5+ac*w+as*halfAlong-eps || Math.abs(vz)>=.5+as*w+ac*halfAlong-eps)return false;
-        double r=.5*(ac+as);
-        return Math.abs(vx*c+vz*s)<w+r-eps && Math.abs(-vx*s+vz*c)<halfAlong+r-eps;
+        if(Math.abs(vx)>=bx+ac*w+as*halfAlong-eps || Math.abs(vz)>=bz+as*w+ac*halfAlong-eps)return false;
+        return Math.abs(vx*c+vz*s)<w+bx*ac+bz*as-eps &&
+               Math.abs(-vx*s+vz*c)<halfAlong+bx*as+bz*ac-eps;
     }
     private boolean curve(int g,int distance,boolean aboard,boolean guard){
         if(!guard&&curved.get(g))return true;
         if(!works.rowBudget(270)){issue(0,distance,aboard,"分段施工中");return false;}
         var p=circuit.path.at(g+.5);
         double a=Math.toRadians(p.yaw()),c=Math.cos(a),s=Math.sin(a);
-        int minX=(int)Math.floor(p.x()-Math.abs(c)*SWATH-Math.abs(s)*AXIAL);
-        int maxX=(int)Math.floor(p.x()+Math.abs(c)*SWATH+Math.abs(s)*AXIAL);
-        int minZ=(int)Math.floor(p.z()-Math.abs(s)*SWATH-Math.abs(c)*AXIAL);
-        int maxZ=(int)Math.floor(p.z()+Math.abs(s)*SWATH+Math.abs(c)*AXIAL);
+        int minX=(int)Math.floor(p.x()-Math.abs(c)*SWATH-Math.abs(s)*AXIAL-1);
+        int maxX=(int)Math.floor(p.x()+Math.abs(c)*SWATH+Math.abs(s)*AXIAL+1);
+        int minZ=(int)Math.floor(p.z()-Math.abs(s)*SWATH-Math.abs(c)*AXIAL-1);
+        int maxZ=(int)Math.floor(p.z()+Math.abs(s)*SWATH+Math.abs(c)*AXIAL+1);
         boolean clear=true;
         for(int x=minX;x<=maxX;x++)for(int z=minZ;z<=maxZ;z++){
-            if(!intersects(p.x(),p.z(),c,s,x,z,AXIAL,-SWATH+.5,SWATH-.5))continue;
+            boolean bore=intersects(p.x(),p.z(),c,s,x,z,AXIAL,-SWATH+.5,SWATH-.5);
+            if(!bore&&!world.curveNeighbour(p.x(),p.z(),c,s,AXIAL,x,z))continue;
             if(!world.loaded(x,z)){
                 issue(1,distance,aboard,"等待区块加载 ["+(x>>4)+", "+(z>>4)+"]");
                 clear=false;continue;
@@ -179,9 +193,19 @@ public final class LoopWorks {
             int top=narrow?9:8;
             boolean prune=false;
             for(int h=-2;h<top;h++){
-                if(!works.rowBudget(1)){issue(0,distance,aboard,"分段施工中");return false;}
+                if(!works.rowBudget(2)){issue(0,distance,aboard,"分段施工中");return false;}
                 var k=works.inspect(x,y+h,z);
                 if(k==AIR)continue;
+                if(k==PROTECTED){
+                    if(!works.curveOverlap(p.x(),p.z(),c,s,AXIAL,h,x,y+h,z))continue;
+                    // The collision halo never becomes an excavation halo.
+                    if(bore&&h>=-1&&guard&&checking>=0&&works.shell(x,y+h,z))continue;
+                    String id=world.blockId(x,y+h,z);
+                    issue(3,distance,aboard,"保护方块"+(id.isEmpty()?"":" "+id)+" ("+x+" "+(y+h)+" "+z+")");
+                    clear=false;
+                    continue;
+                }
+                if(!bore)continue;
                 if(k==TRUNK||k==LEAVES){prune=true;continue;}
                 if(h==-2)continue;
                 if(Earthworks.natural(k)){
@@ -199,13 +223,27 @@ public final class LoopWorks {
             }
         }
         curved.set(g,clear);
+        if(clear)laid.set(g);
         return clear;
     }
 
     /** Observer-driven natural terrain work. Does not issue chunk tickets. */
     public void around(double worldX,double worldZ,int direction){
         double along=circuit.path.along(worldX,worldZ),across=circuit.path.across(worldX,worldZ);
-        if(along>=-24 && along<=Circuit.L+24 && across>=-385 && across<=400){
+        int[] near=nearbyArcs(worldX,worldZ);
+        // A freshly entered terminal can otherwise spend its entire budget
+        // on the building for many frames. Reserve a bounded early pass for
+        // BOTH mouths; leave at least half of the read allowance for the yard.
+        if(near.length==2){
+            for(int k=0;k<=192&&works.space()&&works.rowBudget(18270);k++){
+                int d=(k%2==0?k/2:-(k+1)/2);
+                for(int arm:near){
+                    int g=Math.floorMod(arm+d,Circuit.LENGTH);
+                    if(Circuit.axisLane(g)<0&&works.space()&&works.rowBudget(18270))curve(g,0,false,false);
+                }
+            }
+        }
+        if(along>=-Earthworks.VIEW && along<=Circuit.L+Earthworks.VIEW && across>=-385 && across<=400){
             int s=works.chainage(worldX,worldZ),u=works.lateral(worldX,worldZ);
             int st=circuit.nearest(worldX,worldZ),v=s-Circuit.center(st);
             if(Math.abs(v)<=200&&u>=-82&&u<=StationAccess.FRONT){
@@ -214,15 +252,13 @@ public final class LoopWorks {
             }
             if(works.space())works.around(s,u,direction);
         }
-        if(along>CubeCut.RIGHT || along<CubeCut.LEFT){
-            Marker near=nearestTurn(worldX,worldZ);
-            if(near!=null)for(int k=0;k<=2*Earthworks.VIEW&&works.space();k++){
-                int d=(k%2==0?k/2:-(k+1)/2);
-                inspect(near.g+d,0,false,false);
-            }
+        if(near.length==0)return;
+        for(int k=0;k<=2*Earthworks.VIEW&&works.space();k++){
+            int d=(k%2==0?k/2:-(k+1)/2);
+            for(int arm:near)if(works.space())inspect(arm+d,0,false,false);
         }
     }
-    private static final class CubeCut { static final int LEFT=16,RIGHT=Circuit.L-16; }
+
 
     /**
      * Rasterise the architect's actual union of volumes. A single min/max

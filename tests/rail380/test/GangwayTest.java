@@ -210,7 +210,9 @@ public final class GangwayTest {
                         default -> end?-1.2175:-1.254;
                     };
                     // Calculate from the full row count and usable length, independent of the model helper.
-                    double rowZ=-8.26+(row-1)*(end?10.99:16.5)/count+.474;
+                    int ahead=s.reverse()?-1:1;
+                    double rowZ=-8.26+(row-1)*(end?10.99:16.5)/count+.424
+                        +(face*ahead<0?(end?.23:.14):0)+face*ahead*.05;
                     var proposed=s.selectedPose(code);
                     s.sit(code);
                     check(s.seat()==code&&!s.walking(),"not seated");
@@ -230,13 +232,13 @@ public final class GangwayTest {
                     check(Math.abs(s.side()-aisle)<.15,"aisle");
                     // A sprint tick is longer than a footwell. Follow a shallow
                     // diagonal to enter the cutout rather than teleporting.
-                    for(int j=0;j<2;j++)check(s.walk(face,.75,facing,p->true),"could not enter footwell");
+                    for(int j=0;j<2;j++)check(s.walk(ahead,.8,facing,p->true),"could not enter footwell");
                     double delta=face*seatX-s.side();
                     for(int j=0;j<Math.round(Math.abs(delta)/Gangway.STEP);j++)
                         check(s.walk(0,Math.signum(delta),facing,p->true),"side step obstructed: "+c+" "+label+" "+s.along()+" "+s.side()+" "+j);
                     check(Math.abs(face*seatX-s.side())<.16,"walk did not reach correct column");
                     double savedZ=s.along(),savedX=s.side();
-                    for(int q=0;q<5;q++)s.walk(-face,0,facing,p->true);
+                    for(int q=0;q<5;q++)s.walk(-ahead,0,facing,p->true);
                     check(Math.abs(s.along()-savedZ)<.2,"walked through seatback");
                     s.coach(0);s.tick(true);
                     s.restorePlace(c,savedZ,savedX,0);

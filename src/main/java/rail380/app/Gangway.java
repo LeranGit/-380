@@ -34,44 +34,58 @@ public final class Gangway {
     /** Limits for the passenger's centre in the same local frame as the coach.
      * A side step through a footwell uses a slimmer longitudinal profile than
      * walking down the aisle. Keep the vestibule open at the boarding doors. */
-    static double bound(double along,double side){
+    static double bound(double along,double side){return bound(along,side,false);}
+    static double bound(double along,double side,boolean reverse){
         int coach=coachAt(along),face=Seating.face(coach);
         double z=(along-Service.coachOffset(coach))*face,d=Math.abs(z);
         if(d>=12.01)return Math.clamp(side,-.26,.26);
         if(d>=10.53)return Math.clamp(side,-1.26,1.26);
         if(d>=8.64)return Math.clamp(side,-.40,.40);
         if(d>=8.19)return Math.clamp(side,-.26,.26);
-        double pitch=Seating.pitch(coach),offset=(z+8.26)%pitch;
-        if(offset>=.835&&offset<=pitch-.035)return Math.clamp(side,-1.30,1.30);
+        if(Seating.footwell(coach,z,reverse))return Math.clamp(side,-1.30,1.30);
         if(coach==1||coach==8)return Math.clamp(side,-.28,.28);
         return face*Math.clamp(side*face,-.39,.0);
     }
     /** Keep a lateral offset while following the slight bends at either end of
      * the aisle. Moving abreast of a seat cannot snap the player through it. */
-    public Position step(double from,double side,double dz,double dx){
+    public Position step(double from,double side,double dz,double dx){return step(from,side,dz,dx,false);}
+    public Position step(double from,double side,double dz,double dx,boolean reverse){
         // Sprint speed in the moving coordinate frame, not the world. Keep
         // each trial shorter than a seat back or a glass partition.
         int n=Math.max(1,(int)Math.ceil(Math.hypot(dz,dx)/.10));
         Position p=new Position(from,side);
-        for(int i=0;i<n;i++)p=substep(p.along(),p.side(),dz/n,dx/n);
+        for(int i=0;i<n;i++)p=substep(p.along(),p.side(),dz/n,dx/n,reverse);
         return p;
     }
-    private Position substep(double from,double side,double dz,double dx){
+    private Position substep(double from,double side,double dz,double dx,boolean reverse){
+        int car=coachAt(from);
+        double local=from-Service.coachOffset(car);
+        // The doorway is wider than the connecting passage. A player who
+        // deliberately walks parallel to the corridor while in that wide
+        // vestibule should slide into its tapered shoulder, not get caught
+        // on a 3 cm corner. Preserve the speed norm, never slide without
+        // input and never pull a passenger out of a row or across shut doors.
+        if(Math.abs(local)>10.50&&Math.abs(side)>.24&&Math.abs(dx)<.216*Math.abs(dz)){
+            double speed=Math.hypot(dx,dz);
+            dx=-Math.copySign(Math.min(Math.abs(side)-.24,.72*speed),side);
+            dz=Math.copySign(Math.sqrt(Math.max(0,speed*speed-dx*dx)),dz);
+        }
         double to=move(from,from+dz);
         double offset=side-centre(from),x=centre(to)+offset;
         // A mouse cannot stay exactly parallel to the aisle for 204 m.
         // Dampen small drift inside it without pulling a passenger out of a
         // footwell, or changing lateral and diagonal control.
-        if(Math.abs(dx)<.216*Math.abs(dz)&&Math.abs(dz)>.02&&Math.abs(offset)<=.26){
+        if(Math.abs(dx)<.216*Math.abs(dz)&&Math.abs(dz)>.02&&(Math.abs(offset)<=.26
+                ||(Math.abs(offset)<=.405&&Math.abs(from-Service.coachOffset(coachAt(from)))>=8.64))){
             double desired=centre(to)+.88*(offset+dx);
-            return new Position(to,bound(to,desired));
+            return new Position(to,bound(to,desired,reverse));
         }
         // Resolve each axis separately. The minimum solid seat depth and the
         // narrowest partition both exceed a complete 10 cm step.
-        if(Math.abs(bound(to,x)-x)>.000001){
+        if(Math.abs(bound(to,x,reverse)-x)>.000001){
             to=from;x=side;
         }
-        return new Position(to,bound(to,x+dx));
+        return new Position(to,bound(to,x+dx,reverse));
     }
     public static double opening(int progress){
         double u=progress/(double)FULL;

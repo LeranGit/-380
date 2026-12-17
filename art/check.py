@@ -82,12 +82,14 @@ if __name__=='__main__':
             assert min(y for x,y,z in pts)>0 and max(y for x,y,z in pts)<3.75
             assert {t for q,c,t in faces}=={0,1,2,3}
     print("Curved shell: 4 families, near and far data, nose envelope, lamp and glass channels PASS")
-    t=Terminal()
-    assert (ASSETS/'terminal.bin').read_bytes()==t.encode()
-    solids=[b[:6] for b in t.boxes if b[7]]
-    assert len(t.boxes)<=16000 and len(t.signs)<=300
-    assert all(.001<min(X-x,Y-y,Z-z) for x,y,z,X,Y,Z in solids)
     names={s.split()[0] for s in (ASSETS/'letters.txt').read_text().splitlines()}
-    assert all(sign[0] in names for sign in t.signs)
+    glyphs={s.split()[0] for s in (ASSETS/'loop_letters.txt').read_text().splitlines()}
+    for asset,t in [('terminal',Terminal()),('shucheng',Terminal(shucheng=True))]:
+        assert (ASSETS/(asset+'.bin')).read_bytes()==t.encode()
+        solids=[b[:6] for b in t.boxes if b[7]]
+        assert len(t.boxes)<=16000 and len(t.signs)<=300
+        assert all(.001<min(X-x,Y-y,Z-z) for x,y,z,X,Y,Z in solids)
+        assert all(all('glyph'+c in glyphs for c in key[1:]) if key.startswith('@') else key in names
+                   for key,*_ in t.signs)
     from walk05 import check
-    check(t)
+    check()

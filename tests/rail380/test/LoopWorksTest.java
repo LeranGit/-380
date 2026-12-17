@@ -131,14 +131,17 @@ public final class LoopWorksTest {
         r.w.put(centre,PROTECTED);
         require(!r.tick(false)&&r.e.reason().contains("保护方块"),"curve obstruction unrecognized");
         client.accept(TrackWindow.packet(3,r.works,0,r.e,centre.x+.5,centre.z+.5),2);
-        require(!client.window().turnReady(Math.floor(g),Math.floor(g)+1),"obstructed arc became visible");
+        require(client.window().turnReady(Math.floor(g),Math.floor(g)+1),"built rail vanished under a guard obstruction");
+        var prior=client.window();
         client.accept(TrackWindow.packet(2,r.works,0),3);
-        require(!client.window().turnReady(Math.floor(g),Math.floor(g)+1),"stale revision");
+        require(client.window()==prior,"stale revision replaced the accepted window");
         r.w.put(centre,AIR);
         require(r.tick(false),"curve did not resume");
         Cell missing=new Cell(centre.x>>4,centre.z>>4);
         r.w.missing.add(missing);
         require(!r.tick(false)&&r.e.reason().contains("等待区块"),"unloaded hard-hold labeling");
+        client.accept(TrackWindow.packet(3,r.works,0,r.e,centre.x+.5,centre.z+.5),4);
+        require(client.window().turnReady(Math.floor(g),Math.floor(g)+1),"built rail vanished in an unread chunk");
         r.e.advance(r.t,4);r.e.around(centre.x,centre.z,1);
         require(r.e.reason().contains("等待区块"),"background replaced current hold");
         r.w.missing.clear();
@@ -240,10 +243,34 @@ public final class LoopWorksTest {
         }
         System.out.println("District terrain PASS: "+samples+" rotated fractional sites; unloaded and failed-write retries, stair and roof, protected and outside controls.");
     }
+    private static void necks(int yaw){
+        for(int end:new int[]{Circuit.L,Circuit.L+Circuit.HALF}){
+            Rig r=new Rig(yaw,.19);
+            int a=end+32,b=end+Circuit.TURN-32;
+            var client=new Playback();client.accept(Fleet.map(r.c,3),0);
+            var blocked=r.block(a,0,2);
+            int seq=0;
+            // First observer is still on the platform, not over the curve.
+            for(int g:new int[]{end-100,a,b,a+68,b-68}){
+                var p=r.c.path.at(g);
+                for(int k=0;k<24;k++){r.w.tick(r.e);r.e.around(p.x(),p.z(),0);}
+                var packet=TrackWindow.packet(3,r.works,0,r.e,p.x(),p.z());
+                client.accept(packet,++seq);
+                require(client.window()!=TrackWindow.OPEN&&client.window().turnReady(a,a+2)&&client.window().turnReady(b,b+2),"split mouth not continuously available: "+end+" / "+g);
+                client.accept(java.util.Arrays.copyOf(packet,packet.length-1),++seq);
+                require(client.window().turnReady(a,a+2)&&client.window().turnReady(b,b+2),"truncated update removed good state");
+            }
+            r.w.put(blocked,PROTECTED);r.nose(a+3.4);
+            require(!r.tick(false)&&r.e.reason().contains("保护方块"),"protected block should stop approach");
+            var eye=r.c.path.at(b);
+            client.accept(TrackWindow.packet(3,r.works,0,r.e,eye.x(),eye.z()),++seq);
+            require(client.window().turnReady(a,a+1)&&client.window().turnReady(b,b+1),"either built branch vanished under guard obstruction");
+        }
+    }
     public static void main(String[] args){
         districts();
         for(int yaw=0;yaw<360;yaw+=90){
-            stationary(yaw,.17);passenger(yaw);curved(yaw,.17);seamsAndTickets(yaw,.74);station(yaw);
+            necks(yaw);stationary(yaw,.17);passenger(yaw);curved(yaw,.17);seamsAndTickets(yaw,.74);station(yaw);
         }
         System.out.println("LoopWorks PASS: initial 204 m, natural/protected/error states, diagonal curve, all four seams and yaw rotations, live chunk caps, station observer.");
     }

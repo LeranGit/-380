@@ -6,7 +6,7 @@ import struct,zlib,math
 OUT=Path(__file__).resolve().parents[1]/'src/main/resources/assets/harmony380'
 F,U,L=1.11,8.61,-4.39
 STONE='c5cbd0'; WHITE='e5ebec'; INK='2c3947';GL='56819b';BROWN='884731';WOOD='a75c3c';AL='9cabb4';TEAL='155383';RED='cd272e'
-GLAZING={'82a1ac','7795a4','78a1ae'}
+GLAZING={'82a1ac','7795a4','78a1ae','83ad9d'}
 def art_labels(label):
     for key,txt,size,w in [('roof','桐 城 东 站',29,163),('wall','城 桐 都 文',27,160),('ins','城 桐 都 文',26,130),
        ('check','检票口 1    Check in',16,165),('g2','检票口 2    Check in',16,165),
@@ -28,16 +28,29 @@ def art_labels(label):
         label('tc'+tag,[(c,11+22*i,19) for i,c in enumerate(word)],22,110)
 
 class Terminal:
-    def __init__(self):
+    def __init__(self, shucheng=False, *, site=None):
+        site=site or ("shucheng" if shucheng else "tongcheng")
+        if site not in {"shucheng","tongcheng","anqing"}: raise ValueError(site)
+        shucheng=site=="shucheng"
         self.boxes=[];self.signs=[];self.posters=[]
         from forecourt import plaza
         from facade import exterior
         from hall import interior
         from levels import base_and_platform
-        plaza(self);self.subway();exterior(self);self.back();interior(self)
+        plaza(self,site);self.subway()
+        if shucheng:
+            # Retain the civil interface, not Tongcheng East's station skin.
+            from shucheng import structure, rooms
+            from hall import gallery, gates
+            from booking import install
+            structure(self);install(self);gallery(self);gates(self);rooms(self)
+        else:
+            exterior(self);self.back();interior(self)
         self.fixtures();self.crossing();self.tracks();base_and_platform(self)
         from wayfinding import platform_details
         platform_details(self)
+        from platform_lifts import install as install_platform_lifts
+        install_platform_lifts(self,site)
     def b(self,x,y,z,X,Y,Z,c=STONE,col=False,dist=190):
         a,b,c0=sorted((x,X)),sorted((y,Y)),sorted((z,Z))
         assert a[0]<a[1] and b[0]<b[1] and c0[0]<c0[1],(x,y,z,X,Y,Z)
@@ -155,14 +168,9 @@ class Terminal:
                 if z==-5:continue
                 self.rail(a,F,z,h,z)
             for xx in (a,h):self.rail(xx,F,-16,xx,-5)
-            # Exit signs, lift lobby and glazed shaft.
+            # Exiting stairs retain the original signage. The platform
+            # shaft is added after all hall/slab structures are assembled.
             b(a,3.69,-5.27,h,4.44,-5.17,'185645')
-            for xx in (x-1.53,x+1.53):
-                for z in [-29.58,-26.51]:b(xx-.098,F,z-.099,xx+.098,5.44,z+.099,INK,True,149)
-            b(x-1.51,1.11,-29.52,x+1.51,5.26,-26.54,'6993a0',True,150)
-            b(x-1.64,5.26,-29.68,x+1.64,5.52,-26.41,AL)
-            for dx in [-.89,0]:b(x+dx,1.11,-26.516,x+dx+.879,3.44,-26.43,'a9bdc6',False,85)
-            b(x-1.53,3.54,-26.5,x+1.53,4.15,-26.41,INK)
         # Bridge through the station, divided glazed spans and Warren truss.
         b(-26.5,U-.67,-4,18.4,U,4,'9eadaf',True,255)
         b(-26.5,13.33,-4.29,18.12,13.74,4.29,'e1e9eb',True,255)
@@ -220,9 +228,12 @@ class Terminal:
             b(-23.73,5.49,a,-18.42,5.85,c,WHITE)
         for z in range(-96,100,12):
             if 0<z<20 or z==-12:continue
-            b(-20.43,F,z-.32,-19.85,5.5,z+.32,WHITE,True)
-            b(-20.18,F,z-.33,-20.09,5.43,z+.33,'6d8393')
-            for i in range(5):b(-20.5-i*.29,4.43+i*.218,z-.29,-19.78+i*.29,4.66+i*.218,z+.29,'d6dddc')
+            # Offset only this canopy column away from the full-width lift
+            # approach, along the platform's cross section, not down its axis.
+            dx=1.31 if z==-24 else 0
+            b(-20.43+dx,F,z-.32,-19.85+dx,5.5,z+.32,WHITE,True)
+            b(-20.18+dx,F,z-.33,-20.09+dx,5.43,z+.33,'6d8393')
+            for i in range(5):b(-20.5-i*.29+dx,4.43+i*.218,z-.29,-19.78+i*.29+dx,4.66+i*.218,z+.29,'d6dddc')
             if z%24:continue
             b(-22.88,3.59,z-.13,-21.93,4.54,z+.13,INK)
             b(-22.8,3.67,z-.149,-22.01,4.46,z+.149,'faf9ec')
@@ -232,11 +243,16 @@ class Terminal:
         data=bytearray(struct.pack('>II',len(self.boxes),len(self.signs)))
         for *p,c,s,d in self.boxes:data.extend(struct.pack('>6fiBB',*p,int(c,16)|(0x1000000 if c in GLAZING else 0),s,d))
         for key,x,y,z,w,h,c,s,d in self.signs:
-            data.extend(struct.pack('>H',len(key))+key.encode()+struct.pack('>5fibB',x,y,z,w,h,int(c,16),s,d))
+            encoded=key.encode('utf-8')
+            data.extend(struct.pack('>H',len(encoded))+encoded+struct.pack('>5fibB',x,y,z,w,h,int(c,16),s,d))
         return zlib.compress(data,9)
 if __name__=='__main__':
     obj=Terminal();(OUT/'terminal.bin').write_bytes(obj.encode())
+    north=Terminal(shucheng=True);(OUT/'shucheng.bin').write_bytes(north.encode())
+    south=Terminal(site='anqing');(OUT/'anqing.bin').write_bytes(south.encode())
     from posters import save
     save(obj,OUT)
     print(len(obj.posters),'illuminated posters')
     print(len(obj.boxes),'parts',sum(b[-2] for b in obj.boxes),'collisions',len(obj.signs),'signs')
+    print('Shucheng East:',len(north.boxes),'parts',len(north.signs),'signs')
+    print('Anqing West:',len(south.boxes),'parts',len(south.signs),'signs')

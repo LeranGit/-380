@@ -41,6 +41,14 @@ def cache_dependencies(root):
 
 
 def run(work, artifact, deps, compile_only, processors, timeout, scenario, ride):
+    # Fast GameTests generate & save 66 km of terrain in a few minutes.
+    # Don't let the south-end pass inherit the north-end JVM's write backlog.
+    if ride=="turns":
+        for direction in ("north","south"):
+            dest=work/direction
+            dest.mkdir()
+            run(dest,artifact,deps,compile_only,processors,timeout,scenario,direction)
+        return
     tag="H380"+scenario.upper()+" "
     verdict="PASS ALL TICKETS:" if scenario=="ticket" else "PASS ALL:"
     print("Testing", artifact.name, hashlib.sha256(artifact.read_bytes()).hexdigest(), flush=True)
@@ -80,7 +88,7 @@ def run(work, artifact, deps, compile_only, processors, timeout, scenario, ride)
     report=work/"results.xml"
     log=work/"run.log"
     with log.open("w",encoding="utf-8") as result:
-        proc=subprocess.run(["java",f"-XX:ActiveProcessorCount={processors}","-Xmx2100m","-Djava.awt.headless=true",
+        proc=subprocess.run(["java",f"-XX:ActiveProcessorCount={processors}","-Xmx3000m" if ride in ("north","south") else "-Xmx2100m","-Djava.awt.headless=true",
           "-Dfabric-api.gametest",f"-Dh380.test.ride={ride}",f"-Dfabric-api.gametest.report-file={report}",
           "-cp",os.pathsep.join(map(str,launch)),"net.fabricmc.loader.impl.launch.knot.KnotServer","nogui"],
           cwd=work,stdout=result,stderr=subprocess.STDOUT,timeout=timeout)
@@ -90,7 +98,8 @@ def run(work, artifact, deps, compile_only, processors, timeout, scenario, ride)
             print(line.split(tag,1)[1])
     if proc.returncode or verdict not in text or not report.is_file():
         print("\n".join(text.splitlines()[-85:]))
-        raise RuntimeError(f"{scenario} GameTest did not finish")
+        if report.is_file():print(report.read_text(errors="replace")[:3500])
+        raise RuntimeError(f"{scenario} GameTest did not finish: {proc.returncode}")
     xml=ET.parse(report)
     if len(xml.findall(".//testcase"))!=1 or any(xml.findall(f".//{key}") for key in ("error","failure","skipped")):
         raise RuntimeError(report.read_text())
@@ -108,11 +117,12 @@ def main(scenario="circuit"):
     p.add_argument("--processors",type=int,choices=(2,3,4),default=2)
     p.add_argument("--timeout",type=int,default=330)
     if scenario=="ticket":
+        p.add_argument("--turns",action="store_true",help="Ride each entire return curve at the two end stations, no timetable jumps during either ride.")
         p.add_argument("--ride",action="store_true",help="Ride the whole first leg in real server ticks; allow extra world generation time.")
         p.add_argument("--starve",action="store_true",help="Stress: park the game thread for every tick rather than serving normal idle tasks.")
         p.add_argument("--realtime",action="store_true",help="As --ride, with the riding leg paced to at most 20 ticks per second.")
     args=p.parse_args()
-    ride = "paced" if getattr(args,"realtime",False) else "starve" if getattr(args,"starve",False) else "fast" if getattr(args,"ride",False) else "short"
+    ride = "turns" if getattr(args,"turns",False) else "paced" if getattr(args,"realtime",False) else "starve" if getattr(args,"starve",False) else "fast" if getattr(args,"ride",False) else "short"
     if not args.jar.is_file():p.error("built jar does not exist")
     if args.out:
         args.out.mkdir(parents=True,exist_ok=True)

@@ -24,13 +24,14 @@ final class StationLight {
     private final long[] layers;
     private final Light[] nearby;
     private final Face[] faces;
+    final SurfaceUnion skin;
     final Layout layout;
     private int sun;
     private static int grid(double v){return ((int)Math.floor(v))>>3;}
     private static int bed(double y){return Math.clamp((int)Math.floor(y+24),0,126);}
 
     StationLight(Layout layout){
-        this.layout=layout;
+        this.layout=layout;skin=new SurfaceUnion(layout);
         var bounds=layout.bounds();
         x0=(grid(bounds.x0())-1)*8;z0=(grid(bounds.z0())-1)*8;
         width=(grid(bounds.x1())+2)*8-x0;height=(grid(bounds.z1())+2)*8-z0;
@@ -137,9 +138,14 @@ final class StationLight {
         };
     }
 
+    private static int lerp(int a,int b,double f){
+        int n=Math.clamp((int)Math.round(f*256),0,256),m=256-n;
+        return 0xff000000|(((a&0xff00ff)*m+(b&0xff00ff)*n)>>>8&0xff00ff)|(((a&0xff00)*m+(b&0xff00)*n)>>>8&0xff00);
+    }
     private static final class Face{
         final int n,m,tile;
         final long[] colors;
+        SurfaceUnion.Rect[][] cuts;
         Face(int n,int m,int tile){
             this.n=n;this.m=m;this.tile=tile;
             colors=new long[(n+1)*(m+1)];
@@ -175,6 +181,7 @@ final class StationLight {
             int u=Math.clamp((int)Math.round(w/span),1,56);
             int v=h>29&&p.y0()<-24?1:Math.clamp((int)Math.round(h/span),1,44);
             patch=faces[key]=new Face(u,v,tile);
+            patch.cuts=skin.tiles(key,x,y,z,a+c,e+f,u,v);
             for(int j=0;j<=v;j++)for(int i=0;i<=u;i++){
                 double s=i/(double)u,t=j/(double)v;
                 patch.colors[i+j*(u+1)]=bake(p,dir,tile,x+a*s+d*t,y+b*s+e*t,z+c*s+f*t);
@@ -186,6 +193,18 @@ final class StationLight {
         for(int j=0;j<m;j++)for(int i=0;i<n;i++){
             int start=j*(n+1)+i;
             double X=x+a*i+d*j,Y=y+b*i+e*j,Z=z+c*i+f*j;
+            var pieces=patch.cuts==null?null:patch.cuts[i+j*n];
+            if(pieces!=null){
+                if(pieces.length==0)continue;
+                int a0=mix(patch.colors[start]),a1=mix(patch.colors[start+1]);
+                int b0=mix(patch.colors[start+n+1]),b1=mix(patch.colors[start+n+2]);
+                for(var q:pieces)for(int k=0;k<4;k++){
+                    double S=(k==1||k==2?q.r():q.l())-i,T=(k>=2?q.t():q.b())-j;
+                    int color=lerp(lerp(a0,a1,S),lerp(b0,b1,S),T);
+                    out.point(X+a*S+d*T,Y+b*S+e*T,Z+c*S+f*T,color,(float)(u+(U-u)*S),(float)(V+(v-V)*T));
+                }
+                continue;
+            }
             out.point(X,Y,Z,mix(patch.colors[start]),u,V);
             out.point(X+a,Y+b,Z+c,mix(patch.colors[start+1]),U,V);
             out.point(X+a+d,Y+b+e,Z+c+f,mix(patch.colors[start+n+2]),U,v);

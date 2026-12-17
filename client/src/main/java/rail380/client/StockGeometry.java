@@ -33,6 +33,9 @@ public final class StockGeometry {
         Boxes begin(String family,int car);
     }
     public static void read(Factory factory){
+        read(factory,false);
+    }
+    public static void read(Factory factory,boolean reverse){
         Nose nose=new Nose();
         RollingStock.read("models",(family,cars)->{
             for(int i=0;i<8;i++){
@@ -40,7 +43,7 @@ public final class StockGeometry {
                 String kind=head?"head":i==2||i==5?"pantograph":"coach";
                 Boxes track=factory.begin(family,i);
                 Boxes b=track.facing(i<4?-1:1);
-                shell(b,cars.get(kind),head);
+                shell(b,cars.get(kind),8-i,Seating.facing(8-i,reverse));
                 if(head)cap(b,nose.get(family,true).xyz());
                 for(int end=-1;end<=1;end+=2)if(Stations.gate(i,end)){
                     Boxes exit=track.facing(end);
@@ -58,13 +61,20 @@ public final class StockGeometry {
         for(var section:parts)for(var p:section.pieces())
             b.add(p.x(),p.y(),p.z(),p.X(),p.Y(),p.Z());
     }
-    private static void shell(Boxes b,List<RollingStock.Part> parts,boolean head){
+    private static void shell(Boxes b,List<RollingStock.Part> parts,int coach,int facing){
+        boolean head=coach==1||coach==8;
         fittings(b,head?Cabin.HEAD:Cabin.COACH);
-        for(var p:parts){
+        for(var raw:parts){
+            var p=raw.orientSeat(coach,facing);
             b.add(p.x0(),p.y0(),p.z0(),p.x1(),p.y1(),p.z1());
-            // The backs of the very first row have no rider behind them.
-            if(p.y0()==1.453&&p.y1()==1.606&&p.z0()< -8)
-                table(b,(p.x0()+p.x1())*.5,(p.z0()+p.z1())*.5-.424+Tray.REAR,0);
+            // The last row relative to travel has no rider behind it.
+            if(p.y0()==1.453&&p.y1()==1.606){
+                double centre=(p.z0()+p.z1())*.5;
+                int row=facing>0?0:Seating.rows(coach)-1;
+                double end=Seating.rowZ(coach,row)+(facing<0?Seating.swivelShift(coach):0);
+                if(Math.abs(centre-end)<.002)
+                    table(b,(p.x0()+p.x1())*.5,Tray.rear(centre,facing),0,facing);
+            }
         }
         // The glazing is a translucent plane in the renderer, not a kit box.
         for(int side=-1;side<=1;side+=2){
@@ -88,19 +98,23 @@ public final class StockGeometry {
     /** Query only the relevant rows. Moving the selected panel must also
      * remove its closed collision, without rebuilding all car templates. */
     public static void tables(Boxes boxes,int car,int selected,int step,double low,double high){
-        int coach=8-car,sign=car<4?-1:1;
+        tables(boxes,car,selected,step,low,high,false);
+    }
+    public static void tables(Boxes boxes,int car,int selected,int step,double low,double high,boolean reverse){
+        int coach=8-car,sign=Seating.face(coach),facing=Seating.facing(coach,reverse);
         if(sign<0){double t=low;low=-high;high=-t;}
         if(high< -8.1 || low>8.4)return;
         Boxes b=boxes.facing(sign);
-        int active=selected!=0?selected:coach==1||coach==8?34:44;
+        int active=Seating.number(coach,selected);
         for(int row=0;row<Seating.rows(coach);row++){
-            double z=Tray.hinge(coach,row*5+1);
-            if(z+.1<low||z-.27>high)continue;
+            double z=Tray.hinge(coach,row*5+1,facing);
+            if((facing>0?z+.1:z+.27)<low||(facing>0?z-.27:z-.1)>high)continue;
             for(int code=row*5+1;code<=row*5+5;code++)if(Seating.valid(coach,code))
-                table(b,Seating.x(coach,code),z,code==active?step:0);
+                table(b,Seating.x(coach,code),z,code==active?step:0,facing);
         }
     }
-    private static void table(Boxes b,double x,double z,int step){
+    private static void table(Boxes box,double x,double z,int step,int facing){
+        Boxes b=facing>0?box:(a,y,c,A,Y,C)->box.add(2*x-A,y,2*z-C,2*x-a,Y,2*z-c);
         double y=Tray.HEIGHT;
         double t=Math.clamp((step-3)/9.,0,1);
         double angle=Math.toRadians(6+84*t*t*(3-2*t));

@@ -55,7 +55,11 @@ public final class StationTest{
                         s.tick(true);
                     }
                     var next=s.seatPose(false,s.seatS(false));
-                    check(Math.hypot(next.x()-pos.x(),next.z()-pos.z())<1e-7,"no seat jump");
+                    // The end coach swivels around its own row: pivot correction .23,
+                    // less the two .05 m offsets from the passenger's cushion.
+                    double shift=Math.hypot(next.x()-pos.x(),next.z()-pos.z());
+                    check(Math.abs(shift-.13)<1e-7&&Math.abs(next.y()-pos.y())<1e-7,"incorrect swivel displacement");
+                    check(Math.cos(Math.toRadians(next.yaw()-pos.yaw()))<-.999999,"seat did not face departure");
                     check(s.dwell()==0 && s.reverse()==end,"turnback");
                 }
             }

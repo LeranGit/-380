@@ -28,7 +28,7 @@ public final class Probe implements FabricGameTest,class_2165 {
     private boolean hasGuide,planted;
     private Vec headroom,roofstone,below,preserved;
     private Point watchRoof;
-    private int scenario,waitSince,totalSteps,blocked,maxParts;
+    private int scenario,waitSince,totalSteps,blocked,maxParts,fixtureCount,regionalExits;
     private final Set<Long> forced=new HashSet<>(),required=new HashSet<>();
     private final StringBuilder reply=new StringBuilder();
     private record Vec(double x,double y,double z){}
@@ -119,18 +119,21 @@ public final class Probe implements FabricGameTest,class_2165 {
         need(!player.method_5752().contains("h380.validated"),"wrong storey validated the fare");
         route(site,new Trip(Walk.ENTRY_TO_HALL,List.of(ticket,new Point(ticket.x(),gate.y(),ticket.z()),
                                                             new Point(ticket.x(),gate.y(),gate.z()),
-                                                            new Point(gate.x()-.17,gate.y(),gate.z()))));
+                                                            new Point(gate.x()+.12,gate.y(),gate.z()))));
+        ticketTick();
+        route(site,new Trip(Walk.ENTRY_TO_HALL,List.of(new Point(gate.x()+.12,gate.y(),gate.z()),new Point(gate.x()-.17,gate.y(),gate.z()))));
         ticketTick();
         need(player.method_5752().contains("h380.validated"),"walking through underground gate did not validate fare");
         for(String tag:List.copyOf(player.method_5752()))if(tag.startsWith("h380."))player.method_5738(tag);
         log("UNDERGROUND FARE PASS street never validated, one emerald at actual kiosk charged, underground line validated");
     }
+    private long simulatedSequence;
     private void ticketTick(){
         try{
             var booking=get(harmony,"booking");
             var tick=booking.getClass().getDeclaredMethod("tick",class_3222.class,class_3218.class,long.class,Service.class);
             tick.setAccessible(true);
-            tick.invoke(booking,player,world,ctx.method_36045(),fleet.train(0));
+            tick.invoke(booking,player,world,++simulatedSequence,fleet.train(0));
         }catch(ReflectiveOperationException e){throw new IllegalStateException("mock player's production ticket tick",e);}
     }
 
@@ -229,6 +232,7 @@ public final class Probe implements FabricGameTest,class_2165 {
         int st=SUITE[scenario];var site=circuit.site(st);var l=circuit.layout(st);
         for(Walk w:Walk.values())warm(site,l.walk(w));
         for(var osm:ornamentalTrails(l))warm(site,osm);
+        for(var room:l.rooms())warm(site,List.of(room.threshold(),room.inside()));
         reserve(vec(site,new Point(5,1.11,0)));
         reserve(vec(site,l.anchor(Spot.ENTRY)));
         designTerrainFixture(site,l);
@@ -239,7 +243,7 @@ public final class Probe implements FabricGameTest,class_2165 {
     }
     private void step(){
         if(!loaded()){
-            need(ctx.method_36045()-waitSince<280,"fixture chunks did not become resident");
+            need(ctx.method_36045()-waitSince<1050,"fixture chunks did not become resident");
             ctx.method_36003(1,this::step);return;
         }
         int st=SUITE[scenario];var site=circuit.site(st);var l=circuit.layout(st);
@@ -279,6 +283,44 @@ public final class Probe implements FabricGameTest,class_2165 {
             route(site,new Trip(Walk.PUBLIC_GALLERY,osm.reversed()));
             log("ORNAMENT PASS "+(st+1)+" "+osm.getLast());
         }
+        need(l.rooms().size()==2,"missing walk-in rooms");
+        for(int i=0;i<2;i++){
+            var room=l.rooms().get(i);
+            Point start=i==0?l.anchor(Spot.WAITING):st==5?l.anchor(Spot.EXIT):new Point(21,1.11,-11.1);
+            route(site,new Trip(i==0?Walk.ENTRY_TO_HALL:Walk.WEST_TO_EXIT,List.of(start,room.threshold(),room.inside(),room.threshold(),start)));
+            log("OCCUPIED ROOM "+(st+1)+" "+room.use()+" round trip");
+        }
+        for(var device:StationInteriors.devices(l)){
+            var a=device.approach();var t=device.center();
+            // Eye direction targets a real opaque fixture face from the
+            // position just reached by a regular Vanilla player body.
+            var r=l.rooms().get(device.wing());
+            var start=device.wing()==0?l.anchor(Spot.WAITING):StationAccess.below(l)?l.anchor(Spot.EXIT):new Point(21,1.11,-11.1);
+            route(site,new Trip(Walk.ENTRY_TO_HALL,List.of(start,r.threshold(),a)));
+            var actor=local(site);
+            var f=new Passenger.Place(actor.x(),actor.y(),actor.z());
+            double y=f.y()+1.62,dx=t.x()-f.x(),dy=t.y()-y,dz=t.z()-f.z();
+            var hit=StationInteriors.pick(l,f,y,dx,dy,dz);
+            need(hit!=null&&hit.device().equals(device),"fixture could not be used "+device);
+            need(StationInteriors.response(hit,fleet,st).contains(device.service().label()),"wrong fixture result");
+            need(StationInteriors.pick(l,new Passenger.Place(f.x(),f.y()+3,f.z()),y+3,dx,dy,dz)==null,"wrong floor fixture");
+            need(StationInteriors.pick(l,f,y,dx,dy,-dz)==null,"wrong facing fixture");
+            fixtureCount++;
+        }
+        var e=ExitGate.small(l);
+        route(site,new Trip(Walk.WEST_TO_EXIT,List.of(new Point(e.x()-1.5,e.y(),e.z()),new Point(e.x()+1.5,e.y(),e.z()))));
+        for(int s:new int[]{-1,1}){
+            double z=e.z()+s*(e.width()+.21);
+            var q=new Point(e.x()-(StationAccess.below(l)?3.8:1.6),e.y(),z);
+            teleport(site,q);
+            boolean stopped=false;
+            for(double x=q.x();x<=e.x()+.1;x+=STEP){
+                if(!move(vec(site,new Point(x,e.y(),z)))){stopped=true;break;}
+            }
+            need(stopped,"no physical exit jamb "+st+" / "+s);
+        }
+        regionalExits++;
+        log("ROOM FIXTURE + EXIT GATE PASS "+(st+1)+" "+StationInteriors.devices(l).stream().map(d->d.service().label()).toList());
         if(st==5)belowGroundTicket(site,l);
         physicalScreenNegative(site,l);
         teleport(site,l.anchor(Spot.FORECOURT));
@@ -305,10 +347,12 @@ public final class Probe implements FabricGameTest,class_2165 {
         log("WALK PASS "+circuit.name(st)+" / "+l.design().title()+" "+(totalSteps-was)+" actual moves; solid screen blocked; official hall/plaza anchors");
         if(++scenario<SUITE.length){prepare();ctx.method_36003(1,this::step);return;}
         release();
+        need(fixtureCount==40&&regionalExits==20,"branch fixture/gate coverage");
+        log("PASS ALL: ROOM DEVICES "+fixtureCount+" and "+regionalExits+" physical exit gates");
         log("PASS ALL: DISTRICTS "+SUITE.length+" stations, "+totalSteps+" actual moves, "+blocked+" solid safety partitions, "+maxParts+" peak tested boxes");
         ctx.method_36036();
     }
-    @class_6302(method_35936=FabricGameTest.EMPTY_STRUCTURE,method_35932=5400)
+    @class_6302(method_35936=FabricGameTest.EMPTY_STRUCTURE,method_35932=7300)
     public void probe(class_4516 c){
         ctx=c;world=c.method_35943();server=world.method_8503();
         Harmony mod=FabricLoader.getInstance().getEntrypoints("main",ModInitializer.class).stream()

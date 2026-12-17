@@ -13,6 +13,20 @@ import rail380.app.FleetView;
 /** Fabric 1.21.1 production (intermediary) entry point. The CPU geometry has no Minecraft dependencies. */
 public final class RailRenderer {
     private RailRenderer() {}
+    private static final class GlazingQueue{
+        private int count;
+        private float[] xyz=new float[1024*3];
+        private int[] colors=new int[1024];
+        void clear(){count=0;}
+        void add(float x,float y,float z,int argb){
+            if(count==colors.length){
+                xyz=java.util.Arrays.copyOf(xyz,xyz.length*2);
+                colors=java.util.Arrays.copyOf(colors,colors.length*2);
+            }
+            int j=count*3;
+            xyz[j]=x;xyz[j+1]=y;xyz[j+2]=z;colors[count++]=argb;
+        }
+    }
 
     /** nose is measured in the original route coordinates even during the return trip. */
     public record Frame(Route route, double nose, boolean reverse, String variant, boolean inCab, boolean rearSeat,
@@ -75,6 +89,12 @@ public final class RailRenderer {
         install(supplier,window,()->null);
     }
     public static void install(Supplier<Frame> supplier,Supplier<TrackWindow> window,Supplier<FleetView> fleet) {
+        install(supplier,window,fleet,class_1921.method_49042());
+    }
+    public static void install(Supplier<Frame> supplier,Supplier<TrackWindow> window,Supplier<FleetView> fleet,class_1921 glass) {
+        // One queue for *all* tracks, trains, bridges, lifts and station walls.
+        // A texture switch must never flush part of a glass wall before a train.
+        final GlazingQueue panes=new GlazingQueue();
         RailScene scene = new RailScene(),parallel=new RailScene(1),loop=new RailScene();
         var layer=class_1921.method_23578(class_2960.method_60655("harmony380","textures/track.png"));
         var seats=class_1921.method_23578(class_2960.method_60655("harmony380","textures/seats.png"));
@@ -98,6 +118,7 @@ public final class RailRenderer {
             var frustum = context.frustum();
             var entry = stack.method_23760(); // MatrixStack.peek: same view transform as block entities
             var timetable=fleet.get();
+            panes.clear();
             var output=new RailScene.Output() {
                     class_4588 buffer;
                     @Override public FleetView fleet(){return timetable;}
@@ -123,7 +144,20 @@ public final class RailRenderer {
                         return frustum == null || frustum.method_23093(new class_238(x-r, y-below, z-r, x+r, y+r, z+r));
                     }
                     @Override public void vertex(float x, float y, float z, int argb) {
-                        buffer.method_56824(entry, x, y, z).method_39415(argb);
+                        if((argb>>>24)!=255)panes.add(x,y,z,argb);
+                        else buffer.method_56824(entry,x,y,z).method_39415(argb);
+                    }
+                    void finish(){
+                        if(panes.count==0)return;
+                        if((panes.count&3)!=0)throw new IllegalStateException("Non-quad pane");
+                        // The layer is sorted back to front by the native QuadSorter.
+                        // Depth testing stays enabled; only depth WRITES are masked.
+                        var windowBuffer=consumers.getBuffer(glass);
+                        for(int i=0;i<panes.count;i++){
+                            int j=i*3;
+                            windowBuffer.method_56824(entry,panes.xyz[j],panes.xyz[j+1],panes.xyz[j+2])
+                                    .method_39415(panes.colors[i]);
+                        }
                     }
                 };
             if(timetable!=null){
@@ -132,12 +166,14 @@ public final class RailRenderer {
                 scene.draw(new Frame(timetable.route.axis,0,true,frame.variant()),x,y,z,first,output);
                 parallel.draw(new Frame(timetable.route.parallel,0,true,frame.variant()),x,y,z,first,output);
                 loop.drawLoop(frame,x,y,z,first,output);
+                output.finish();
                 return;
             }
             loop.clear();
             scene.draw(frame.forTrack(0),pos.field_1352,pos.field_1351,pos.field_1350,!camera.method_19333(),output);
             if(frame.mate()!=null)parallel.draw(frame.forTrack(1),pos.field_1352,pos.field_1351,pos.field_1350,!camera.method_19333(),output);
             else parallel.clear();
+            output.finish();
         });
     }
 }

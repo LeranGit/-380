@@ -21,7 +21,7 @@ public final class Fleet {
     private final int[] phases=new int[TRAINS];
     public final Circuit route;
     private boolean running=true;
-    private int blocked;
+    private int blocked,signals,spacing;
     public Fleet(Circuit c){
         route=c;
         for(int i=0;i<TRAINS;i++){
@@ -33,8 +33,10 @@ public final class Fleet {
     public Service train(int i){return trains[i];}
     public int clock(int i){return phases[i];}
     public boolean running(){return running;}
-    public void running(boolean run){running=run;blocked=0;sync();}
+    public void running(boolean run){running=run;blocked=signals=spacing=0;sync();}
     public boolean held(int i){return (blocked&(1<<i))!=0;}
+    public boolean headway(int i){return (signals&(1<<i))!=0;}
+    public boolean following(int i){return (spacing&(1<<i))!=0;}
     public int ahead(int i){return (i+1)%TRAINS;}
     public double gap(int i){return wrap(trains[i].nose()-trains[ahead(i)].nose());}
     public int calling(int station,int lane){
@@ -57,7 +59,7 @@ public final class Fleet {
     }
     public void tick(int obstacles){
         if(!running)return;
-        blocked=0;
+        blocked=signals=spacing=0;
         Arrays.fill(reserved,-1);
         for(int s=0;s<STOPS;s++)if(cooldown[s]>0)cooldown[s]--;
         // Seats of the approaching signal are reserved in departure order.
@@ -72,7 +74,10 @@ public final class Fleet {
             boolean signal=m.waiting()>0&&m.waiting()<=65&&
                 (reserved[m.station()]!=i||cooldown[m.station()]>=m.left());
             // Compare to the current leader, not its speculative next pose.
-            if(signal || (m.waiting()<=1&&((obstacles&(1<<i))!=0||gap(i)<CLEARANCE+m.step()))){
+            boolean close=m.waiting()<=1&&gap(i)<CLEARANCE+m.step();
+            if(signal)signals|=1<<i;
+            if(close)spacing|=1<<i;
+            if(signal || close || (m.waiting()<=1&&(obstacles&(1<<i))!=0)){
                 blocked|=1<<i;continue;
             }
             if(m.waiting()==1)cooldown[m.station()]=INTERVAL;

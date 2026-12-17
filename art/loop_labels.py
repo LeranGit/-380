@@ -10,9 +10,10 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT=Path(__file__).resolve().parents[1]
 font=ImageFont.truetype(os.getenv("H380_FONT","/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"),18,index=2)
 chars=set("0123456789ABCDHRC站台次列车即将到达下一站分秒本站发车暂停候车环线开往行乘方向安庆西舒城东桐城东逆时针两分钟一班")
-for filename in ["Circuit.java","LocalStation.java","StationDistrict.java"]:
+for filename in ["Circuit.java","LocalStation.java","StationDistrict.java","Lounges.java","StationInteriors.java"]:
     src=(ROOT/"src/main/java/rail380/app"/filename).read_text("utf-8")
     chars.update(c for c in src if "一"<=c<="龥")
+chars.update(c for c in (ROOT/"art/shucheng.py").read_text("utf-8") if "一"<=c<="龥")
 data=[]
 for c in sorted(chars):
     im=Image.new("L",(22,22))

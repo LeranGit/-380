@@ -17,7 +17,7 @@ final class Album {
     private static boolean ready(class_310 c){
         var p=c.field_1724;
         return p!=null&&c.field_1687!=null&&c.field_1755==null&&!c.field_1690.field_1842&&!c.method_1493()
-            &&p.method_5805()&&!p.method_7325()&&p.method_5854()==null&&p.method_24828();
+            &&p.method_5805()&&!p.method_7325()&&p.method_5854()==null&&!Cab.onFloor(p)&&p.method_24828();
     }
     void tick(class_310 c,Circuit loop){
         if(!ready(c)||loop==null){clear();return;}

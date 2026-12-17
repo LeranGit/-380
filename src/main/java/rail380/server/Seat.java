@@ -2,6 +2,7 @@ package rail380.server;
 
 import net.minecraft.*;
 import rail380.app.Service;
+import rail380.app.Seating;
 import rail380.app.Dispenser;
 import rail380.geometry.Route;
 import rail380.geometry.Route.Point;
@@ -12,6 +13,19 @@ final class Seat extends class_1531 {
     final boolean highEnd;
     private final Point origin;
     private double lift=-.1;
+    private class_243 foot;
+    // Vanilla asks the vehicle where to put its passenger on dismount.
+    // Return the precise floor under their feet, not a search for a random
+    // adjacent vanilla full block under our non-block station platform.
+    @Override public class_243 method_24829(class_1309 who){
+        return who==rider&&foot!=null?foot:super.method_24829(who);
+    }
+    void releaseAt(double x,double y,double z){
+        foot=new class_243(x,y,z);
+        try{rider.method_5848();}finally{foot=null;}
+        method_31472();rider.field_6017=0;
+    }
+    private int sitting=-1;
     final Dispenser water=new Dispenser();
     static void exchange(Dispenser water,class_1661 bag,double walk,long tick){
         var hand=bag.method_7391();
@@ -30,7 +44,8 @@ final class Seat extends class_1531 {
         });
         bag.method_5431();
     }
-    void fill(Service train,long tick){
+    void fill(Service train,long tick){fill(rider,water,train,tick);}
+    static void fill(class_3222 rider,Dispenser water,Service train,long tick){
         exchange(water,rider.method_31548(),train.walking()?train.along():-1,tick);
         rider.field_7512.method_7623();
         rider.method_17356(class_3417.field_14779,class_3419.field_15248,.5f,1f);
@@ -50,9 +65,21 @@ final class Seat extends class_1531 {
 
     void moveTo(Service train){
         Route.Pose p=train.seatPose(highEnd,train.seatS(highEnd));
+        int next=train.coach()>0&&!train.walking()?train.coach()*100+Seating.number(train.coach(),train.seat()):-1;
+        if(next>=0&&sitting!=next){
+            // The initial look is authoritative even before the client gets
+            // its first sample; never replace the rider's input after that.
+            float yaw=(float)p.yaw(),pitch=(float)p.pitch();
+            rider.method_36456(yaw);
+            rider.method_36457(pitch);
+            rider.method_5847(yaw);
+            rider.field_5982=yaw;
+            rider.field_6004=pitch;
+        }
+        sitting=next;
         method_5814(p.x(),p.y()+lift,p.z());
         method_24201(rider);
-        double correction=p.y()+2.55-rider.method_23320();
+        double correction=p.y()+Service.eyeAt(train.side())-rider.method_23320();
         if(Math.abs(correction)>.001 && Math.abs(correction)<2){
             lift+=correction;
             method_5814(p.x(),p.y()+lift,p.z());

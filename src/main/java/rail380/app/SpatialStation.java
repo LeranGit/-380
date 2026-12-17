@@ -273,7 +273,9 @@ final class SpatialStation {
             box(18.12,U+3.62,q-.11,64.75,U+3.75,q+.11,CLAY,Part.EAVE);
             box(18.19,U+3.59,q-.055,64.70,U+3.63,q+.055,PAPER,false,Part.LIGHT);
         }
-        for(double q:new double[]{10.85,16.1})for(double x:new double[]{43.6,48.3,54.2,58.4}){
+        for(double row:new double[]{10.85,16.1})for(double x:new double[]{43.6,54.2,58.4}){
+            // Keep the entire bench, but no longer across the restroom entry.
+            double q=x==43.6&&row>15?18.47:row;
             box(x-.91,U,q-.52,x+.91,U+.34,q+.52,INK,Part.FURNITURE);
             box(x-1.0,U+.34,q-.59,x+1.0,U+.51,q+.59,CLAY,Part.FURNITURE);
         }
@@ -340,10 +342,11 @@ final class SpatialStation {
         b.sign(Spot.WAITING,52.6,U+2.87,8.85,1,0,3.21,.53,"候车区");
         b.sign(Spot.DEPARTURES,59.35,U+3.13,0,1,0,8.4,1.02,"列车信息");
         b.sign(Spot.VALIDATE,44.3,U+2.51,2.7,1,0,2.51,.49,"检票口");
-        b.sign(Spot.EXIT,50.2,U+2.21,-10,1,0,2.51,.48,"出站");
+        b.sign(Spot.EXIT,50.2,U+2.21,-10,-1,0,2.51,.48,"出站方向");
         b.sign(Spot.NETWORK_MAP,72.44,U+1.59,-4.11,0,1,4.40,1.80,"环线导览");
         b.sign(Spot.SERVICE_DESK,69.93,U+1.64,5,1,0,2.73,.53,"服务台");
-        b.sign(Spot.TOILET,42.46,U+1.85,16,1,0,2.65,.49,"卫生间");
+        // Board underside 1.97 m above the floor, not at eye/shoulder height.
+        b.sign(Spot.TOILET,42.46,U+2.17,16,1,0,2.65,.40,"卫生间");
         b.sign(Spot.PLATFORM_0,6.60,4.14,50,0,1,3.4,.71,"1站台");
         b.sign(Spot.PLATFORM_1,-21.10,4.14,50,0,1,3.4,.71,"2站台");
     }

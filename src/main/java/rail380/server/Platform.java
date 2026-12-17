@@ -3,11 +3,13 @@ package rail380.server;
 import java.util.*;
 import net.minecraft.*;
 import rail380.app.Stations;
+import rail380.app.Service;
 import rail380.app.Circuit;
 import rail380.app.Passenger;
 import rail380.app.LocalStation;
 import rail380.app.StationAccess;
 import rail380.app.LiftMotion;
+import rail380.app.FareGates;
 import rail380.geometry.Route;
 import rail380.geometry.Route.Pose;
 
@@ -32,7 +34,7 @@ public final class Platform {
     private StationCollision.Spans[] spans;
     private double slide;
     private int active=-1,opposite=-1;
-    private static final LiftMotion.Frame[] lifts=new LiftMotion.Frame[6];
+    private static final LiftMotion.Frame[] lifts=new LiftMotion.Frame[LiftMotion.CAR_COUNT];
     static void lift(LiftMotion.Frame f){lifts[f.car()]=f;}
     private int open=-1,other=-1;
     private static int key(int station,int lane){return station+lane*3;}
@@ -83,9 +85,53 @@ public final class Platform {
         if(layer.bays!=null)for(var bay:layer.bays)if(swept.method_994(bay.bounds)){
             found=bay.collect(swept,base,found);
             double slide=layer.ring!=null?Stations.opening(layer.ring.main(bay.end)):bay.end==layer.active||bay.end==layer.opposite?layer.slide:0;
-            found=bay.moving(local,slide,swept,base,found);
+            found=bay.moving(local,slide,layer.opened(bay),swept,base,found);
         }
         return TrainCollision.shapes(local,swept,found);
+    }
+    private static final Map<UUID,FareGates.View> readers=new HashMap<>();
+    static FareGates.View fare(UUID id){return readers.getOrDefault(id,FareGates.IDLE_VIEW);}
+    static boolean setFare(UUID id,FareGates.View frame){
+        if(frame.equals(fare(id)))return false;
+        if(frame.station()<0)readers.remove(id);else readers.put(id,frame);
+        return true;
+    }
+    static void clearFare(){readers.clear();}
+    static void trimFare(Set<UUID> live){readers.keySet().retainAll(live);}
+    /** Reader leaves react to this traveller alone. Other players and mobs cannot
+     * hold a validation open. The exit gate is always open while walking outward,
+     * but other players' emergency egress cannot open the paid side from the street. */
+    public static List<class_265> fareShapes(class_1297 entity,boolean local,class_238 swept,List<class_265> base){
+        var layer=local?client:server;
+        if(!(entity instanceof class_1657 player)||player.method_31549().field_7479||
+            layer.route==null||!layer.route.shuttle||layer.bays==null)return base;
+        var ring=layer.ring;
+        double x=entity.method_23317(),y=entity.method_23318(),z=entity.method_23321();
+        int st=ring==null?Stations.nearest(layer.route,x,z)*Circuit.MID:ring.circuit.nearest(x,z);
+        var site=ring==null?Stations.site(layer.route,st/Circuit.MID):ring.circuit.site(st);
+        if(Math.abs(site.x()-x)>130||Math.abs(site.z()-z)>130||Math.abs(site.y()-y)>24)return base;
+        var here=Passenger.local(site,x,y,z);
+        var gates=Circuit.main(st)?FareGates.main(st/Circuit.MID):FareGates.branch(ring.circuit.layout(st));
+        var view=local?FareGates.view():fare(entity.method_5667());
+        var body=entity.method_5829();
+        double halfDepth=.5*Math.max(body.field_1320-body.field_1323,body.field_1324-body.field_1321);
+        Pieces moving=null;
+        for(int i=0;i<gates.size();i++){
+            var g=gates.get(i);
+            if(Math.abs(g.x()-here.x())>3||Math.abs(g.z()-here.z())>g.radius()+2||Math.abs(g.y()-here.y())>3)continue;
+            if(moving==null)moving=new Pieces(site);
+            int phase=view.at(st,i)?view.phase():0;
+            if(g.kind()==FareGates.Kind.EXIT&&!g.outsideExit(here.x(),halfDepth))phase=FareGates.TRAVEL;
+            double length=g.extension(phase);
+            for(int sign:new int[]{-1,1}){
+                double edge=g.z()+sign*g.radius(),tip=edge-sign*length;
+                if(g.newPosts())moving.add(g.x()-.53,g.y(),edge-.1,g.x()+.53,g.y()+1.05,edge+.1);
+                if(length>.001)
+                    moving.add(g.x()-FareGates.LEAF_HALF_THICKNESS,g.y(),Math.min(edge,tip),
+                               g.x()+FareGates.LEAF_HALF_THICKNESS,g.y()+g.height(),Math.max(edge,tip));
+            }
+        }
+        return moving==null?base:moving.collect(swept,base,base);
     }
     private static final class Block {
         final class_238 box;
@@ -206,9 +252,17 @@ public final class Platform {
             super(p);this.index=index;this.end=end;
             if(index<0){
                 bounds=box(-27,-5.2,-113,178,28,113);
-                StationCollision.terminal(this,dual);
+                StationCollision.terminal(this,dual,end);
                 grid=new Grid(bounds,blocks);
-                liftBounds=box(41,1,-7.4,45,12,7.4);
+                liftRooms=new Pieces[4];liftAt=new class_238[4];lastLift=new LiftMotion.Frame[4];models=new Pieces[4];
+                for(int j=0;j<4;j++){
+                    int id=LiftMotion.car(end,j);
+                    var frame=new Pieces(LiftMotion.room(p,id));
+                    double z=LiftMotion.side(id);
+                    liftRooms[j]=frame;
+                    liftAt[j]=frame.box(41.40,LiftMotion.storey(id,0)-.20,z-1.59,
+                            44.75,LiftMotion.storey(id,1)+2.84,z+1.59);
+                }
                 return;
             }
             bounds=box(1,-8.61,-13,8.5,7,13);
@@ -224,7 +278,7 @@ public final class Platform {
                         add(1.91,1.11,d*10.40,2.04,3.34,d*12.76);
                     }else{
                         add(1.91,1.11,d*11.90,2.04,3.34,d*12.76);
-                        add(1.37,1.11,pos-.81,1.48,3.34,pos+.81);
+                        add(Service.DOCK-.10,1.11,pos-.81,Service.DOCK,3.34,pos+.81);
                     }
                 }
                 return;
@@ -244,28 +298,36 @@ public final class Platform {
                 }else{
                     add(1.91,1.11,dir*11.90,2.04,3.34,dir*12.76);
                     // Stop the player at the boarding trigger even if the only seat is occupied.
-                    add(1.37,1.11,a-.81,1.48,3.34,a+.81);
+                    add(Service.DOCK-.10,1.11,a-.81,Service.DOCK,3.34,a+.81);
                 }
             }
         }
-        private class_238 liftBounds;
+        private class_238[] liftAt;
+        private Pieces[] liftRooms,models;
+        private LiftMotion.Frame[] lastLift;
         private Pieces motion;
-        private LiftMotion.Frame left,right;
         private double stroke=-1;
-        List<class_265> moving(boolean local,double slide,class_238 q,List<class_265> base,List<class_265> found){
+        private boolean green;
+        List<class_265> moving(boolean local,double slide,boolean canBoard,class_238 q,List<class_265> base,List<class_265> found){
             if(index<0){
-                if(!liftBounds.method_994(q))return found;
-                int k=2*end;
-                var a=local?LiftMotion.view(k):lifts[k];
-                var b=local?LiftMotion.view(k+1):lifts[k+1];
-                if(motion==null||left!=a||right!=b){
-                    left=a;right=b;motion=new Pieces(p);
-                    StationCollision.lift(motion,a!=null?a:new LiftMotion.Frame(k,false,0,0,0));
-                    StationCollision.lift(motion,b!=null?b:new LiftMotion.Frame(k+1,false,0,0,0));
+                for(int j=0;j<4;j++)if(liftAt[j].method_994(q)){
+                    int id=LiftMotion.car(end,j);
+                    var next=local?LiftMotion.view(id):lifts[id];
+                    if(models[j]==null||!Objects.equals(lastLift[j],next)){
+                        lastLift[j]=next;
+                        models[j]=new Pieces(liftRooms[j].p);
+                        StationCollision.lift(models[j],next!=null?next:LiftMotion.idle(id));
+                    }
+                    found=models[j].collect(q,base,found);
                 }
-            }else if(stroke!=slide){
-                stroke=slide;motion=new Pieces(p);
+                return found;
+            }else if(stroke!=slide||green!=canBoard){
+                stroke=slide;green=canBoard;motion=new Pieces(p);
                 StationCollision.gates(motion,index,slide);
+                if(!green)for(int d:new int[]{-1,1})if(Stations.gate(index,d)){
+                    double z=d*Stations.GAP;
+                    motion.add(1.91,1.11,z-.81,2.04,3.34,z+.81);
+                }
             }
             return motion.collect(q,base,found);
         }
@@ -279,7 +341,7 @@ public final class Platform {
         for(Bay bay:server.bays)if(server.opened(bay)){
             double x=rider.method_23317()-bay.p.x(),z=rider.method_23321()-bay.p.z();
             double offset=bay.c*x+bay.s*z, pos=-bay.s*x+bay.c*z;
-            if(offset>1.70 && offset<1.938 && Math.abs(rider.method_23318()-bay.p.y()-1.11)<.18
+            if(Service.atDock(offset) && Math.abs(rider.method_23318()-bay.p.y()-1.11)<.18
                     && Math.abs(Math.abs(pos)-11.18)<.52 && Stations.gate(bay.index,pos>0?1:-1))return 8-bay.index;
         }
         return 0;
@@ -300,7 +362,7 @@ public final class Platform {
         for(Bay b:server.bays)if(b.bounds.method_994(feet)){
             if(b.index>=0)return true;
             List<class_265> empty=List.of();
-            if(b.supports(touch)||b.supports(feet)||!b.moving(false,0,touch,empty,empty).isEmpty())return true;
+            if(b.supports(touch)||b.supports(feet)||!b.moving(false,0,false,touch,empty,empty).isEmpty())return true;
         }
         return false;
     }
@@ -321,6 +383,49 @@ public final class Platform {
         }
         return false;
     }
+    /** Check the entire standing envelope, never just the centre column. */
+    static boolean worldClear(class_3218 w,double x,double y,double z){
+        if(y< -64||y+1.80>=320)return false;
+        for(int i=(int)Math.floor(x-.30);i<x+.30;i++)for(int k=(int)Math.floor(z-.30);k<z+.30;k++){
+            if(!w.method_37116(class_1923.method_8331(i>>4,k>>4)))return false;
+            for(int j=(int)Math.floor(y);j<y+1.8;j++){
+                var state=w.method_8320(new class_2338(i,j,k));
+                if(state.method_26215())continue;
+                // No collision does not imply a safe dismount: don't put the
+                // passenger into fluid, contact damage, a web or a portal.
+                if(!state.method_26227().method_15769())return false;
+                switch(class_7923.field_41175.method_10221(state.method_26204()).toString()){
+                    case "minecraft:fire","minecraft:soul_fire","minecraft:wither_rose",
+                        "minecraft:sweet_berry_bush","minecraft:powder_snow","minecraft:cobweb",
+                        "minecraft:nether_portal","minecraft:end_portal","minecraft:end_gateway" -> {return false;}
+                }
+            }
+        }
+        // Vanilla shape intersection, not !isAir(): e.g. an invisible light
+        // has no body, whereas a barrier is invisible but physically solid.
+        class_238 envelope=new class_238(x-.30,y,z-.30,x+.30,y+1.80,z+.30);
+        return w.method_18026(envelope);
+    }
+    static boolean passable(class_3218 w,double x,double y,double z){
+        // The platform has its own modelled support. Restoring an existing
+        // interior place, on the other hand, uses the train's local mesh.
+        class_238 envelope=new class_238(x-.30,y,z-.30,x+.30,y+1.80,z+.30);
+        return worldClear(w,x,y,z)&&shapes(false,envelope,List.of()).isEmpty()
+            &&!shapes(false,new class_238(x-.29,y-.024,z-.29,x+.29,y,z+.29),List.of()).isEmpty();
+    }
+
+    /** Side doors and vestibules have the same physical frame on either lane.
+     * Leave exactly through the door just traversed; don't use the fallback
+     * landing meant for a damaged mount or an explicit leave command. */
+    static boolean stepOff(Ride seat,class_3218 world,Service train){
+        if(!seat.valid(world)||!train.walking())return false;
+        Pose to=Service.coachPose(train.route,train.coach(),train.seatS(false),train.along(),train.side());
+        double y=to.y()+1.112;
+        if(!train.green()||train.side()<Service.SILL-1e-6||!Service.atPortal(train.coach(),train.along())
+                ||!passable(world,to.x(),y,to.z()))return false;
+        return seat.releaseAt(to.x(),y,to.z());
+    }
+
     static boolean terminal(class_3222 player,class_3218 world,boolean outside,int back){
         if(server.bays==null || player.method_5854()!=null)return false;
         Route r=server.route;
@@ -392,7 +497,7 @@ public final class Platform {
             bounds=box(b.x0()-.01,b.y0()-.01,b.z0()-.01,b.x1()+.01,b.y1()+.01,b.z1()+.01);
             for(var part:layout.boxes())if(part.solid())add(part.x0(),part.y0(),part.z0(),part.x1(),part.y1(),part.z1());
             for(var gap:layout.screenGaps()){
-                double x=gap.platform()==0?1.43:-16.43;
+                double x=gap.platform()==0?Service.DOCK-.05:-15-Service.DOCK+.05;
                 add(x-.05,1.11,gap.z()-.81,x+.05,3.34,gap.z()+.81);
             }
             grid=new Grid(bounds,blocks);
@@ -401,11 +506,16 @@ public final class Platform {
             for(int side=0;side<2;side++){
                 int time=doors[2*layout.index()+side];
                 double slide=Stations.opening(time);
-                int stamp=(int)Math.round(100000*slide);
+                boolean green=Stations.boarding(time);
+                int stamp=(int)Math.round(100000*slide)+(green?200000:0);
                 if(prior[side]!=stamp){
                     prior[side]=stamp;
                     Pieces panels=gates[side]=new Pieces(p);
                     for(var g:layout.screenGaps())if(g.platform()==side){
+                        if(!green){
+                            double x=side==0?1.975:-16.975;
+                            panels.add(x-.065,1.11,g.z()-.81,x+.065,3.34,g.z()+.81);
+                        }
                         for(int d:new int[]{-1,1}){
                             double w=g.width()*.25,z=g.z()+d*w*(1+2*slide);
                             panels.add(g.x()-.06,1.11,z-w,g.x()+.06,3.50,z+w);
@@ -422,7 +532,7 @@ public final class Platform {
             for(var g:layout.screenGaps()){
                 if(!Stations.boarding(doors[2*layout.index()+g.platform()]))continue;
                 double x=g.platform()==0?here.x():-15-here.x();
-                if(x>1.70&&x<1.94&&Math.abs(here.z()-g.z())<.52)return g.platform()==0?8-g.car():1+g.car();
+                if(Service.atDock(x)&&Math.abs(here.z()-g.z())<.52)return g.platform()==0?8-g.car():1+g.car();
             }
             return 0;
         }

@@ -10,16 +10,33 @@ public final class Earthworks {
         Kind get(int x,int y,int z);
         boolean set(int x,int y,int z,Kind material);
         // Fail closed if a world adapter has no rolling-stock geometry.
+        // An occupied voxel can still have no collision. This never grants
+        // excavation or write permission. Unknown adapters fail closed.
+        default boolean emptyShape(int x,int y,int z){return false;}
         default boolean inPath(int lane,int u,int h){return true;}
         /** Continuous transverse safety interval at a curve, in local track metres. */
         default double curveLeft(int h){return h>=0&&h<=5?-1.83:Double.POSITIVE_INFINITY;}
         default double curveRight(int h){return h>=0&&h<=5?1.83:Double.NEGATIVE_INFINITY;}
+        /** Keep the conservative old cell result for adapters with no shape geometry. */
+        default boolean straightOverlap(int lane,int u,int h,int x,int y,int z){
+            return h>=-1&&u>=-4&&u<=4&&inPath(lane,u,h)&&!emptyShape(x,y,z);
+        }
+        default boolean curveOverlap(double px,double pz,double c,double s,double along,int h,int x,int y,int z){
+            return h>=-1&&LoopWorks.intersectsBox(px,pz,c,s,x,z,x+1,z+1,along,curveLeft(h),curveRight(h))&&!emptyShape(x,y,z);
+        }
+        /** Any vanilla protected shape whose anchor lies just beyond the swept row. */
+        default boolean curveNeighbour(double px,double pz,double c,double s,double along,int x,int z){return false;}
+        /** Only a confirmed, authorised house-shell cell inside a real train sweep. */
+        default boolean clearShell(int x,int y,int z){return false;}
         default String blockId(int x,int y,int z){return "";}
     }
     public static final int LENGTH=2*Line.SPACING+204;
     private final World world;
     private final int originX,originZ,dx,dz,y;
     private final BitSet complete=new BitSet(LENGTH*2),lined=new BitSet(LENGTH*2),stationDone=new BitSet();
+    // Renderer-only proof that a metre was constructed during this line's
+    // lifetime. Re-checking clearance may invalidate complete, never laid.
+    private final BitSet laid=new BitSet(LENGTH*2);
     private final Map<Integer,Long> blocked=new HashMap<>();
     private final Kind[][] original=new Kind[11][12];
     private final int[] X=new int[11],Z=new int[11];
@@ -97,6 +114,20 @@ public final class Earthworks {
         if(checkingTrain)issue=new Issue(Cause.CHUNK,x,0,z,"");
         return false;
     }
+    private boolean straightOverlap(int lane,int u,int h,int x,int z){
+        reads++;
+        return world.straightOverlap(lane,u,h,x,y+h,z);
+    }
+    boolean curveOverlap(double px,double pz,double c,double s,double along,int h,int x,int y,int z){
+        reads++;
+        return world.curveOverlap(px,pz,c,s,along,h,x,y,z);
+    }
+    boolean shell(int x,int y,int z){
+        if(writes>=MAX_WRITES||reads+2>MAX_READS)return false;
+        reads+=2;
+        if(!world.clearShell(x,y,z))return false;
+        writes++;changes++;return true;
+    }
     private boolean stop(int key,int x,int y,int z,Cause cause){
         // Keep the metadata read inside the same cap as construction.
         String block="";
@@ -112,6 +143,9 @@ public final class Earthworks {
     public static boolean natural(Kind k){return k==Kind.ROCK || k==Kind.PLANT || k==Kind.FLUID || tree(k);}
     private static boolean tree(Kind k){return k==Kind.TRUNK || k==Kind.LEAVES;}
     private static boolean lining(Kind k){return k==Kind.RIB || k==Kind.WALL || k==Kind.LIGHT;}
+    boolean drawn(int lane,int s){
+        return s<0||s>=LENGTH||laid.get(lane*LENGTH+s);
+    }
     public boolean done(int lane,int s){
         return s<0 || s>=LENGTH || complete.get(lane*LENGTH+s);
     }
@@ -201,14 +235,15 @@ public final class Earthworks {
     public boolean passable(int lane,int s){
         if(s<0 || s>=LENGTH)return true;
         if(!done(lane,s))return section(lane,s);
-        if(!space())return false;
+        if(!rowBudget(240))return false;
         for(int u=-4;u<=4;u++){
             int a=x(u-15*lane,s),b=z(u-15*lane,s);
             if(!resident(a,b))return false;
             for(int h=-2;h<roof(u);h++){
                 reads++;
                 Kind k=world.get(a,y+h,b);
-                if(h==-2 ? tree(k) : k!=Kind.AIR && (natural(k)||world.inPath(lane,u,h))){
+                if(k==Kind.PROTECTED?straightOverlap(lane,u,h,a,b):
+                        h==-2?tree(k):k!=Kind.AIR&&(natural(k)||world.inPath(lane,u,h))){
                     complete.clear(lane*LENGTH+s);completed--;
                     return section(lane,s);
                 }
@@ -291,22 +326,24 @@ public final class Earthworks {
             X[i]=x(u,s);Z[i]=z(u,s);
             if(!resident(X[i],Z[i]))return false;
         }
-        if(!pruneRow(lane,s)||!space())return false;
+        if(!pruneRow(lane,s)||!rowBudget(290))return false;
         boolean bore=false;
         for(int i=0;i<=10;i++){
             int top=roof(i-5);
             for(int h=-2;h<=9;h++){
                 Kind k=world.get(X[i],y+h,Z[i]);reads++;
                 original[i][h+2]=k;
-                if(i==0||i==10||h==-2){
+                boolean edge=i==0||i==10||h==-2;
+                if(edge){
                     if(!station && (k==Kind.FLUID || (h==2 && lining(k))))bore=true;
-                    continue;
+                }else if((h>=6 && k==Kind.ROCK) || k==Kind.FLUID || (h==top && lining(k)))bore=true;
+                // Inspect non-air protected collision even at the foot of the
+                // bore: fences and walls can enter the train one layer up.
+                if(h<top&&k!=Kind.AIR&&!natural(k)&&(k==Kind.PROTECTED?
+                        straightOverlap(lane,i-5,h,X[i],Z[i]):!edge&&world.inPath(lane,i-5,h))){
+                    if(!edge&&checkingTrain&&k==Kind.PROTECTED&&shell(X[i],y+h,Z[i]))original[i][h+2]=Kind.AIR;
+                    else return stop(key,X[i],y+h,Z[i],Cause.PROTECTED);
                 }
-                if((h>=6 && k==Kind.ROCK) || k==Kind.FLUID || (h==top && lining(k)))bore=true;
-                // Natural excavation uses the wider tunnel. Protected cells are
-                // never removed, and stop a train only inside its swept profile.
-                if(h<top && !natural(k) && k!=Kind.AIR && world.inPath(lane,i-5,h))
-                    return stop(key,X[i],y+h,Z[i],Cause.PROTECTED);
             }
         }
         bore&=!station;
@@ -330,7 +367,7 @@ public final class Earthworks {
                 if(natural(k)&&!change(key,X[i],y+h,Z[i],Kind.AIR))return false;
             }
         }
-        completed++;complete.set(key);blocked.remove(key);return true;
+        completed++;complete.set(key);laid.set(key);blocked.remove(key);return true;
     }
     // The concourse extends only on the positive side of track 1. Preserve the
     // ground below the exit passage. No trackside tunnel wall across a platform.

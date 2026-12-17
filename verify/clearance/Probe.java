@@ -89,6 +89,32 @@ public final class Probe implements FabricGameTest, class_2165 {
                 && t.nose()==u.nose()&&member("holdReason").equals(""),what+" "+member("holdReason"));
         before=t.nose();
     }
+    // Register a real, rotated Mojang house piece in this throwaway flat world.
+    // Its one wall block is placed on the sweep; the neighbouring cells remain
+    // air so that the hold reason, restore and allowed edit are unambiguous.
+    class_2338 house;
+    void registerHouse(class_2338 cell){
+        String id="village/plains/houses/plains_small_house_1";
+        var manager=world.method_14183();
+        var template=manager.method_15094(class_2960.method_60655("minecraft",id)).orElseThrow();
+        var material=class_7923.field_41175.method_10223(class_2960.method_60655("minecraft","oak_planks"));
+        var rotation=class_2470.field_11463;
+        var o=new class_2338(0,0,0);
+        var info=template.method_16445(o,new class_3492().method_15123(rotation),material).getFirst();
+        var origin=cell.method_10059(info.comp_1341());
+        var element=class_3784.method_30425("minecraft:"+id).apply(class_3785.class_3786.field_16687);
+        var piece=new class_3790(manager,element,origin,1,rotation,element.method_16628(manager,origin,rotation),class_9822.field_52237);
+        var village=world.method_30349().method_30530(class_7924.field_41246).method_31140(class_7058.field_37187);
+        var pos=new class_1923(cell);
+        var section=class_4076.method_18682(cell);
+        var chunk=world.method_8497(cell.method_10263()>>4,cell.method_10260()>>4);
+        var start=new class_3449(village,pos,0,new class_6624(List.of(piece)));
+        var access=world.method_27056();
+        access.method_26976(section,village,start,chunk);
+        access.method_26973(section,village,pos.method_8324(),chunk);
+        must(access.method_57560(cell,class_7045.field_37045)==start,"fixture not registered");
+        note("REGISTER real rotated template "+id+" wall "+cell);
+    }
     void step(){
         int k=(int)ctx.method_36045();
         switch(stage){
@@ -153,6 +179,25 @@ public final class Probe implements FabricGameTest, class_2165 {
                 moved("departed player should not block");
                 String now=command("h380 status");
                 must(!now.contains("等待")&&!now.contains("保护方块")&&!now.contains("施工受阻"),"stale blocker");
+                house=ahead(t,18,0,2);place(house,"oak_planks");command("h380 terrain village");stage=10;
+            }
+            case 10 -> {
+                checkHold("C3801",house,"oak_planks");
+                registerHouse(house);command("h380 terrain protect");stage=11;
+            }
+            case 11 -> {
+                checkHold("C3801",house,"oak_planks");
+                place(house,"spruce_planks");command("h380 terrain village");stage=12;
+            }
+            case 12 -> {
+                checkHold("C3801",house,"spruce_planks");
+                place(house,"oak_planks");stage=13;
+            }
+            case 13 -> {
+                moved("did not resume after matching village-wall authorization");
+                must(read(house).equals("minecraft:air"),"original house shell not opened");
+                note("VILLAGE PASS: non-house preserved, opt-out preserved, mismatched material preserved, original opened");
+                command("h380 terrain protect");
                 for(var pair:forced)world.method_17988(pair[0],pair[1],false);
                 note("PASS: AIR + STONE + LOG + SIDE + HIGH MARGIN + BOTH LANES + PANTOGRAPH + PLAYER + IMMEDIATE RELEASE");
                 ctx.method_36036();return;

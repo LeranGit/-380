@@ -1,22 +1,29 @@
 package rail380.client;
 
 import net.minecraft.class_1657;
+import net.minecraft.class_1937;
 import rail380.app.LiftMotion;
+import rail380.app.Passenger;
+import rail380.app.Stations;
 import rail380.geometry.Route;
 
-/** Keep the local passenger aligned to the latest car position even when
- * the vanilla armour-stand tracker coalesces several position changes. */
+/** Only the short vertical component follows the server's platform. Input,
+ * yaw, horizontal collision and movement packets stay vanilla. */
 final class LiftRider {
-    static void follow(class_1657 player,Route route){
-        var seat=player.method_5854();
-        if(route==null||seat==null)return;
-        for(int i=0;i<(route.shuttle?6:2);i++){
+    static void follow(class_1657 p,Route route){
+        if(route==null||p.method_5854()!=null||p.method_7325()||!p.method_5805()
+            ||!p.method_37908().method_27983().equals(class_1937.field_25179))return;
+        for(int i=0;i<LiftMotion.CAR_COUNT;i++)if(LiftMotion.atRoute(route,i)){
             var f=LiftMotion.view(i);
-            if(f.mount()<=0||seat.method_5628()!=f.mount())continue;
-            var p=rail380.app.Stations.site(route,i/2);
-            double a=Math.toRadians(p.yaw()),c=Math.cos(a),s=Math.sin(a);
-            seat.method_5814(p.x()+c*f.riderX()-s*f.z(),p.y()+f.riderY()+f.offset(),p.z()+s*f.riderX()+c*f.z());
-            seat.method_24201(player);
+            if(!f.rider())continue;
+            var site=LiftMotion.room(Stations.site(route,LiftMotion.station(i)),i);
+            var q=Passenger.local(site,p.method_23317(),p.method_23318(),p.method_23321());
+            if(!LiftMotion.inCabin(q.x(),q.z()-f.z())||q.y()<LiftMotion.storey(i,0)-.40||q.y()>LiftMotion.storey(i,1)+.75)continue;
+            var speed=p.method_18798();
+            p.method_18800(speed.field_1352,0,speed.field_1350);
+            p.method_5814(p.method_23317(),site.y()+f.floorTop(),p.method_23321());
+            p.method_24830(true);
+            p.field_6017=0;
             return;
         }
     }

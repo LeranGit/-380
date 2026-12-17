@@ -8,6 +8,7 @@ import rail380.app.Playback;
 import rail380.app.Service;
 import rail380.app.Stations;
 import rail380.app.Circuit;
+import rail380.app.FareRide;
 import rail380.app.StationAccess;
 
 /** Two scheduled trains, one-way tickets. Only the server can charge or issue. */
@@ -16,7 +17,7 @@ public final class TicketScreen extends class_437 {
         INK=0xff262c35, GRAY=0xff657081, FAINT=0xffe7ecf2, BG=0xfff3f5f8,
         MINT=0xff008c62, ORANGE=0xffe66e00, ICE=0xffe7f5ff;
     private static final class_2960 BANNER=class_2960.method_60655("harmony380","textures/booking.png");
-    private static final String[] STATUS={"待支付","已购票","已验票","已上车"};
+    private static final String[] STATUS={"待支付","已购票","已检票","乘车中","待出闸","待检票"};
     private static final String[] NAV={"首页","车次","订单"};
     private static final DateTimeFormatter MONTH=DateTimeFormatter.ofPattern("MM.dd");
     private static final LocalDate today(){return LocalDate.now(ZoneId.of("Asia/Shanghai"));}
@@ -27,6 +28,7 @@ public final class TicketScreen extends class_437 {
     private final boolean shuttle;
     private int origin;
     private int dest;
+    private int current=-1,fareLane=-1;
     private final String train;
     private final class_1799 gem=new class_1799(class_1802.field_8687);
     private final LocalDate date=today();
@@ -35,12 +37,13 @@ public final class TicketScreen extends class_437 {
     private boolean back,submitted;
     private Playback live;
 
-    static void ring(int balance,int stage,int origin,int dest,Playback live){
+    static void ring(int balance,int stage,int origin,int dest,int current,int fareLane,Playback live){
         if(origin<0||origin>=Circuit.STOPS||dest<0||dest>=Circuit.STOPS)return;
         var mc=class_310.method_1551();
         if(mc.field_1724==null||mc.field_1687==null)return;
         var s=new TicketScreen(balance,stage,16,"逆时针环线");
         s.origin=origin;s.dest=dest;s.circle=live.circuit();s.live=live;
+        s.current=Math.clamp(current,0,Circuit.STOPS-1);s.fareLane=fareLane;
         mc.method_1507(s);
     }
     public static void show(int emeralds,int state,int fromB,String train){
@@ -54,7 +57,7 @@ public final class TicketScreen extends class_437 {
     private TicketScreen(int emeralds,int state,int fromB,String train){
         super(class_2561.method_43470("铁路 12306"));
         balance=Math.max(0,emeralds);
-        stage=Math.clamp(state,0,3);
+        stage=Math.clamp(state,0,5);
         shuttle=fromB>=16;
         origin=shuttle?(fromB-16)/3:0;
         dest=shuttle?(fromB-16)%3:0;
@@ -89,16 +92,19 @@ public final class TicketScreen extends class_437 {
     private int dateHeight(){return 28+(h-228)/18;}
     private int primaryY(){return h-64;}
     private String start(){return circle!=null?circle.name(origin):shuttle?Stations.name(origin):Stations.name(back);}
-    private String end(){return circle!=null?(dest==origin?"环游一周":circle.name(dest)):shuttle?Stations.name(dest):Stations.name(!back);}
+    private String sameStation(){return origin==0||origin==Circuit.STOPS-1?"端站回弯":"环游一周";}
+    private String end(){return circle!=null?(dest==origin?sameStation():circle.name(dest)):shuttle?Stations.name(dest):Stations.name(!back);}
     private int lane(){
-        if(circle!=null)return dest<=origin?0:1;
+        if(circle!=null)return stage>0&&fareLane>=0?fareLane:FareRide.issue(origin,dest,true).lane();
         var f=live==null?null:live.sample();
         return f==null?0:stage==3?f.lane():Stations.platform(origin,dest,f.reverse(),f.second(),f.dwell());
     }
     private String platform(){
+        if(stage==4)return "绿色出站闸";
         if(!shuttle)return back?"安庆西站台":"桐城东 · 1 站台";
         int side=lane();
-        String access=circle!=null&&!Circuit.main(origin)?StationAccess.shortWay(circle.layout(origin),side):(side==0?"直行":"天桥");
+        int here=stage>0&&current>=0?current:origin;
+        String access=circle!=null&&!Circuit.main(here)?StationAccess.shortWay(circle.layout(here),side):(side==0?"直行":"天桥");
         return (side+1)+" 站台 · "+access;
     }
     private String longDate(){return date.getMonthValue()+"月"+date.getDayOfMonth()+"日";}
@@ -127,7 +133,7 @@ public final class TicketScreen extends class_437 {
                     int st=i==Circuit.STOPS?origin:i;
                     if(i==origin)continue;
                     hit(9+70*(i%4),34+((h-68)/6)*(i/4),68,(h-68)/6-2,
-                        st==origin?"环游一周":circle.name(st),()->{dest=st;go(Page.HOME);});
+                        st==origin?sameStation():circle.name(st),()->{dest=st;go(Page.HOME);});
                 }
             }
             case TRAINS -> {
@@ -224,7 +230,7 @@ public final class TicketScreen extends class_437 {
             int left=9+70*(i%4),top=34+cell*(i/4);
             boolean loop=i==Circuit.STOPS,here=i==origin,chosen=loop?dest==origin:i==dest&&!here;
             round(left,top,68,cell-2,3,chosen?DEEP:here?FAINT:WHITE);
-            center(loop?"环游一周":circle.name(i),left+34,top+cell/2-1,chosen?WHITE:here?GRAY:INK);
+            center(loop?sameStation():circle.name(i),left+34,top+cell/2-1,chosen?WHITE:here?GRAY:INK);
         }
     }
     private void home(){
@@ -343,9 +349,11 @@ public final class TicketScreen extends class_437 {
     }
     private String hint(){
         return switch(stage){
-            case 1 -> circle!=null?"请到出发站安检口过检":shuttle?"请到出发站二层大厅通过安检":back?"请到安庆西站台验票":"请前往二层安检口过检";
-            case 2 -> circle!=null?"建议 "+platform()+"，另一侧将绕行":shuttle?"站台随班次变化，请核对列车方向":"黄线内候车，绿灯亮起后走进车门";
-            case 3 -> "目的站开门后自动下车，返程需另购票";
+            case 1 -> circle!=null?(current>=0?circle.name(current):circle.name(origin))+" · 请到安检口过检":shuttle?"请到出发站二层大厅通过安检":back?"请到安庆西站台验票":"请前往二层安检口过检";
+            case 5 -> "已安检 · 请通过"+platform()+"检票闸";
+            case 2 -> circle!=null?"请走 "+platform()+"，核对行车方向":shuttle?"站台随班次变化，请核对列车方向":"黄线内候车，绿灯亮起后走进车门";
+            case 3 -> "绿灯时可下车，原票到出口闸机才核销";
+            case 4 -> "车票仍有效 · 步行穿过绿色出站闸结束本程";
             default -> balance==0?"请在背包中备好 1 颗绿宝石":"支付后自动绑定当前玩家";
         };
     }

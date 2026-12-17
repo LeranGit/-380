@@ -32,11 +32,24 @@ def mount(t,level):
         # The housing is solid. The thin screen, mullions and lit reveals
         # do not introduce multiple overlapping colliders at each seam.
         low,high=centre-1.08,centre+1.08
-        strip(start,stop,low-.078,high+.078,.17,depth-.049,'64747b',True)
-        strip(start,stop,low-.039,high+.039,depth-.049,depth-.012,'172736')
-        for y in (low-.061,high+.043):
-            strip(start+.01,stop-.01,y,y+.016,depth-.050,depth-.022,'fff9dd')
-        for j in range(count):
+        keep=list(range(count))
+        if wall==-24:
+            from platform_lifts import X0
+            # Suppress full screens across the two egress lift portals, not
+            # just their paint. Preserve the pitch, image order and neighbors.
+            keep=[j for j in keep if all(start+(j+1)*pitch<=x-1.90
+                                      or start+j*pitch>=x+1.90 for x in X0)]
+        runs=[]
+        for j in keep:
+            if runs and runs[-1][1]==j:runs[-1][1]+=1
+            else:runs.append([j,j+1])
+        for j,k in runs:
+            a,b=start+j*pitch,start+k*pitch
+            strip(a,b,low-.078,high+.078,.17,depth-.049,'64747b',True)
+            strip(a,b,low-.039,high+.039,depth-.049,depth-.012,'172736')
+            for y in (low-.061,high+.043):
+                strip(a+.01,b-.01,y,y+.016,depth-.050,depth-.022,'fff9dd')
+        for j in keep:
             p=start+(j+.5)*pitch
             x,z=(wall+nx*depth,p) if nx else (p,wall+nz*depth)
             hw=(pitch-.084)*.5

@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
+import rail380.app.Seating;
 
 /** Strict reader for art/build.py's generated, fixed-schema, decimal-only box arrays. */
 final class RollingStock {
@@ -25,9 +26,24 @@ final class RollingStock {
             double x = x1 - x0, y = y1 - y0, z = z1 - z0;
             return Math.max(x*y, Math.max(y*z, z*x)) >= .15;
         }
+        Part orientSeat(int coach,int direction) {
+            // The group underframe, armrests and aisle grab handles keep
+            // their lateral locations. Fabric panels rotate on each cushion.
+            if(direction>0 || !(Upholstery.fabric(this) || switch(color){
+                case 0x565759,0x686a70,0xa5a6a3,0x494943,0x93918a -> true;
+                default -> false;
+            }))return this;
+            double pivot=Seating.rowPivot(coach,(z0+z1)*.5)+Seating.swivelShift(coach)*.5;
+            return new Part(x0,y0,2*pivot-z1,x1,y1,2*pivot-z0,color);
+        }
     }
 
-    record Mesh(Part[] near, Part[] middle, Part[] far,Upholstery.Seat[] seats) {}
+    record Mesh(Part[] near, Part[] middle, Part[] far,Upholstery.Seat[] seats,
+                Part[] backwardNear,Part[] backwardMiddle,Upholstery.Seat[] backwardSeats) {
+        Part[] near(int direction){return direction>0?near:backwardNear;}
+        Part[] middle(int direction){return direction>0?middle:backwardMiddle;}
+        Upholstery.Seat[] seats(int direction){return direction>0?seats:backwardSeats;}
+    }
     record Variant(Mesh head, Mesh coach, Mesh pantograph) {
         Mesh car(int i) {
             return i == 0 || i == 7 ? head : i == 2 || i == 5 ? pantograph : coach;
@@ -46,7 +62,7 @@ final class RollingStock {
     private void load(String file) {
         read(file,(family,parts)->{
             Map<String,Mesh> cars=new HashMap<>();
-            parts.forEach((name,boxes)->cars.put(name,mesh(boxes)));
+            parts.forEach((name,boxes)->cars.put(name,mesh(boxes,family.equals("kit")?0:name.equals("head")?1:2)));
             if(family.equals("kit")){kit.putAll(cars);return;}
             variants.put(family,new Variant(cars.get("head"),cars.get("coach"),cars.get("pantograph")));
         });
@@ -94,11 +110,17 @@ final class RollingStock {
         return parts;
     }
 
-    private static Mesh mesh(ArrayList<Part> parts) {
-        return new Mesh(parts.stream().filter(p->!Upholstery.fabric(p)).toArray(Part[]::new),
-                parts.stream().filter(p->p.distant()||p.y0()>=2.85||p.x1()-p.x0()>.42
-                    ||p.y1()-p.y0()>.45||Upholstery.fabric(p)).toArray(Part[]::new),
-                parts.stream().filter(Part::distant).toArray(Part[]::new),Upholstery.panels(parts));
+    private static Mesh mesh(ArrayList<Part> parts,int coach) {
+        Part[] near=parts.stream().filter(p->!Upholstery.fabric(p)).toArray(Part[]::new);
+        Part[] middle=parts.stream().filter(p->p.distant()||p.y0()>=2.85||p.x1()-p.x0()>.42
+                    ||p.y1()-p.y0()>.45||Upholstery.fabric(p)).toArray(Part[]::new);
+        var seats=Upholstery.panels(parts);
+        return new Mesh(near,middle,parts.stream().filter(Part::distant).toArray(Part[]::new),seats,
+                coach==0?near:orient(near,coach),coach==0?middle:orient(middle,coach),
+                coach==0?seats:java.util.Arrays.stream(seats).map(s->s.turn(Seating.swivelShift(coach))).toArray(Upholstery.Seat[]::new));
+    }
+    private static Part[] orient(Part[] parts,int coach){
+        return java.util.Arrays.stream(parts).map(p->p.orientSeat(coach,-1)).toArray(Part[]::new);
     }
 
     private static String key(StreamTokenizer s) throws IOException {

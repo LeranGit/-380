@@ -136,7 +136,7 @@ public final class TrainCollision {
                 for(int u=-4;u<=4;u++)if(u+.5>lo && u-.5<hi)mask[lane][u+4]|=bits;
             }
         };
-        var cars=Models.CARS["ABCD".indexOf(line.variant())];
+        var cars=Models.CARS[0]["ABCD".indexOf(line.variant())];
         double[] doors=new double[Gangway.COUNT];
         for(int i=0;i<cars.length;i++){
             var cells=cars[i].cells;
@@ -155,16 +155,16 @@ public final class TrainCollision {
         private Route route;
         private double origin=Double.NaN,opening;
         private int tableCoach,tableStep,tableSeat;
-        private boolean platforms;
+        private boolean platforms,reverse;
         void clear(){route=null;origin=Double.NaN;}
         void update(Route track,String variant,double nose,boolean reverse,double dwell,int table,int step,int seat){
             double start=nose-(reverse?0:Line.LENGTH);
             if(route!=track)platforms=track instanceof Circuit.Path||Stations.valid(track);
             opening=platforms?Stations.opening(dwell):0;
             tableCoach=table;tableStep=step;tableSeat=seat;
-            if(route==track&&start==origin)return;
-            route=track;origin=start;
-            Template[] model=Models.CARS["ABCD".indexOf(variant)];
+            if(route==track&&start==origin&&this.reverse==reverse)return;
+            route=track;origin=start;this.reverse=reverse;
+            Template[] model=Models.CARS[reverse?1:0]["ABCD".indexOf(variant)];
             for(int i=0;i<8;i++){
                 double at=start+(i+.5)*Stations.PITCH;
                 frames[i]=new Frame(track.car(at,17.5),model[i],i);
@@ -181,7 +181,7 @@ public final class TrainCollision {
                 f.model.collect(q);
                 if(f.car>=0){
                     StockGeometry.doors(q,f.car,opening,doors);
-                    StockGeometry.tables(q,f.car,tableSeat,tableCoach==8-f.car?tableStep:0,q.zMin,q.zMax);
+                    StockGeometry.tables(q,f.car,tableSeat,tableCoach==8-f.car?tableStep:0,q.zMin,q.zMax,reverse);
                 }
                 if(result.done)return true;
             }
@@ -190,10 +190,13 @@ public final class TrainCollision {
     }
     private record Part(double x,double y,double z,double X,double Y,double Z){}
     private static final class Models {
-        static final Template[][] CARS=new Template[4][8];
+        static final Template[][][] CARS=new Template[2][4][8];
         static final Template LINK=new Template();
         static {
-            StockGeometry.read((family,i)->CARS["ABCD".indexOf(family)][i]=new Template());
+            for(int direction=0;direction<2;direction++){
+                final int d=direction;
+                StockGeometry.read((family,i)->CARS[d]["ABCD".indexOf(family)][i]=new Template(),d!=0);
+            }
             StockGeometry.gangway(LINK);
         }
     }

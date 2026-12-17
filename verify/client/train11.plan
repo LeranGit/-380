@@ -1,0 +1,323 @@
+/time set day
+/weather clear
+/gamerule doDaylightCycle false
+/gamerule doMobSpawning false
+look 0 0
+wait 15
+/h380 demo a
+/h380 pause
+wait 48
+/gamemode creative
+/h380 goto 12
+wait 100
+/give @s minecraft:emerald 1
+/gamemode survival
+hand 2
+wait 12
+proof publicEntrance
+snap publicEntrance
+look 90 15
+key W
+wait 33
+key
+wait 10
+proof noTicket
+snap noTicket
+walk 12 75.5 0
+walk 12 75.45 2.23
+look 0 5
+key R
+wait 3
+key
+wait 12
+snap purchase
+tap 320 110
+snap select
+tap 275 116
+snap destination
+tap 240 212
+snap train
+tap 225 127
+snap pay
+tap 240 212
+wait 20
+proof issued
+snap issued
+tap 240 212
+wait 5
+walk 12 75.45 0
+walk 12 73.95 0
+look 90 12
+wait 4
+snap enter
+trace on
+key W
+wait 13
+wait 2
+snap open
+wait 21
+key
+trace off
+wait 6
+proof security
+snap secure
+walk 12 64 0
+walk 12 64 .92
+aim 许师傅
+snap awaitingHost
+key R
+wait 3
+key
+wait 7
+proof letter
+snap accepted
+walk 12 64 0
+walk 12 27.3 0
+look 90 16
+wait 4
+snap validate
+trace on
+key W
+wait 14
+wait 1
+snap wings
+wait 19
+key
+trace off
+wait 10
+proof checkin
+snap checkedIn
+walk 12 5.2 0
+walk 12 5.2 5.8
+aim 一站台
+key R
+wait 3
+key
+wait 7
+proof platformStamp
+snap stamp
+walk 12 5.2 1.57
+walk 12 4.1 1.57
+look 90 4
+snap platform
+/gamemode creative
+wait 4
+/h380 go
+wait 4
+/gamemode survival
+wait 8
+when 26135
+wait 10
+proof train
+snap liveDoor
+trace on
+look 90 0
+key W
+wait 17
+key
+wait 7
+snap vestibule
+proof walkAboard
+look -90 0
+key W
+wait 19
+key
+wait 12
+proof walkOff
+wait 15
+proof standingOff
+snap alight
+look 90 0
+key W
+wait 18
+key
+wait 8
+trace off
+proof reboard
+snap inside
+when 26290
+front chest 16
+proof chestAhead
+when 26399
+wait 26
+proof chestHold
+snap chestHold
+front light
+wait 20
+proof emptyShapePass
+snap emptyShapePass
+layout 11
+when 26530
+proof clearedMarker
+look 0 12
+wait 8
+snap lookingIn
+look 90 0
+wait 5
+key W
+wait 4
+key
+wait 7
+proof midDoor
+trace on
+look 0 5
+wait 5
+key W
+wait 23
+key
+wait 8
+proof crossTest
+snap cross
+trace off
+aisle 110.13
+proof row
+seatmap
+snap selectRemote
+tap 352 124
+wait 18
+proof noTeleport
+snap direction
+trace on
+seatlook
+snap aim
+key R
+wait 3
+key
+wait 32
+proof seated
+snap seating
+key R
+wait 3
+key
+wait 15
+proof tray
+snap tray
+key J
+wait 3
+key
+wait 38
+proof stood
+snap stood
+trace off
+seatmap
+snap seatMap
+tap 172 124
+wait 34
+proof secondSeat
+key H
+wait 4
+key
+wait 31
+proof crouchStand
+snap afterShift
+look 180 0
+wait 5
+aisle 103.57
+proof backAtDoor
+snap forward
+look -90 0
+wait 6
+when 27360
+proof fullSpeed
+snap fullSpeed
+when 28540
+proof destReady
+snap destinationDoor
+look -90 0
+wait 4
+trace on
+key W
+wait 19
+key
+wait 15
+trace off
+proof atArrival
+snap station11
+look 90 0
+wait 5
+key W
+wait 18
+key
+wait 12
+proof destReboard
+snap destReEntry
+look -90 0
+wait 4
+key W
+wait 19
+key
+wait 15
+proof destOff
+snap destPlatform
+walk 11 4.5 1.57
+walk 11 4.5 -12.3
+walk 11 11.2 -12.3
+walk 11 19 -12.3
+walk 11 21 -11.1
+nearstaff 11 1
+aim 小桐
+snap archive
+key R
+wait 3
+key
+wait 12
+book
+proof delivery
+snap bound
+sill 11 -3.35
+proof beforeExit
+look -90 19
+wait 6
+snap exitReady
+trace on
+key W
+wait 16
+snap exitOpen
+wait 13
+key
+trace off
+wait 12
+proof redeemed
+snap doneExit
+walk 11 38.52 -11.1
+look 90 13
+wait 25
+proof outside
+snap exitClosed
+trace on
+key W
+wait 5
+snap motion05
+wait 1
+snap motion06
+wait 1
+snap motion07
+wait 1
+snap motion08
+wait 1
+snap motion09
+wait 1
+snap motion10
+wait 1
+snap motion11
+wait 1
+snap motion12
+wait 1
+snap motion13
+wait 1
+snap motion14
+wait 1
+snap motion15
+wait 1
+snap motion16
+key
+wait 10
+trace off
+proof motionCheck
+look -90 0
+walk 11 39.5 -11.1
+wait 12
+book
+proof terminal
+snap publicStreet
+quit

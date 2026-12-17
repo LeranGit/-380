@@ -19,7 +19,7 @@ final class SeatScreen extends class_437 {
         rows=Seating.rows(coach);
         letters=Seating.letters(coach);
         current=f.walk()<0?Seating.code(coach,Seating.label(coach,f.seat())):0;
-        suggested=current!=0?current:Seating.nearest(coach,f.along(),f.side());
+        suggested=current!=0?current:Seating.nearest(coach,f.along(),f.side(),f.reverse());
     }
     @Override public boolean method_25421(){return false;}
     void check(Service.Sample f){
@@ -29,8 +29,7 @@ final class SeatScreen extends class_437 {
     private int seatY(int i){return 62+18*i+(i>=letters.length()-2?(rows==16?12:30):0);}
     private static String number(int n){return n<10?"0"+n:""+n;}
     private void choose(String name){
-        if(!sent&&field_22787.field_1724!=null&&field_22787.field_1724.method_5854()!=null
-                &&field_22787.field_1724.method_5854().method_5628()==mount){
+        if(!sent&&field_22787.field_1724!=null&&Cab.follows(field_22787.field_1724,mount)){
             sent=true;
             field_22787.field_1724.field_3944.method_45730("h380 sit "+name);
         }
@@ -98,6 +97,6 @@ final class SeatScreen extends class_437 {
         String name=Seating.label(coach,suggested);
         fill(d,12,167,W-24,20,ICE);
         center(d,(current!=0?"当前座位  ":"最近座位  ")+name+"   ·   "+position(name),W/2,177,current!=0?GREEN:BLUE);
-        center(d,"点击座位入座    ·    Esc 返回车厢",W/2,201,GRAY);
+        center(d,current!=0?"先按空格或潜行键起身，再到新座位旁选座":mount<0?"近排入座   ·   远排指路   ·   Esc 返回车厢":"点击座位入座    ·    Esc 返回车厢",W/2,201,GRAY);
     }
 }

@@ -35,6 +35,13 @@ final class Upholstery {
     private record V(double x,double y,double z) {}
     record Face(double nx,double ny,double nz,double d,int rgb,float[] v){
         boolean visible(double x,double y,double z){return nx*x+ny*y+nz*z>d;}
+        Face turn(double x,double z){
+            float[] pts=v.clone();
+            for(int i=0;i<pts.length;i+=5){
+                pts[i]=(float)(2*x-pts[i]);pts[i+2]=(float)(2*z-pts[i+2]);
+            }
+            return new Face(-nx,ny,-nz,d-2*(x*nx+z*nz),rgb,pts);
+        }
     }
     /** Each run is ordered lower left to upper left when seen from outside. */
     private static void quad(List<Face> out,V a,V b,V c,V d,UV uv,int light){
@@ -155,6 +162,12 @@ final class Upholstery {
         return out.toArray(Face[]::new);
     }
     record Seat(double x,double z,Face[] far,Face[] near) {
+        Seat turn(double shift){
+            return new Seat(x,z+shift,turned(far,shift),turned(near,shift));
+        }
+        private Face[] turned(Face[] faces,double shift){
+            return Arrays.stream(faces).map(f->f.turn(x,z+shift*.5)).toArray(Face[]::new);
+        }
         Face[] level(double eyeX,double eyeZ){
             double dx=x-eyeX,dz=z-eyeZ;
             return dx*dx+dz*dz<9?near:far;

@@ -215,13 +215,15 @@ public class VoxelWalk {
                     hit(site,44.68,9.2,5.5,true);   // upper landing
                     hit(site,51,-2.6,-23.277,true);  // exit lightbox
                     for(int t:new int[]{19,66,111,0}){
-                        var f=new rail380.app.LiftMotion.Frame(2*station+1,false,t,1,0);
+                        var f=new rail380.app.LiftMotion.Frame(2*station+1,t==19||t==0?1110:t==66?4860:8610, t==19||t==111?12:0, t==19||t==111?2:t==66?4:0,false);
                         if(local)rail380.app.LiftMotion.receive(f.packet());
                         else serverLift(f);
                         hit(site,44.68,2.0,5.5,t!=19);
                         hit(site,44.68,9.2,5.5,t!=111);
                         hit(site,43.5,f.height()+.01,5.5,true);
                         hit(site,44.50,f.height()+1,5.5,t==0||t==66);
+                        hit(site,44.300,f.height()+1,5.5,false);
+                        hit(site,44.59,f.height()-.004,5.5,t!=66);
                     }
                 }
                 // Centre and shoulder of the same sliding leaf at four stages.

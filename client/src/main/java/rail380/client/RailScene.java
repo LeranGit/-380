@@ -4,6 +4,10 @@ import rail380.client.RailRenderer.Frame;
 import rail380.client.Cabin.Side;
 import rail380.geometry.Route;
 import rail380.app.Stations;
+import rail380.app.FareGates;
+import rail380.app.LiftMotion;
+import rail380.app.Passenger;
+import rail380.app.Seating;
 import rail380.app.Circuit;
 import rail380.app.FleetView;
 import rail380.app.LocalStation;
@@ -47,16 +51,19 @@ final class RailScene {
     private Section[] sections;
     private double eyeX, eyeY, eyeZ;
     private Output out;
-    private final Section[] turns=new Section[128];
+    private java.util.Map<Integer,Section> turns=java.util.Map.of();
     private int currentTrain;
     private StationLight station;
+    private TerminalSkin facade;
+    private ViewGlass districtWindows;
+    private final ViewGlass.Drawing paneCut=this::planeRect;
     private final StationLight.Ink paint=this::texturePoint;
 
     void clear() {
         active = null;
-        station=null;
+        station=null;facade=null;districtWindows=null;
         sections = null;
-        java.util.Arrays.fill(turns,null);
+        turns=java.util.Map.of();
     }
 
     void draw(Frame frame, double eyeX, double eyeY, double eyeZ, boolean firstPerson, Output output) {
@@ -119,17 +126,18 @@ final class RailScene {
             boolean inside=first&&(focus.inCab()||focus.rideAlong()>=0);
             platforms=false;
             out.beginTrack();
+            // A fork contains sections 1024 IDs apart. Modulo caches could evict
+            // one half between drawing its deck and its bridge in the same frame.
+            var visible=new java.util.LinkedHashMap<Integer,Section>();
             v.route.nearby(x,z,RANGE,span->{
-                int j=span.index()&(turns.length-1);
-                Section road=turns[j];
-                if(road==null||road.index!=span.index())turns[j]=road=new Section(span.index(),span.a(),span.b(),span.pos());
+                Section road=turns.get(span.index());
+                if(road==null)road=new Section(span.index(),span.a(),span.b(),span.pos());
+                visible.put(span.index(),road);
                 road.surface(inside);
             });
             out.endTrack();
-            v.route.nearby(x,z,RANGE,span->{
-                Section road=turns[span.index()&(turns.length-1)];
-                if(road!=null&&road.index==span.index())road.draw();
-            });
+            turns=visible;
+            for(Section road:visible.values())road.draw();
             platforms=true;
             int st=v.route.nearest(x,z);
             if(!Circuit.main(st)&&distanceSquared(v.route.site(st))<560*560)smallStation(focus,st);
@@ -196,7 +204,10 @@ final class RailScene {
     private void smallStation(Frame focus,int st){
         var v=out.fleet();var c=v.route;var layout=c.layout(st);
         var b=new Basis(c.site(st),false);local(b);
-        if(station==null||station.layout!=layout)station=new StationLight(layout);
+        if(station==null||station.layout!=layout){
+            station=new StationLight(layout);
+            districtWindows=new ViewGlass(layout);
+        }
         station.time(out.daylight());
         // Emit all opaque architecture before glass, in the original winding.
         out.beginStation();
@@ -210,32 +221,15 @@ final class RailScene {
             double r=switch(p.part()){
                 case FURNITURE,LIGHT,MARKING,LANDSCAPE->101;case SCREEN,GLASS,RAILING->167;default->288;
             };
+            if(station.skin.keep(id))r=288;
             if(x*x+y*y+z*z>r*r)continue;
             station.draw(paint,id,p,cameraX,cameraY,cameraZ);
         }
+        // StationLight emits textured vertices. Switch to the position/color
+        // layer before the moving gate geometry, including on approach frames.
         out.endTrack();
-        for(var p:layout.boxes()){
-            if(p.part()==LocalStation.Part.GLASS){
-                double x=cameraX-Math.clamp(cameraX,p.x0(),p.x1());
-                double y=cameraY-Math.clamp(cameraY,p.y0(),p.y1());
-                double z=cameraZ-Math.clamp(cameraZ,p.z0(),p.z1());
-                if(x*x+y*y+z*z>167*167)continue;
-                int color=0x5c000000|(p.rgb()&0xffffff);
-                double dy=p.y1()-p.y0();
-                if(dy<Math.min(p.x1()-p.x0(),p.z1()-p.z0())){
-                    double mid=(p.y0()+p.y1())*.5;
-                    double a=cameraY>mid?p.z1():p.z0(),d=cameraY>mid?p.z0():p.z1();
-                    point(p.x0(),mid,a,color);point(p.x1(),mid,a,color);
-                    point(p.x1(),mid,d,color);point(p.x0(),mid,d,color);
-                }else if(p.x1()-p.x0()<p.z1()-p.z0()){
-                    pane((p.x0()+p.x1())*.5,p.y0(),p.z0(),p.y1(),p.z1(),color);
-                }else{
-                    double mid=(p.z0()+p.z1())*.5;
-                    double a=cameraZ>mid?p.x0():p.x1(),d=cameraZ>mid?p.x1():p.x0();
-                    point(a,p.y0(),mid,color);point(d,p.y0(),mid,color);point(d,p.y1(),mid,color);point(a,p.y1(),mid,color);
-                }
-            }
-        }
+        gateLeaves(st,FareGates.branch(layout));
+        districtWindows.draw(paneCut,cameraX,cameraY,cameraZ);
         paintHall(layout);
         for(var s:layout.signs()){
             var p=s.center();
@@ -425,14 +419,55 @@ final class RailScene {
         };
     }
     private int accent(int c){
-        if(!active.shuttle||currentSite==1)return c;
-        boolean north=currentSite==0;
+        if(!active.shuttle||currentSite<2)return c;
         return switch(c){
-            case 0x884731,0x682f25,0x995034,0x88472f -> north?0x295b57:0x2b537b;
-            case 0xa75c3c,0xa4643b,0xcb8541 -> north?0x427f72:0x517697;
-            case 0x155383,0x103a84 -> north?0x116961:0x304780;
+            case 0x884731,0x682f25,0x995034,0x88472f -> 0x2b537b;
+            case 0xa75c3c,0xa4643b,0xcb8541 -> 0x517697;
+            case 0x155383,0x103a84 -> 0x304780;
             default -> c;
         };
+    }
+    /** Use the same seven physical slide positions as Platform.fareShapes.
+     * The thin illuminated stripe travels with each leaf; the reader sweeps
+     * once as the paired leaves retract. Idle furniture is never a red alarm. */
+    private void gateLeaves(int stationId,java.util.List<FareGates.Lane> readers){
+        var view=FareGates.view();
+        for(int i=0;i<readers.size();i++){
+            var g=readers.get(i);
+            double x=g.x(),y=g.y(),z=g.z(),r=g.radius();
+            if(Math.abs(x-cameraX)>65||Math.abs(z-cameraZ)>64||Math.abs(y-cameraY)>17)continue;
+            boolean active=view.at(stationId,i);
+            int phase=active?view.phase():0;
+            boolean exit=g.kind()==FareGates.Kind.EXIT;
+            double length=g.extension(phase);
+            int lamp=active?(view.status()==Passenger.PASS?0x28edaf:0xff5236):exit?0x43cb89:0x63bddc;
+            for(int sign:new int[]{-1,1}){
+                double edge=z+sign*r,tip=edge-sign*length;
+                if(g.newPosts()){
+                    box(x-.53,y,edge-.10,x+.53,y+1.05,edge+.10,0x54616a);
+                    box(x-.47,y+.07,edge-.11,x+.47,y+.22,edge+.11,0x273844);
+                }
+                double a=edge+sign*.019;
+                box(x-.33,y+1.053,a-.077,x+.33,y+1.100,a+.077,0x17232b);
+                box(x-.29,y+1.101,a-.041,x+.29,y+1.113,a+.041,lamp);
+                if(length>.001){
+                    double l=Math.min(edge,tip),h=Math.max(edge,tip);
+                    double top=y+g.height();
+                    // Raised, framed glass fins: a blocked passenger sees the
+                    // red edge even at eye level, not just a hidden low box.
+                    box(x-.054,y+.19,l,x+.054,y+.962,h,0x315165);
+                    box(x-.069,y+.80,l,x+.069,y+.88,h,lamp);
+                    box(x-.032,y+.963,l,x+.032,top-.081,h,0x91375769);
+                    box(x-.061,top-.080,l,x+.061,top-.023,h,lamp);
+                    box(x-.047,top-.022,l,x+.047,top,h,0xc6d2d8);
+                    box(x-.065,y+.18,tip-.019,x+.065,top+.004,tip+.019,0xbacbd3);
+                }
+            }
+            if(phase>0&&phase<FareGates.TRAVEL){
+                double t=y+.21+1.50*phase/FareGates.TRAVEL;
+                box(x+.084,t,z-r,x+.098,t+.018,z+r,lamp);
+            }
+        }
     }
     private void concourse(Frame f){
         if(terminal==null)return;
@@ -440,22 +475,42 @@ final class RailScene {
         if(cameraX < -275 || cameraX > 435 || Math.abs(cameraZ)>370 || Math.abs(cameraY)>275)return;
         // Range is measured to the box rather than its centre, so a long floor never vanishes underfoot.
         Basis b=terminal;
-        for(var sector:Terminal.EAST.sectors){
+        var skin=facade();
+        skin.clear();
+        for(var sector:skin.terminal.sectors){
             double X=sector.x(),Y=sector.y(),Z=sector.z();
             if(!out.sector(b.x+b.rx*X+b.ux*Y+b.fx*Z,b.y+b.uy*Y+b.fy*Z,
                     b.z+b.rz*X+b.uz*Y+b.fz*Z,sector.radius()))continue;
             for(var p:sector.pieces()){
-                double x=cameraX-Math.clamp(cameraX,p.x(),p.X()),y=cameraY-Math.clamp(cameraY,p.y(),p.Y());
+                double x=cameraX-Math.clamp(cameraX,p.x(),p.X());
+                double y=cameraY-Math.clamp(cameraY,p.y(),p.Y());
                 double z=cameraZ-Math.clamp(cameraZ,p.z(),p.Z());
                 if(x*x+y*y+z*z>p.range()*p.range())continue;
                 if(active.shuttle&&p.x()<0&&p.y()>5.56&&p.y()<5.58&&p.Z()-p.z()>200)continue;
                 if(active.shuttle&&p.x()==-12.65f&&p.y()<0)continue;
                 if(active.shuttle&&p.x()==-15.4f&&p.y()>6)continue;
-                box(p.x(),p.y(),p.z(),p.X(),p.Y(),p.Z(),accent(p.rgb()));
+                skin.accept(p);
             }
         }
-        for(int i=0;i<2;i++)liftFrame(rail380.app.LiftMotion.view(currentSite*2+i));
-        for(var p:Terminal.EAST.signs){
+        for(int j=0;j<skin.count;j++){
+            int i=skin.visible[j];
+            var p=skin.solids[i];
+            int rgb=accent(p.rgb());
+            if(cameraX<p.x())facadeFace(skin,i,0,p.x(),shade(rgb,.81));
+            else if(cameraX>p.X())facadeFace(skin,i,1,p.X(),shade(rgb,.89));
+            if(cameraY<p.y())facadeFace(skin,i,2,p.y(),shade(rgb,.55));
+            else if(cameraY>p.Y())facadeFace(skin,i,3,p.Y(),0xff000000|rgb);
+            if(cameraZ<p.z())facadeFace(skin,i,4,p.z(),shade(rgb,.71));
+            else if(cameraZ>p.Z())facadeFace(skin,i,5,p.Z(),shade(rgb,.91));
+        }
+        if(active.shuttle)gateLeaves(currentSite*Circuit.MID,FareGates.main(currentSite));
+        for(int bay=0;bay<4;bay++){
+            int car=LiftMotion.car(currentSite,bay);
+            local(bay<2?terminal:new Basis(LiftMotion.room(Stations.site(active,currentSite),car),false,true));
+            liftFrame(LiftMotion.view(car));
+        }
+        local(terminal);
+        for(var p:Terminal.at(currentSite,active.shuttle).signs){
             double x=cameraX-p.x(),y=cameraY-p.y(),z=cameraZ-p.z();
             if(x*x+y*y+z*z>p.range()*p.range())continue;
             if(Math.abs(p.side())==2){
@@ -466,6 +521,10 @@ final class RailScene {
             if(out.fleet()!=null&&(p.key().equals("tcTrial")||p.key().equals("tcPhoto"))){
                 int i=out.fleet().next(currentSite*Circuit.MID,p.key().equals("tcTrial")?0:1);
                 inline(Circuit.number(i),p.side()!=0,p.x(),p.y(),p.z(),p.side()==0?.124:0,p.w(),p.h(),p.rgb());
+                continue;
+            }
+            if(p.key().startsWith("@")){
+                inline(p.key().substring(1),p.side()!=0,p.x(),p.y(),p.z(),0,p.w(),p.h(),p.rgb());
                 continue;
             }
             String key=label(f,p);
@@ -525,18 +584,31 @@ final class RailScene {
         liftDoors(44.475,y,z,f.door(false)+f.door(true),true);
         // The landing doors stay closed at the other floor.
         for(int floor=0;floor<2;floor++){
-            double landing=floor==0?1.11:8.61;
+            double landing=LiftMotion.storey(f.car(),floor);
             double slide=f.door(floor==1);
             liftDoors(44.67,landing,z,slide,false);
-            int led=slide>.99?0x44ff97:f.mount()>0?0xffc144:0x7dbddd;
+            int led=slide>.99?0x44ff97:f.blocked()?0xf67853:f.busy()?0xffc144:0x7dbddd;
             box(44.865,landing+1.285,z-1.37,44.884,landing+1.35,z-1.24,led);
             box(44.802,landing+1.218,z+1.10,44.864,landing+1.864,z+1.58,ink);
-            if(cameraX>44.87)sign(floor==0?"n2":"n3",true,44.876,landing+1.54,z+1.34,0,.31,.47,light);
+            if(cameraX>44.87)sign("n"+LiftMotion.levelNumber(f.car(),floor),true,44.876,landing+1.54,z+1.34,0,.31,.47,light);
+        }
+        if(f.landing()>=0)box(44.445,y-.032,z-.942,44.721,y+.009,z+.942,0x929d9d);
+        // Raised panel, two independently selectable floor keys and the
+        // matching labels. The ray hit uses these same local centres.
+        double bz=z+LiftMotion.CABIN_BUTTON_Z;
+        box(41.582,y+.99,bz-.234,41.683,y+1.81,bz+.234,ink);
+        for(int k=0;k<2;k++){
+            double by=y+(k==0?LiftMotion.BUTTON_2_Y:LiftMotion.BUTTON_3_Y);
+            boolean here=f.landing()==k&&!f.moving();
+            int tone=here?0x75dbb2:f.moving()&&(f.ascending()==(k==1))?0xffc774:0xdfe7df;
+            box(41.683,by-.131,bz-.133,LiftMotion.CABIN_BUTTON_X,by+.131,bz+.133,tone);
+            if(cameraX>LiftMotion.CABIN_BUTTON_X)sign("n"+LiftMotion.levelNumber(f.car(),k),true,
+                    LiftMotion.CABIN_BUTTON_X+.003,by,bz,0,.153,.185,ink);
         }
         // Display on the rear wall, facing the boarding passenger.
         box(41.583,y+2.16,z-.62,41.65,y+2.64,z+.62,ink);
         if(cameraX>41.66){
-            sign(y<4.86?"n2":"n3",true,41.662,y+2.40,z+.21,0,.243,.35,0x7ef4dc);
+            sign("n"+LiftMotion.levelNumber(f.car(),y<.5*(LiftMotion.storey(f.car(),0)+LiftMotion.storey(f.car(),1))?0:1),true,41.662,y+2.40,z+.21,0,.243,.35,0x7ef4dc);
             if(f.moving())for(int j=0;j<5;j++){
                 double a=y+2.4+(j-2)*(f.ascending()?.044:-.044),w=.155-.031*j;
                 box(41.65,a,z-.20-w,41.67,a+.044,z-.20+w,0x6ff4ba);
@@ -708,21 +780,23 @@ final class RailScene {
             if(d2<115*115)windowCars[i]=p;
             boolean head=i==0||i==7;
             local(new Basis(p,i<4));
+            int seatDirection=Seating.facing(8-i,frame.reverse());
             if(head)shell(frame,d2,i==(frame.reverse()?7:0));
             var mesh=train.car(i);
             if(d2<24*24){
                 out.beginSeats();
-                for(var chair:mesh.seats())for(var seat:chair.level(cameraX,cameraZ)){
+                for(var chair:mesh.seats(seatDirection))for(var seat:chair.level(cameraX,cameraZ)){
                     if(!seat.visible(cameraX,cameraY,cameraZ))continue;
                     float[] v=seat.v();
                     for(int j=0;j<20;j+=5)texturePoint(v[j],v[j+1],v[j+2],seat.rgb(),v[j+3],v[j+4]);
                 }
                 out.endTrack();
                 int table=frame.table(lane,8-i);
-                Tray.draw(tableVertices,mesh.seats(),head,table,frame.tableSeat(lane,8-i),cameraX,cameraY,cameraZ);
+                Tray.draw(tableVertices,mesh.seats(seatDirection),head,table,frame.tableSeat(lane,8-i),
+                        seatDirection,cameraX,cameraY,cameraZ);
                 fittings(head?Cabin.HEAD:Cabin.COACH,11);
             }
-            for(var part:d2<24*24?mesh.near():d2<76*76?mesh.middle():mesh.far()){
+            for(var part:d2<24*24?mesh.near(seatDirection):d2<76*76?mesh.middle(seatDirection):mesh.far()){
                 int color=part.color();
                 if(i==(frame.reverse()?7:0) && (color==0xfff6b8||color==0xfffadc))
                     color=part.y0()>2.5?0x93aabb:part.z0()>8.4?0xce463c:0x829bac;
@@ -900,23 +974,33 @@ final class RailScene {
         double x=eyeX-terminal.x,z=eyeZ-terminal.z;
         return x*x+z*z;
     }
+    private TerminalSkin facade(){
+        Terminal current=Terminal.at(currentSite,active.shuttle);
+        if(facade==null||facade.terminal!=current)facade=new TerminalSkin(current);
+        return facade;
+    }
+    private void facadeFace(TerminalSkin skin,int id,int side,double depth,int color){
+        var face=skin.rect(id,side);
+        var slices=skin.fragments(id,side,face);
+        if(slices==null)planeRect(side,depth,face,color);
+        else for(var r:slices)planeRect(side,depth,r,color);
+    }
+    private void planeRect(int side,double p,SurfaceUnion.Rect q,int c){
+        double u=q.l(),v=q.b(),U=q.r(),V=q.t();
+        switch(side){
+            case 0 -> {point(p,v,u,c);point(p,v,U,c);point(p,V,U,c);point(p,V,u,c);}
+            case 1 -> {point(p,v,U,c);point(p,v,u,c);point(p,V,u,c);point(p,V,U,c);}
+            case 2 -> {point(u,p,v,c);point(U,p,v,c);point(U,p,V,c);point(u,p,V,c);}
+            case 3 -> {point(u,p,V,c);point(U,p,V,c);point(U,p,v,c);point(u,p,v,c);}
+            case 4 -> {point(U,v,p,c);point(u,v,p,c);point(u,V,p,c);point(U,V,p,c);}
+            case 5 -> {point(u,v,p,c);point(U,v,p,c);point(U,V,p,c);point(u,V,p,c);}
+            default -> throw new IllegalArgumentException("face direction");
+        }
+    }
     private void glazing(Frame frame){
-        if(terminal!=null && distanceToTerminal()<330*330){
+        if(terminal!=null&&distanceToTerminal()<330*330){
             local(terminal);
-            for(var p:Terminal.EAST.glazing){
-                double x=cameraX-Math.clamp(cameraX,p.x(),p.X()),y=cameraY-Math.clamp(cameraY,p.y(),p.Y());
-                double z=cameraZ-Math.clamp(cameraZ,p.z(),p.Z());
-                if(x*x+y*y+z*z>p.range()*p.range())continue;
-                int color=0x66000000 | (p.rgb()&0xffffff);
-                if(p.X()-p.x()<p.Z()-p.z()){
-                    pane((p.x()+p.X())*.5,p.y(),p.z(),p.Y(),p.Z(),color);
-                }else{
-                    double mid=(p.z()+p.Z())*.5;
-                    double a=cameraZ>mid?p.x():p.X(),b=cameraZ>mid?p.X():p.x();
-                    point(a,p.y(),mid,color);point(b,p.y(),mid,color);
-                    point(b,p.Y(),mid,color);point(a,p.Y(),mid,color);
-                }
-            }
+            facade().glass.draw(paneCut,cameraX,cameraY,cameraZ);
         }
         if(platforms&&!(active instanceof Circuit.Path))for(int e=0;e<(active.shuttle?3:2);e++)for(int i=0;i<8;i++){
             var b=bays[e][i];

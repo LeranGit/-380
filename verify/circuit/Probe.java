@@ -184,6 +184,32 @@ public final class Probe implements FabricGameTest,class_2165 {
         prepare();
         ctx.method_36003(1,this::step);
     }
+    // Register a real, rotated Mojang house piece in this throwaway flat world.
+    // Its one wall block is placed on the sweep; the neighbouring cells remain
+    // air so that the hold reason, restore and allowed edit are unambiguous.
+    class_2338 house;
+    void registerHouse(class_2338 cell){
+        String id="village/plains/houses/plains_small_house_1";
+        var manager=world.method_14183();
+        var template=manager.method_15094(class_2960.method_60655("minecraft",id)).orElseThrow();
+        var material=class_7923.field_41175.method_10223(class_2960.method_60655("minecraft","oak_planks"));
+        var rotation=class_2470.field_11463;
+        var o=new class_2338(0,0,0);
+        var info=template.method_16445(o,new class_3492().method_15123(rotation),material).getFirst();
+        var origin=cell.method_10059(info.comp_1341());
+        var element=class_3784.method_30425("minecraft:"+id).apply(class_3785.class_3786.field_16687);
+        var piece=new class_3790(manager,element,origin,1,rotation,element.method_16628(manager,origin,rotation),class_9822.field_52237);
+        var village=world.method_30349().method_30530(class_7924.field_41246).method_31140(class_7058.field_37187);
+        var pos=new class_1923(cell);
+        var section=class_4076.method_18682(cell);
+        var chunk=world.method_8497(cell.method_10263()>>4,cell.method_10260()>>4);
+        var start=new class_3449(village,pos,0,new class_6624(List.of(piece)));
+        var access=world.method_27056();
+        access.method_26976(section,village,start,chunk);
+        access.method_26973(section,village,pos.method_8324(),chunk);
+        require(access.method_57560(cell,class_7045.field_37045)==start,"fixture not registered");
+        log("REGISTER real rotated template "+id+" wall "+cell);
+    }
     private void step(){
         switch(stage){
             case 0 -> {
@@ -204,12 +230,27 @@ public final class Probe implements FabricGameTest,class_2165 {
                 if(!hold(body,"body"))break;
                 require(read(rock).equals("minecraft:air")&&read(tree).equals("minecraft:air"),"did not remove natural rock/log in moving path");
                 require(read(side).equals("minecraft:chest"),"off-path chest removed");
-                set(body,"air");
+                house=body;
+                set(house,"oak_planks");
+                registerHouse(house);
+                waitStage(21);
+            }
+            case 21 -> {
+                require(!running()&&advanced()==0&&why().contains("oak_planks")&&read(house).equals("minecraft:oak_planks"),"default house protection: "+why());
+                set(house,"spruce_planks");
+                command("h380 terrain village");waitStage(22);
+            }
+            case 22 -> {
+                require(!running()&&advanced()==0&&why().contains("spruce_planks")&&read(house).equals("minecraft:spruce_planks"),"substituted house block: "+why());
+                set(house,"oak_planks");
                 waitStage(3);
             }
             case 3 -> {
                 if(!running()||advanced()<=0){waitOrFail(6,"cleared body chest did not resume");break;}
                 still=train.nose();
+                require(read(house).equals("minecraft:air"),"matching wall unchanged");
+                log("VILLAGE RING PASS "+scenarioNames[scenario]+" "+coord(house));
+                command("h380 terrain protect");
                 if(scenario<=1){
                     pan=block(pose(11),0,5);set(pan,"chest");waitStage(4);
                 } else {

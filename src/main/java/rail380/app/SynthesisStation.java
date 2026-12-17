@@ -148,8 +148,7 @@ final class SynthesisStation {
             put(f-6.89,2.25,q-.17,f-6.61,3.91,q+.17,0x234F56,Part.CHECKPOINT);
         }
         for(double q:new double[]{11.1,13.7})put(10.5,G,q-.13,11.54,2.18,q+.13,d.timber,Part.CHECKPOINT);
-        for(double q:new double[]{16.1,19.4}){b.bench(25.5,q,1);b.bench(28.5,q,-1);}
-        b.bench(26,-16.2,1);
+        // Walk-in rooms replace the identical rows of benches.
         wall(16.65,w-6,16.88,w,G,4.18,d.masonry);
         wall(23.65,w-6,23.88,w,G,4.18,d.masonry);
         wall(16.65,w-6,18.76,w-5.8,G,4.18,d.masonry);

@@ -252,6 +252,7 @@ final class AtelierStation {
         b.clear(x-.76,z-.72,X+.77,Z+.74,.75,e+r+2.85);
     }
     private void bench(double x,double z,boolean reflected){
+        if(b.spatial&&x>23&&x<32&&z>13.7&&z<20.2)return;
         b.bench(x,z,reflected?-1:1);
         box(x-.64,1.11,z-1.09,x-.40,1.28,z+1.09,p.stone,Part.FURNITURE);
     }
@@ -398,8 +399,8 @@ final class AtelierStation {
                 glow(sx,20.43,5.86+f.light(),.50);
             }
             case 1 -> {
-                box(29.04,1.11,q-1.16,32.1,1.53,q+1.47,p.stone,Part.FURNITURE);
-                box(29.14,1.53,q-1.08,32.0,1.69,q+1.37,p.timber,Part.FURNITURE);
+                if(!b.spatial)box(29.04,1.11,q-1.16,32.1,1.53,q+1.47,p.stone,Part.FURNITURE);
+                if(!b.spatial)box(29.14,1.53,q-1.08,32.0,1.69,q+1.37,p.timber,Part.FURNITURE);
                 glow(sx+3.1,19.5,6.2+f.light(),.43);
             }
             case 2 -> {

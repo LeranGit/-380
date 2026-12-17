@@ -28,7 +28,7 @@ public final class LocalStation {
         SCREEN, RAILING, MARKING, LIGHT, FURNITURE, LANDSCAPE, SIGN, CHECKPOINT }
     public enum Spot { FORECOURT, ENTRY, SECURITY, TICKET, WAITING, VALIDATE, EXIT, NETWORK_MAP,
         NAME_SIGN, DEPARTURES, SERVICE_DESK, TOILET, PLATFORM_0, PLATFORM_1, GALLERY }
-    public enum Walk { ACCESS, ENTRY_TO_HALL, HALL_TO_EAST, EAST_TO_WEST, WEST_TO_EXIT, PUBLIC_GALLERY, STREET_TERRACE }
+    public enum Walk { ACCESS, ENTRY_TO_HALL, HALL_TO_EAST, EAST_TO_WEST, WEST_TO_EXIT, EAST_TO_EXIT, PUBLIC_GALLERY, STREET_TERRACE }
     public record Point(double x,double y,double z) {}
     /** Exact union of static station boxes, including piles, in local track coordinates. */
     public record Bounds(double x0,double y0,double z0,double x1,double y1,double z1) {}
@@ -149,12 +149,17 @@ public final class LocalStation {
             exit.add(ground(WEST_STAIR,-21.15)); addAscent(exit,WEST_STAIR);
             exit.add(new Point(WEST_STAIR,BRIDGE_Y,0)); exit.add(new Point(EAST_STAIR,BRIDGE_Y,0));
             addDescent(exit,EAST_STAIR); exit.add(ground(EAST_STAIR,-21.15)); exit.add(ground(19,-21.15));
-            exit.add(ground(19,-12.3)); exit.add(anchor(Spot.EXIT));
+            // The east track's transfer junction is not an exit reader.
+            // Do not walk west to it and return along the same floor strip.
             exit.add(ground(19,-12.3)); exit.add(ground(21,-11.1)); exit.add(ground(f-1,-11.1));
             exit.add(ground(f+1,-11.1));
             if(synthesis){
                 exit.add(ground(f+1,0));
-                exit.addAll(SynthesisStation.approach(this).reversed());
+                var street=SynthesisStation.approach(this);
+                // The last entry waypoint is on the indoor side. Keep
+                // the continuous street route without sending arrivals
+                // back across the front of the station building.
+                exit.addAll(street.subList(0,street.size()-1).reversed());
             }else{
                 exit.add(ground(53,-11.1));exit.add(ground(53,0));
                 if(south){var path=SouthStation.approach(this);exit.addAll(path.subList(0,path.size()-1).reversed());}
@@ -168,6 +173,9 @@ public final class LocalStation {
             NorthConnections.finish(this);
             NorthScenes.finish(this);
             EasternHouses.finish(this);
+            StationEgress.attach(this);
+            Lounges.fit(this);
+            Washrooms.fit(this);
             // Late-built roofwork is part of the allocated envelope. Trim
             // only occupied cells, never excavate a district-sized cube.
             // Below-grade passages are cleared explicitly by their makers.
@@ -387,8 +395,10 @@ public final class LocalStation {
                 box(10.5,PLATFORM_Y,z-.13,11.5,2.12,z+.13,BOARD,true,Part.CHECKPOINT);
                 box(11.03,2.12,z-.13,11.42,2.22,z+.13,BRONZE,false,Part.LIGHT);
             }
-            for(double z:new double[]{6,16.1,19.4}) { bench(24,z,1); bench(28.5,z,-1); }
-            for(double z:new double[]{-8.2,-5.2})bench(24,z,1);
+            if(!spatial&&Circuit.main(index)){
+                for(double z:new double[]{6,16.1,19.4}) { bench(24,z,1); bench(28.5,z,-1); }
+                for(double z:new double[]{-8.2,-5.2})bench(24,z,1);
+            }
             // Small two-room public facility. Two staggered returns block direct views from the hall.
             double t=half;
             box(16.65,PLATFORM_Y,t-6,16.88,4.18,t,PANEL,true,Part.WALL);
@@ -564,7 +574,7 @@ public final class LocalStation {
             sign(Spot.SECURITY,front-6.51,3.64,0,1,0,4.64,.49,"安全检查");
             sign(Spot.WAITING,25,4.05,10.8,1,0,3.0,.71,"候车区");
             sign(Spot.VALIDATE,11.2,3.43,12.3,1,0,2.75,.64,"检票口");
-            sign(Spot.EXIT,10.14,3.53,-12.3,-1,0,2.75,.64,"出站");
+            sign(Spot.EXIT,10.14,3.53,-12.3,-1,0,2.75,.64,"出站方向");
             sign(Spot.TOILET,20,3.79,half-6.08,0,-1,2.4,.65,"卫生间");
             sign(Spot.PLATFORM_0,6.9,4.99,50,0,1,2.0,.74,"1站台");
             sign(Spot.PLATFORM_1,-21,4.99,50,0,1,2.0,.74,"2站台");

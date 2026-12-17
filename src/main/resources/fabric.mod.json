@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "harmony380",
-  "version": "0.9.2-alpha.21",
+  "version": "0.9.17-alpha.36",
   "name": "Harmony 380 · 和谐号",
   "description": "A 23-station anticlockwise CRH380 loop with two broad return curves, 27 alternating trains, 20 new station districts, bilingual announcements, walkable interiors, live tickets and safeguarded forward excavation. Includes the legacy three-station shuttle.",
   "environment": "*",

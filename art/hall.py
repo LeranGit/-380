@@ -345,7 +345,7 @@ def seating(t):
     for f in (F,U):
         for s in (-1,1):
             for x in (28.25,31.24,34.23,37.22,40.21,43.2):
-                for h in (10.9,19.1,28.7,37.1):
+                for h in (10.9,19.1,28.7):
                     z=h*s
                     # Warm-backed seats recorded during the October 2023 visit.
                     b(x-.38,f+.37,z-3.04,x+.371,f+.492,z+3.04,'ae7757',True,107)
@@ -469,5 +469,7 @@ def interior(t):
     gallery(t)
     gates(t)
     seating(t)
+    from shucheng import furnish_hubs
+    furnish_hubs(t)
     ceiling(t)
     amenities(t)

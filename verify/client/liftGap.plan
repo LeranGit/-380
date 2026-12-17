@@ -1,0 +1,28 @@
+wait 120
+hand 2
+walk 12 46.5 -5.5
+liftlook 2 hall2
+key R
+wait 3
+key
+liftwait 2 2 1110
+walk 12 43.12 -5.5
+liftproof gapBoarded 2
+liftlook 2 cabin3
+key R
+wait 3
+key
+liftwait 2 4 -1
+wait 20
+liftproof gapMoving 2
+liftwait 2 2 8610
+liftproof gapAperture 2
+wait 24
+liftproof gapSettled 2
+look -90 0
+snap gapLanding
+walk 12 46.55 -5.5
+liftproof gapWalked 2
+snap gapWalked
+quit
+

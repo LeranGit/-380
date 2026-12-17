@@ -1,0 +1,149 @@
+/time set day
+/weather clear
+/gamerule doDaylightCycle false
+/gamerule doMobSpawning false
+look 0 0
+wait 15
+/h380 demo a
+/h380 pause
+wait 45
+/gamemode creative
+/h380 goto 12
+wait 103
+/give @s minecraft:emerald 1
+/gamemode survival
+hand 2
+wait 10
+walk 12 75.5 0
+walk 12 75.45 2.23
+look 0 5
+key R
+wait 3
+key
+wait 12
+tap 320 110
+tap 275 116
+tap 240 212
+tap 225 127
+tap 240 212
+wait 15
+tap 240 212
+wait 6
+walk 12 75.45 0
+walk 12 66 0
+proof paidAfterSecurity
+walk 12 47 0
+walk 12 46.55 -5.5
+look 90 0
+key W
+wait 16
+key
+wait 10
+liftproof closedApproach 2
+snap liftClosed
+look -90 0
+key R
+wait 3
+key
+wait 14
+liftproof wrongAimClosed 2
+walk 12 46.45 -5.5
+liftlook 2 hall2
+snap callButton
+key R
+wait 3
+key
+liftwait 2 2 1110
+snap firstOpen
+liftproof summoned 2
+wait 8
+liftproof stoodOutside 2
+snap fromLobby
+walk 12 43.12 -5.5
+liftproof walkedAboard 2
+snap insideCab
+wait 58
+liftproof noMovement 2
+key J
+wait 3
+liftproof jumpedInside 2
+key
+wait 22
+liftproof landedInside 2
+liftlook 2 cabin3
+snap floorPanel
+key R
+wait 2
+key
+walk 12 44.09 -5.5
+look -90 7
+wait 42
+liftproof heldDoor 2
+snap safetyEdge
+liftfixture 2 6.8 barrier
+walk 12 43.01 -5.5
+liftwait 2 3 1110
+look -90 7
+wait 3
+snap closing
+liftwait 2 6 -1
+liftproof genuineStop 2
+snap obstructed
+wait 27
+liftproof genuineStill 2
+liftfixture 2 6.8 light
+liftwait 2 4 -1
+wait 3
+liftproof rising 2
+snap upInFlight
+look 0 1
+key W
+wait 3
+key
+wait 4
+liftproof movedInCab 2
+snap motionCab
+liftwait 2 2 8610
+liftproof upperOpened 2
+look -90 0
+snap viewFromAbove
+walk 12 46.65 -5.05
+liftproof walkedUpper 2
+snap upperLobby
+walk 12 45.1 5.5
+look 90 0
+key W
+wait 7
+key
+wait 13
+liftproof atClosedUpper 3
+liftlook 3 hall3
+key R
+wait 3
+key
+liftproof otherCalled 3
+snap otherCall
+liftwait 3 4 -1
+wait 20
+liftproof otherEmpty 3
+snap emptyApproach
+liftwait 3 2 8610
+liftproof otherAtUpper 3
+walk 12 43.12 5.5
+liftlook 3 cabin2
+key R
+wait 3
+key
+liftwait 3 5 -1
+wait 20
+liftproof descending 3
+snap downInFlight
+liftwait 3 2 1110
+liftproof lowerOpened 3
+walk 12 46.65 5.5
+liftproof walkedLower 3
+snap lowerAgain
+walk 12 47 0
+proof afterLifts
+quit
+

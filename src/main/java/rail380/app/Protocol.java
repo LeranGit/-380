@@ -77,7 +77,8 @@ public final class Protocol {
         if(packet.length==POSITION){
             seat=Byte.toUnsignedInt(b.get(TABLES));
             side=b.getDouble(TABLES+1);
-            if(!Double.isFinite(side)||Math.abs(side)>1.50||!Seating.valid(coach,seat)
+            if(!Double.isFinite(side)||side< -1.50||side>Service.SILL||
+                    (side>1.50&&(walk<0||!Service.atPortal(coach,walk)))||!Seating.valid(coach,seat)
                     || (walk>=0 && seat!=0) || (mount==0 && (seat!=0||side!=0))
                     || (walk<0 && Math.abs(side-(coach==0?0:Seating.side(coach,seat)))>1e-6))
                 throw new IllegalArgumentException("Invalid transverse position or seat");

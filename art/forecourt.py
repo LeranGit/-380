@@ -123,10 +123,11 @@ def arcade(t):
             b(106.28,L,s*(k-.12),106.72,.33,s*(k+.12),WHITE,True,196)
         sheltered_flight(t,s)
 
-def plaza(self):
+def plaza(self, site="tongcheng"):
     b=self.b
     # From the arcade to the plaza there is no intermediate stair or kerb.
-    b(107,L-.69,-112,177,L,112,'cdd4d3',True,255)
+    if site=="tongcheng":
+        b(107,L-.69,-112,177,L,112,'cdd4d3',True,255)
     b(83.7,L-.69,-112,107,L,112,'b5c6ce',True,255)
     upper_apron(self)
     arcade(self)
@@ -175,6 +176,10 @@ def plaza(self):
         b(106.46,-.58,a,106.98,.36,c,'687b88',False,214)
         for j in range(4):
             b(106.98,-.48+.218*j,a,107.07,-.389+.218*j,c,'e3e9eb',False,188)
+    if site!="tongcheng":
+        from squares import build
+        build(self,site)
+        return
     # Stone inscription and rounded planting plinth. The viewer sees the
     # four characters from +X, reading right to left. Keep z=6 passable.
     for k,(half,width,color) in enumerate([(4.99,1.91,'788f99'),(4.58,2.39,'798487'),(3.74,2.78,'888e89')]):

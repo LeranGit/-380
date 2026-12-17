@@ -33,7 +33,7 @@ def linear(c):
         return a/12.92 if a<.04045 else ((a+.055)/1.055)**2.4
     return tuple(f(c>>i&255) for i in (16,8,0))
 glyphs={}
-for line in (ASSETS/'letters.txt').read_text().splitlines():
+for line in ((ASSETS/'letters.txt').read_text()+(ASSETS/'loop_letters.txt').read_text()).splitlines():
     key,*data=line.split()
     glyphs[key]=list(map(int,data))
 class Model:
@@ -50,6 +50,12 @@ class Model:
         for a,l in [((0,4,7,3),.81),((1,2,6,5),.89),((0,1,5,4),.65),((3,7,6,2),1),((1,0,3,2),.78),((4,5,6,7),.91)]:
             self.face([v[i] for i in a],shade(c,l))
     def text(self,key,x,y,z,w,h,c,side):
+        if key.startswith('@'):
+            chars=key[1:];pitch=min(w/len(chars),h*1.12)
+            for i,ch in enumerate(chars):
+                u=pitch*(i-(len(chars)-1)*.5)
+                self.text('glyph'+ch,x if side else x+u,y,z-u*side if side else z,pitch,h,c,side)
+            return
         W,H,*runs=glyphs[key]
         for a,b,d in zip(*[iter(runs)]*3):
             low=y+h*(.5-(b+1)/H);high=low+h/H
@@ -102,11 +108,14 @@ def tracks():
         pbrMetallicRoughness={'baseColorTexture':{'index':0},'metallicFactor':0,'roughnessFactor':.8}))
 
 
-def main(path):
-    term=Terminal();groups=[Model() for _ in range(5)];glass=Model()
+def main(path,shucheng=False):
+    term=Terminal(shucheng);groups=[Model() for _ in range(5)];glass=Model()
     for x,y,z,X,Y,Z,c,*_ in term.boxes:
         if c in GLAZING:
-            if X-x<Z-z:
+            if Y-y<min(X-x,Z-z):
+                u=(y+Y)*.5
+                points=[(x,u,z),(X,u,z),(X,u,Z),(x,u,Z)]
+            elif X-x<Z-z:
                 u=(x+X)*.5
                 points=[(u,y,z),(u,y,Z),(u,Y,Z),(u,Y,z)]
             else:
@@ -119,6 +128,7 @@ def main(path):
         if y>=14.6 and 13<=(x+X)*.5<=91:i=4
         groups[i].box(x,y,z,X,Y,Z,c)
     for key,x,y,z,w,h,c,side,r in term.signs:
+        if shucheng and 'line0'+key in glyphs:key='line0'+key
         groups[4 if y>20 else 0 if x<18 else 1 if x<89 else 2].text(key,x,y,z,w,h,c,side)
     for group,name in zip(groups,['站场与天桥','站房及室内','站前广场','一层出站与下部结构','屋顶与天花']):group.finish(name)
     kit=json.loads((ASSETS/'fittings.json').read_bytes())['kit']
@@ -140,7 +150,7 @@ def main(path):
             m.text('car'+str(8-j),2.081,3.538,t,.892,.215,'ffffff',1)
         m.text('exit',4.28,3.838,s+8.62,2.514,.431,'ffffff',0)
         for side in (-1,1):
-            m.text('A',7.573+side*.094,2.865,s,3.216,.785,'ffffff',side)
+            m.text('station0' if shucheng else 'A',7.573+side*.094,2.865,s,3.216,.785,'ffffff',side)
         glass.face([(1.932,1.61,s-12.75),(1.932,1.61,s+12.75),(1.932,3.12,s+12.75),(1.932,3.12,s-12.75)],0x82bdc6)
     m.box(-.036,5.582,-102,.036,5.645,102,'364552')
     m.finish('一站台及屏蔽门')
@@ -169,4 +179,4 @@ def main(path):
     data=pad(json.dumps(doc,separators=(',',':')).encode(),b' ')
     path.write_bytes(struct.pack('<4s4I',b'glTF',2,28+len(data)+len(blob),len(data),0x4E4F534A)+data+struct.pack('<II',len(blob),0x004E4942)+blob)
     print(path,len(blob),'bytes',len(doc['nodes']),'nodes')
-if __name__=='__main__':main(Path(sys.argv[1]))
+if __name__=='__main__':main(Path(sys.argv[1]),'--shucheng' in sys.argv[2:])

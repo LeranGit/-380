@@ -1,13 +1,24 @@
 package rail380.app;
 import java.util.Objects;
+import java.util.ArrayList;
+import java.util.BitSet;
+import java.security.MessageDigest;
 import java.io.*;
 import java.util.zip.InflaterInputStream;
 
 /** Shared station geometry. Never sampled from blocks, identical client and server dimensions. */
 public final class Terminal {
+    public static final int GLASS=0x1000000, VIEW=0x2000000;
     public record Part(float x,float y,float z,float X,float Y,float Z,int rgb,boolean solid,int range){}
     public record Sign(String key,float x,float y,float z,float w,float h,int rgb,int side,int range){}
-    public static final Terminal EAST=new Terminal();
+    public static final Terminal EAST=new Terminal("terminal");
+    private static final class North { static final Terminal STATION=new Terminal("shucheng"); }
+    private static final class South { static final Terminal STATION=new Terminal("anqing"); }
+    /** The branch index is the ordinal of a main station, not a Circuit stop. */
+    public static Terminal at(int index,boolean shuttle){
+        if(!shuttle)return EAST;
+        return switch(index){case 0 -> North.STATION;case 2 -> South.STATION;default -> EAST;};
+    }
     public final Part[] pieces;
     // Bit 24 selects the transparent railing/bridge layer. Keep collision geometry intact.
     public final Part[] glazing;
@@ -32,16 +43,49 @@ public final class Terminal {
         return data.toArray(Sector[]::new);
     }
     public final Sign[] signs;
-    private Terminal(){
-        try(var in=new DataInputStream(new BufferedInputStream(new InflaterInputStream(
-                Objects.requireNonNull(getClass().getResourceAsStream("/assets/harmony380/terminal.bin")))))){
+    private Part[] render(String name,byte[] digest)throws IOException{
+        var resource=getClass().getResourceAsStream("/assets/harmony380/"+name+"-railview.bin");
+        if(resource==null)return pieces;
+        try(var in=new DataInputStream(new BufferedInputStream(new InflaterInputStream(resource)))){
+            if(in.readInt()!=0x48335631||!MessageDigest.isEqual(in.readNBytes(32),digest))
+                throw new IOException("Rail-view patch does not match the authored terminal");
+            int remove=in.readInt(),add=in.readInt();
+            if(remove<1||remove>pieces.length||add<1||add>2000)throw new IOException("Rail-view limits");
+            var excluded=new BitSet(pieces.length);
+            for(int i=0;i<remove;i++){
+                int index=in.readInt();
+                if(index<0||index>=pieces.length||excluded.get(index))throw new IOException("Rail-view index");
+                excluded.set(index);
+            }
+            var visual=new ArrayList<Part>(pieces.length-remove+add);
+            for(int i=0;i<pieces.length;i++)if(!excluded.get(i))visual.add(pieces[i]);
+            for(int i=0;i<add;i++){
+                var q=readPart(in);
+                if(q.solid()||!(q.x()<q.X()&&q.y()<q.Y()&&q.z()<q.Z()))throw new IOException("Rail-view box");
+                visual.add(q);
+            }
+            if(in.read()!=-1)throw new IOException("Trailing rail-view data");
+            return visual.toArray(Part[]::new);
+        }
+    }
+    private static Part readPart(DataInputStream in)throws IOException{
+        return new Part(in.readFloat(),in.readFloat(),in.readFloat(),in.readFloat(),in.readFloat(),in.readFloat(),
+                in.readInt(),in.readBoolean(),in.readUnsignedByte());
+    }
+    private Terminal(String name){
+        try(var raw=new InflaterInputStream(Objects.requireNonNull(getClass().getResourceAsStream("/assets/harmony380/"+name+".bin")))){
+            byte[] body=raw.readAllBytes();
+            var in=new DataInputStream(new ByteArrayInputStream(body));
             int n=in.readInt(),m=in.readInt();
             if(n<1||n>16000||m<1||m>300)throw new IOException("Invalid terminal asset");
             pieces=new Part[n];signs=new Sign[m];
-            for(int j=0;j<n;j++)pieces[j]=new Part(in.readFloat(),in.readFloat(),in.readFloat(),in.readFloat(),
-                in.readFloat(),in.readFloat(),in.readInt(),in.readBoolean(),in.readUnsignedByte());
-            glazing=java.util.Arrays.stream(pieces).filter(p->(p.rgb&0x1000000)!=0).toArray(Part[]::new);
-            sectors=partition(java.util.Arrays.stream(pieces).filter(p->(p.rgb&0x1000000)==0).toArray(Part[]::new));
+            for(int j=0;j<n;j++)pieces[j]=readPart(in);
+            byte[] digest;
+            try{digest=MessageDigest.getInstance("SHA-256").digest(body);}
+            catch(java.security.NoSuchAlgorithmException impossible){throw new AssertionError(impossible);}
+            Part[] visuals=render(name,digest);
+            glazing=java.util.Arrays.stream(visuals).filter(p->(p.rgb&GLASS)!=0).toArray(Part[]::new);
+            sectors=partition(java.util.Arrays.stream(visuals).filter(p->(p.rgb&GLASS)==0).toArray(Part[]::new));
             for(int j=0;j<m;j++)signs[j]=new Sign(in.readUTF(),in.readFloat(),in.readFloat(),in.readFloat(),
                 in.readFloat(),in.readFloat(),in.readInt(),in.readByte(),in.readUnsignedByte());
             if(in.read()!=-1)throw new IOException("Trailing terminal data");

@@ -19,6 +19,7 @@ public final class RingSceneTest implements RailScene.Output {
     private static void need(boolean ok,String why){if(!ok)throw new AssertionError(why);}
     private void begin(int type){need(layer==0&&vertices%4==0,"unfinished material");layer=type;}
     public void beginTrack(){begin(1);}
+    public void beginStation(){begin(6);}
     public void beginSeats(){begin(2);}
     public void beginInfo(){begin(3);trains++;}
     public void beginCabin(){begin(4);trains++;}
@@ -26,9 +27,15 @@ public final class RingSceneTest implements RailScene.Output {
     public void endTrack(){need(layer!=0&&vertices%4==0,"incomplete quad");layer=0;}
     public void tex(float x,float y,float z,int c,float u,float v){
         need(layer!=0&&Float.isFinite(u)&&Float.isFinite(v),"invalid texture mapping");
-        vertex(x,y,z,c);
+        count(x,y,z);
     }
     public void vertex(float x,float y,float z,int c){
+        // Flat-color gate fins must not write into StationLight's UV+normal stream.
+        // This used to be a client crash ~75 m before a local station.
+        need(layer!=6 || (c>>>24)!=255,"missing UV0/UV1/UV2/Normal on station geometry");
+        count(x,y,z);
+    }
+    private void count(float x,float y,float z){
         need(Float.isFinite(x)&&Float.isFinite(y)&&Float.isFinite(z),"invalid coordinate");
         vertices++;
     }

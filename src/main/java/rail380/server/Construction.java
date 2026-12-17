@@ -27,6 +27,13 @@ final class Construction implements Earthworks.World {
     @Override public double curveLeft(int h){return h< -1||h>8?Double.POSITIVE_INFINITY:curveLeft[h+1];}
     @Override public double curveRight(int h){return h< -1||h>8?Double.NEGATIVE_INFINITY:curveRight[h+1];}
     private final int[][] swept;
+    private final RailClearance clearance;
+    private final int sideX,sideZ;
+    private final double railGrade,sideOffset;
+    private static final double OWNER_HALO=1.001;
+    // Piston movement may shift a fence/wall (height 1.5 m) by a full metre.
+    private static final double OWNER_Y_HALO=1.501;
+    private final Map<class_2248,Boolean> vanilla=new IdentityHashMap<>();
     public boolean inPath(int lane,int u,int h){return (swept[lane][u+4]&(1<<(h+1)))!=0;}
     public String blockId(int x,int y,int z){
         return class_7923.field_41175.method_10221(level.method_8320(pos.method_10103(x,y,z)).method_26204()).toString();
@@ -39,6 +46,11 @@ final class Construction implements Earthworks.World {
     private Construction(class_3218 level,Circuit.Path path){this(level,path.circuit());}
     private Construction(class_3218 level,Line line,Circuit circuit){
         this.level=level;
+        var a=line.points().getFirst();var b=line.points().getLast();
+        sideX=(int)Math.signum(b.z()-a.z());sideZ=(int)-Math.signum(b.x()-a.x());
+        railGrade=a.y()-Math.floor(a.y());
+        sideOffset=sideX*(a.x()-Math.floor(a.x())-.5)+sideZ*(a.z()-Math.floor(a.z())-.5);
+        clearance=RailClearance.of(line.variant(),circuit!=null);
         swept=TrainCollision.sweptProfile(line);
         works=new Earthworks(line,this);
         loop=circuit==null?null:new LoopWorks(circuit,works,this);
@@ -99,6 +111,88 @@ final class Construction implements Earthworks.World {
         if(state.method_31709() || state.method_28498(class_2741.field_12514)
                 && state.method_11654(class_2741.field_12514))return Kind.PROTECTED;
         return types.computeIfAbsent(state.method_26204(),Construction::type);
+    }
+    /** All train-side reads are in resident chunks. Never replace a marker,
+     * including on the cached recheck; keep fluid and nonempty barriers. */
+    @Override public boolean emptyShape(int x,int y,int z){
+        if(!loaded(x,z))return false;
+        var at=new class_2338(x,y,z);var state=level.method_8320(at);
+        if(persistent(state)||containsFluid(state))return false;
+        return state.method_26220(level,at).method_1110();
+    }
+    private boolean vanilla(class_2680 state){
+        return vanilla.computeIfAbsent(state.method_26204(),b->class_7923.field_41175.method_10221(b).method_12836().equals("minecraft"));
+    }
+    private static boolean persistent(class_2680 state){
+        return state.method_28498(class_2741.field_12514)&&state.method_11654(class_2741.field_12514);
+    }
+    private static boolean containsFluid(class_2680 state){
+        return !state.method_26227().method_15769();
+    }
+    private double sideLow(double x,double z,double X,double Z){
+        return sideX>0?x:sideX<0?-X:sideZ>0?z:-Z;
+    }
+    private double sideHigh(double x,double z,double X,double Z){
+        return sideX>0?X:sideX<0?-x:sideZ>0?Z:-z;
+    }
+    @Override public boolean straightOverlap(int lane,int u,int h,int x,int y,int z){
+        double centre=u-sideOffset,base=h-railGrade;
+        int s=works.chainage(x+.5,z+.5);
+        // A rigid coach near a curve mouth can span the junction even when
+        // this voxel is on the straight. 13 m from coach centre, plus its
+        // 8.75 m half bogie spacing and the current half-metre section.
+        boolean joins=loop!=null&&(s<=23||s>=Earthworks.LENGTH-23);
+        // Fast conservative broad-phase on the owner voxel, enlarged to cover
+        // over-height fences/walls and the neighbouring sweep of a piston.
+        if(!clearance.straight(centre-.5-OWNER_HALO,base-OWNER_Y_HALO,
+                               centre+.5+OWNER_HALO,base+1+OWNER_Y_HALO,lane!=0,joins))return false;
+        var at=pos.method_10103(x,y,z);var state=level.method_8320(at);
+        var shape=state.method_26220(level,at);
+        if(!vanilla(state))
+            return h>=-1&&u>=-4&&u<=4&&inPath(lane,u,h)&&(persistent(state)||containsFluid(state)||!shape.method_1110());
+        if(shape==class_259.method_1077()||containsFluid(state)){
+            if(clearance.straight(centre-.5,base,centre+.5,base+1,lane!=0,joins))return true;
+            if(shape==class_259.method_1077())return false;
+        }
+        double anchor=centre-.5*(sideX+sideZ);
+        for(var box:shape.method_1090()){
+            if(clearance.straight(anchor+sideLow(box.field_1323,box.field_1321,box.field_1320,box.field_1324),
+                base+box.field_1322,anchor+sideHigh(box.field_1323,box.field_1321,box.field_1320,box.field_1324),
+                base+box.field_1325,lane!=0,joins))return true;
+        }
+        return false;
+    }
+    @Override public boolean curveNeighbour(double px,double pz,double c,double s,double along,int x,int z){
+        return clearance.horizontal(px,pz,c,s,along,x-OWNER_HALO,z-OWNER_HALO,x+1+OWNER_HALO,z+1+OWNER_HALO);
+    }
+    @Override public boolean curveOverlap(double px,double pz,double c,double s,double along,int h,int x,int y,int z){
+        double base=h-railGrade;
+        if(!clearance.vertical(base-OWNER_Y_HALO,base+1+OWNER_Y_HALO)||!curveNeighbour(px,pz,c,s,along,x,z))return false;
+        var at=pos.method_10103(x,y,z);var state=level.method_8320(at);
+        var shape=state.method_26220(level,at);
+        if(!vanilla(state)){
+            var a=Math.toDegrees(Math.atan2(s,c));
+            return h>=-1&&LoopWorks.intersects(new rail380.geometry.Route.Pose(px,0,pz,a,0,0),
+                       x,z,along,curveLeft(h),curveRight(h))&&(persistent(state)||containsFluid(state)||!shape.method_1110());
+        }
+        if(shape==class_259.method_1077()||containsFluid(state)){
+            if(clearance.curve(px,pz,c,s,along,x,base,z,x+1,base+1,z+1))return true;
+            if(shape==class_259.method_1077())return false;
+        }
+        for(var box:shape.method_1090()){
+            if(clearance.curve(px,pz,c,s,along,x+box.field_1323,base+box.field_1322,z+box.field_1321,
+                                  x+box.field_1320,base+box.field_1325,z+box.field_1324))return true;
+        }
+        return false;
+    }
+    boolean village;int shellCount;
+    public boolean clearShell(int x,int y,int z){
+        if(!village||!loaded(x,z))return false;
+        var at=new class_2338(x,y,z);
+        if(!VillageShell.matches(level,at,level.method_8320(at)))return false;
+        int flags=class_2248.field_31028|class_2248.field_31032|class_2248.field_31031;
+        if(!level.method_8652(at,materials.get(Kind.AIR),flags))return false;
+        shellCount++;return true;
     }
     public boolean set(int x,int y,int z,Kind k){
         var old=get(x,y,z);

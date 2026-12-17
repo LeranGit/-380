@@ -43,7 +43,10 @@ public final class LocalStationTest {
     private static void roomNetwork(Layout l,String key){
         // Rasterize the union of the actual support and occupied footprints
         // at platform height. Test every hall, not only the hero camera route.
-        final double G=.55, ox=55.7, oz=Math.floor(l.bounds().z0()), height=LocalStation.PLATFORM_Y;
+        // 0.9.2 checked only external district buildings (x>=55.7). Rooms in
+        // the actual concourse lie farther west; a negative x used to alias the
+        // previous row of the flattened array. Include the hall and its level.
+        final double G=.34, ox=8.5, oz=Math.floor(l.bounds().z0()), height=l.anchor(Spot.SECURITY).y();
         int nx=(int)Math.ceil((l.design().approachX()+.5-ox)/G),nz=(int)Math.ceil((l.bounds().z1()-oz+1)/G);
         boolean[] ground=new boolean[nx*nz],wall=new boolean[ground.length];
         for(var b:l.boxes()){
@@ -57,7 +60,7 @@ public final class LocalStationTest {
         }
         int[] visit=new int[ground.length];int head=0,tail=0;
         boolean[] seen=new boolean[ground.length];
-        var anchor=l.anchor(Spot.FORECOURT);
+        var anchor=l.anchor(height<0?Spot.ENTRY:Spot.FORECOURT);
         int sx=(int)Math.round((anchor.x()-ox)/G),sz=(int)Math.round((anchor.z()-oz)/G);
         int start=sz*nx+sx; need(ground[start]&&!wall[start],key+" room network start");
         visit[tail++]=start;seen[start]=true;
@@ -71,6 +74,7 @@ public final class LocalStationTest {
         }
         for(Room r:l.rooms()){
             Point p=r.inside();int x=(int)Math.round((p.x()-ox)/G),z=(int)Math.round((p.z()-oz)/G);
+            need(x>=0&&x<nx&&z>=0&&z<nz&&Math.abs(p.y()-height)<.015,key+" room outside grid "+r);
             if(!seen[z*nx+x])LINK_ERRORS.add(key+" disconnected actual room "+r);
         }
     }
@@ -93,7 +97,10 @@ public final class LocalStationTest {
         String key=layout.index()+"/"+layout.terrain();
         var boxes=layout.boxes();
         var solid=boxes.stream().filter(Box::solid).toList();
-        need(boxes.size()>350 && boxes.size()<6000,key+" parts "+boxes.size());
+        // Keep an explicit 6,200 cap for the station shape/light cache.
+        // The 40 new fixtures and exit booths bring the measured peak to 6,074;
+        // this budget leaves 126 boxes of headroom, not an unbounded override.
+        need(boxes.size()>350 && boxes.size()<=6200,key+" parts "+boxes.size());
         for(Box b:boxes){
             need(b.x0()<b.x1() && b.y0()<b.y1() && b.z0()<b.z1(),key+" degenerate "+b);
             need(b.x0()>=-30 && b.x1()<=300 && b.y0()>=-80 && b.y1()<=85 &&
@@ -145,7 +152,7 @@ public final class LocalStationTest {
         boolean deep=layout.anchor(Spot.SECURITY).y()<-7;
         need(landing.y()>=-7 && landing.y()<1.11 && Math.abs(landing.z())>10,
              key+" halfway street terrace is not genuinely at a different elevation");
-        if(!deep)roomNetwork(layout,key);
+        roomNetwork(layout,key);
         for(Spot s:new Spot[]{Spot.ENTRY,Spot.SECURITY,Spot.TICKET,Spot.WAITING,Spot.VALIDATE,
                 Spot.EXIT,Spot.SERVICE_DESK,Spot.TOILET,Spot.PLATFORM_0,Spot.PLATFORM_1}){
             Point p=layout.anchor(s);

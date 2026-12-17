@@ -36,8 +36,8 @@ final class StationCollision {
         return Map.copyOf(map);
     }
 
-    static void terminal(Pieces out,boolean shuttle){
-        for(var p:Terminal.EAST.pieces){
+    static void terminal(Pieces out,boolean shuttle,int index){
+        for(var p:Terminal.at(index,shuttle).pieces){
             // The two-line terminal omits the old display tracks' wiring and columns.
             if(shuttle && (p.x()<0 && p.y()>5.56 && p.y()<5.58 && p.Z()-p.z()>200
                 || p.x()==-12.65f && p.y()<0 || p.x()==-15.4f && p.y()>6))continue;
@@ -63,8 +63,8 @@ final class StationCollision {
         }
     }
 
-    /** The three door pairs share the exact rendered stroke. A safety stop
-     * behind the cab entrance keeps a second rider out of the moving shaft. */
+    /** The landing and cabin leaves share the renderer geometry. No hidden
+     * boarding stop: a level metal sill bridges the aligned threshold. */
     static void lift(Pieces out,LiftMotion.Frame frame){
         double z=frame.z(),y=frame.height(),top=y+2.67;
         out.add(41.49,y-.136,z-1.52,44.47,y+.017,z+1.52);
@@ -77,10 +77,10 @@ final class StationCollision {
             out.add(44.37,y,jamb-.29,44.47,top,jamb+.29);
         }
         out.add(44.37,y+2.55,z-.95,44.47,top,z+.95);
-        out.add(44.27,y,z-.94,44.33,top,z+.94);
+        if(frame.landing()>=0)out.add(44.445,y-.032,z-.942,44.721,y+.009,z+.942);
         leaves(out,44.475,y,z,frame.door(false)+frame.door(true));
-        leaves(out,44.67,LiftMotion.LOWER,z,frame.door(false));
-        leaves(out,44.67,LiftMotion.UPPER,z,frame.door(true));
+        leaves(out,44.67,LiftMotion.storey(frame.car(),0),z,frame.door(false));
+        leaves(out,44.67,LiftMotion.storey(frame.car(),1),z,frame.door(true));
     }
     private static void leaves(Pieces out,double x,double y,double z,double slide){
         for(int sign:new int[]{-1,1}){

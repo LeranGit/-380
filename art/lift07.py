@@ -25,8 +25,8 @@ def install(t):
     b=t.b
     for z in (-5.5,5.5):
         cut_gallery(t,z)
-        # The matching runtime shapes for landing shutters only affect
-        # walkers. Trips use an independently controlled passenger seat.
+        # Matching runtime shapes animate the landing and cabin doors;
+        # the indicated hall buttons use the same local coordinates.
         top=12.15
         b(41.2,F,z-1.80,41.38,top,z+1.80,'78a1ae',True)
         b(41.2,top,z-1.8,44.8,top+.23,z+1.8,INK,True)
